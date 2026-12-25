@@ -1,0 +1,99 @@
+/** Contracts between modules that draw or make sound. Not part of `index.ts`: they need the DOM and Three.js. */
+import type { Camera, Scene } from 'three';
+import type { AttemptLog } from './attempt.ts';
+import type { Loadout, PointColor } from './build.ts';
+import type { ChallengeDef } from './challenge.ts';
+import type { SkyMap } from './sky.ts';
+import type { ChallengeId, RegionId, StarId } from './vocabulary.ts';
+
+/** How the picture is finished: glow, exposure and dark edges. */
+export interface StageLook {
+  /** Strength of the narrow and the wide glow. */
+  glow: readonly [narrow: number, wide: number];
+  /** Brightness from which something glows. */
+  threshold: number;
+  exposure: number;
+  vignette: number;
+}
+
+export interface StageScene {
+  scene: Scene;
+  camera: Camera;
+  look: StageLook;
+  /** Called before every frame. `time` and `delta` in seconds; `time` stands still while paused. */
+  update(time: number, delta: number): void;
+  resize(width: number, height: number): void;
+}
+
+/**
+ * The one canvas, renderer and glow of the game. A phone cannot spare a second
+ * WebGL context, so the sky and the attempt both draw through this. Owned by `src/sky`.
+ */
+export interface Stage {
+  readonly canvas: HTMLCanvasElement;
+  /** Fades to another scene, or to nothing. */
+  show(scene: StageScene | undefined): Promise<void>;
+  /** 0 to 1, follows the measured frame rate. Scenes can draw less when it is low. */
+  readonly quality: number;
+  readonly calm: boolean;
+  setCalm(calm: boolean): void;
+}
+
+export interface SkyViewState {
+  map: SkyMap;
+  lit: Readonly<Record<StarId, PointColor>>;
+  selected?: StarId;
+  /** Stars that match a search or a filter. Left out: no filter is on. */
+  matching?: ReadonlySet<StarId>;
+}
+
+export interface SkyView {
+  readonly scene: StageScene;
+  set(state: SkyViewState): void;
+  /** Tapping empty sky gives nothing. */
+  onSelect(listener: (star: StarId | undefined) => void): () => void;
+  focus(target: StarId | RegionId | 'heart' | 'all'): void;
+  /** The big moment of lighting one star. Resolves when it is over or tapped away. */
+  playLighting(star: StarId, color: PointColor): Promise<void>;
+  /** A beaten boss falls apart into its stars. */
+  playNewStars(boss: ChallengeId): Promise<void>;
+  /** Where a star is on the screen in CSS pixels, or nothing when it is out of view. */
+  screenPosition(star: StarId): { x: number; y: number } | undefined;
+  dispose(): void;
+}
+
+export type RunSpeed = 1 | 2 | 4;
+
+export interface RunShow {
+  challenge: ChallengeDef;
+  loadout: Loadout;
+  log: AttemptLog;
+  /** Left out for challenges without a boss. */
+  model?: string;
+  /** Lit stars; the figure of light carries more as this grows. */
+  starCount: number;
+  speed: RunSpeed;
+}
+
+/** The attempt as a story, driven by the log alone. Owned by `src/run`. */
+export interface RunView {
+  readonly scene: StageScene;
+  /** Resolves after the ending, or at once after `skip`. */
+  play(show: RunShow): Promise<void>;
+  setSpeed(speed: RunSpeed): void;
+  skip(): void;
+  onTick(listener: (tick: number) => void): () => void;
+  dispose(): void;
+}
+
+export type SoundId =
+  | 'tap' | 'starLit' | 'starReturned' | 'partWorks' | 'link' | 'shortage' | 'phase' | 'won' | 'lost' | 'reward';
+
+export interface AudioPort {
+  /** Browsers only allow sound after a tap; safe to call more than once. */
+  unlock(): Promise<void>;
+  play(sound: SoundId, region?: RegionId): void;
+  /** Music grows with the share of the sky that is lit. */
+  music(where: { at: 'sky'; lit: number } | { at: 'boss'; theme: string } | { at: 'silence' }): void;
+  set(on: { music: boolean; sound: boolean }): void;
+}
