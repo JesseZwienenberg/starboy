@@ -50,10 +50,13 @@ describe('the story of an attempt', () => {
 
   it('marks the kilometre where De Muur changes the rules, once', () => {
     const wall = bosses.find((boss) => boss.id === 'the-wall')!;
-    const far = attempts.find(({ challenge, log }) => challenge === wall && log.result.reached > 0.75)
-      ?? Array.from({ length: 5000 }, () => ({ challenge: wall, log: engine.runWithLog({ loadout: search.toLoadout(search.randomBuild(rng, 90)), challenge: wall }) }))
-        .find(({ log }) => log.result.reached > 0.75)!;
-    const turns = tellStory(far.log, wall).beats.filter((beat) => beat.type === 'trait' && beat.turning && beat.trait === 'linksOff');
+    const isFar = (log: (typeof attempts)[number]['log']): boolean => log.result.reached > 0.75;
+    let far = attempts.find(({ challenge, log }) => challenge === wall && isFar(log))?.log;
+    for (let i = 0; i < 5000 && !far; i++) {
+      const log = engine.runWithLog({ loadout: search.toLoadout(search.randomBuild(rng, 90)), challenge: wall });
+      if (isFar(log)) far = log;
+    }
+    const turns = tellStory(far!, wall).beats.filter((beat) => beat.type === 'trait' && beat.turning && beat.trait === 'linksOff');
     expect(turns).toHaveLength(1);
   });
 });

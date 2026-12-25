@@ -2,6 +2,7 @@
 import { bosses } from '../../src/engine/data/bosses.ts';
 import { bigStars } from '../../src/engine/data/big-stars.ts';
 import { calibrate, measureBoss, POINTS, TARGET, searchForAll } from './measure.ts';
+import { KITS } from './kits.ts';
 import { Pool } from './pool.ts';
 
 const [tried = 20000, players = 100, climbs = 0] = process.argv.slice(2).map(Number);
@@ -21,6 +22,6 @@ for (const star of process.env.BRIEF ? [] : bigStars) {
   const flag = Math.max(...row) < 0.05 ? ' LOW' : Math.max(...row) > 0.7 ? ' HIGH' : '';
   if (flag || !process.env.SHORT) console.log(star.id.padEnd(16), row.map((x) => pct(x).padStart(4)).join(''), flag);
 }
-if (climbs) console.log('\none build for all, bosses beaten 0..4:', await searchForAll(pool, tuned, 45, climbs, 1000));
+if (climbs) console.log('\none build for all, bosses beaten 0..4:', await searchForAll(pool, tuned, KITS.everything.points, climbs, 1000));
 console.log(`${((performance.now() - start) / 1000).toFixed(0)}s`);
 await pool.close();

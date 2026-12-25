@@ -3,7 +3,7 @@
  * worked out during the test, so other numbers in the motor do not break the story.
  */
 import { data } from '../src/app/rules.ts';
-import type { Build, PartRow, StarId } from '../src/contracts/index.ts';
+import type { Build, PartRow, RegionId, StarId } from '../src/contracts/index.ts';
 import { PART_IDS } from '../src/contracts/index.ts';
 import { engine } from '../src/engine/index.ts';
 import { createGraph, visibleSky } from '../src/sky/map/index.ts';
@@ -13,14 +13,18 @@ export type Change =
   | { do: 'giveBack'; star: StarId }
   | { do: 'light'; star: StarId };
 
-export function planToWin(starter: string, bossId: string, points: number): Change[] {
+/** `colored`: the region of one coloured point the player has. The plan works on whichever star it ends up. */
+export function planToWin(starter: string, bossId: string, points: number, colored: RegionId): Change[] {
   const graph = createGraph(visibleSky(data.catalog.sky, []));
   const boss = data.bosses.find(({ id }) => id === bossId)!;
   const goals = data.catalog.sky.stars.filter((star) => star.kind === 'big' || star.kind === 'duo').map(({ id }) => id);
-  const score = (build: Build) => {
+  const brighter = new Set(data.catalog.sky.stars.filter((star) => star.kind === 'small' && star.region === colored).map(({ id }) => id));
+  const scoreOf = (build: Build) => {
     const result = engine.run({ loadout: engine.resolveBuild(build, data.catalog, { items: [], moments: [] }), challenge: boss });
     return result.won ? 1 + result.reserveLeft : result.reached;
   };
+  const score = (build: Build) => Math.min(scoreOf(build), ...Object.keys(build.stars).filter((id) => brighter.has(id))
+    .map((id) => scoreOf({ ...build, stars: { ...build.stars, [id]: colored } })));
   let build = data.starters.find(({ id }) => id === starter)!.build;
   let best = score(build);
   const plan: Change[] = [];

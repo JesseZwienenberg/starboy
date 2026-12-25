@@ -43,6 +43,7 @@ Wat de briefing openliet, één regel per keuze.
 ## Motor
 
 - De poort meet de bazen met 35, 55, 72 en 92 punten: ongeveer wat je hebt als De Tennisser, De Muur, De Lege Pagina en De Achtkoppige aan de beurt zijn.
+- De poort meet met wat gesimuleerde spelers dan ook hebben: 3 tot 13 items op niveau 2 of 3 en 1 tot 13 gekleurde punten (`tools/gate/kits.ts`). Het zoeken naar één build voor alles krijgt negen items, meer dan je met 45 punten meestal hebt.
 - De ring om het Hart is padel, hardlopen, zwemmen, CrossFit, eten, slaap, zodat padel en slaap een grens delen voor hun duo-ster.
 - Voordelen van sterren en orders worden eerst opgeteld en dan pas toegepast; toen ze elkaar vermenigvuldigden, versloeg één build alles.
 - Een onderdeel dat uitgeput raakt, stopt vanzelf en komt pas terug als het weer op 60% zit, zodat rusten inplannen loont.
