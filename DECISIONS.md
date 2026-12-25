@@ -15,3 +15,9 @@ Wat de briefing openliet, één regel per keuze.
 - Van een poging bewaren we de build en de uitdaging, niet het logboek: opnieuw doorrekenen geeft precies hetzelfde.
 - De hemel en de poging tekenen op hetzelfde canvas, omdat een telefoon geen twee 3D-beelden tegelijk aankan.
 - Een eigen moment leent zijn effect van een gewoon item, zodat er geen losse regels voor nodig zijn.
+
+## Hemel
+
+- Elk gebied herhaalt zijn eigen figuur (racket, vlam, golven, hamer, maan, pan), zodat je ook zonder kleur ziet waar je bent.
+- Een ster hangt alleen af van zijn eigen naam: de hemel kan naar duizenden sterren groeien zonder dat er één verschuift of van soort verandert.
+- Elke verslagen baas laat zeven sterren achter in een eigen sterrenbeeld aan de rand van een vast gebied; er is ook al plek voor latere bazen.
