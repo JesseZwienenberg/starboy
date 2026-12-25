@@ -9,8 +9,8 @@ export type ForceVec = readonly [strength: number, tempo: number, breath: number
 export const PART_IDS = ['vibora', 'diesel', 'swimmer', 'smith', 'sleeper', 'cook'] as const;
 export type PartId = (typeof PART_IDS)[number];
 
-/** The areas of the sky, in the order they go around the Heart. */
-export const REGION_IDS = ['padel', 'running', 'swimming', 'crossfit', 'sleep', 'food'] as const;
+/** The areas of the sky, in the order they go around the Heart. Padel and sleep touch, for their duo star. */
+export const REGION_IDS = ['padel', 'running', 'swimming', 'crossfit', 'food', 'sleep'] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 
 /**
