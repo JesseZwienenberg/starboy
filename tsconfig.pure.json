@@ -1,0 +1,8 @@
+{
+  // Everything here has to run in the app, in a worker and in Node, so there is
+  // no DOM and no Node API to lean on. `view.ts` is the one contract that may.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": ["src/contracts", "src/engine"],
+  "exclude": ["src/contracts/view.ts"]
+}

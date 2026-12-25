@@ -1,0 +1,42 @@
+# Starboy
+
+Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in `docs/BRIEF.md`: lees die helemaal voordat je iets bouwt. Keuzes die de briefing openlaat staan in `DECISIONS.md`, één regel per keuze.
+
+## Commando's
+
+| Commando | Doet |
+|---|---|
+| `npm run dev` | ontwikkelserver |
+| `npm run check` | typecheck, unittests en build; draai dit vóór elke push |
+| `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
+
+`@playwright/test` staat vast op de versie waarvan Chromium in de cloudomgeving klaarstaat. CI (`.github/workflows/ci.yml`) draait `check` en `e2e`. `deploy.yml` publiceert `main` en slaat zichzelf over zolang Pages uit staat.
+
+## Wie beheert wat
+
+| Thread | Mappen |
+|---|---|
+| Motor | `src/engine`, `tools/gate`, `docs/POORT.md` (rapport), `src/contracts/effects.ts` en `challenge.ts` |
+| Hemel | `src/sky` (ook `src/sky/stage`: de ene renderer met nabewerking) |
+| Bazen | `src/bosses`, `src/run`, `tools/models`, `public/models` |
+| Schermen | `src/ui`, `src/audio`, `src/save`, `docs/KOPPELING.md` |
+| Inhoud | `src/content`, `src/game` (punten, beloningen, ontdekkingen, Ster van de Dag) |
+| Geheel | `src/app`, `e2e`, configuratie, CI, de overige contracten |
+
+- Werk alleen in je eigen mappen. Heb je iets van een ander nodig, gebruik dan het contract.
+- Een contract mag veranderen, in een kleine eigen pull request die ook alle gebruikers ervan bijwerkt. Vul liever aan dan dat je iets hernoemt.
+- Getallen van onderdelen, sterren, bazen en verzwaringen staan in `src/engine/data`, want de poort stelt ze af. De teksten erbij staan in `src/content`. Voeg je een id toe, zet er dan meteen een voorlopige tekst bij.
+- `tests/contracts/examples.ts` laat zien hoe sterren, bazen, items en een logboek er als data uitzien.
+
+## Vaste regels
+
+- Geen toeval in een poging. `src/engine` gebruikt alleen `+ - * /`, `sqrt` en exacte functies als `min` en `floor`, en kent geen tijd, DOM of Three.js. `tests/contracts/purity.test.ts` bewaakt dit.
+- De speler raakt nooit iets kwijt: bewaar wat verdiend is en leid af wat over is. Geen reeksen, geen verwijten, geen overzicht van gemiste dagen.
+- Nooit een knop die de beste build geeft. Een aanwijzing mag, de oplossing niet.
+- Een baas, uitdaging of verzwaring is alleen data, opgebouwd uit `TraitParams`.
+- Id's staan in opgeslagen spellen: nooit hernoemen of hergebruiken.
+- Code en bestandsnamen in het Engels. Alles wat de speler leest in natuurlijk Nederlands, je-vorm, alleen in `src/content`.
+- Niets van een andere server tijdens het spelen.
+- De repository is openbaar: geen uitslagen, tijden, namen, agenda of gezondheidsgegevens van de eigenaar in code, tests, voorbeelden of commits.
+- Merge je eigen pull request zodra CI groen is. Nooit force-pushen naar `main`.
+- Kijk zelf naar screenshots van wat je maakt. Geslaagde tests zeggen niets over mooi of leuk.
