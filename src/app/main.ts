@@ -33,10 +33,12 @@ function openStage() {
 }
 const names = Object.fromEntries(REGION_IDS.map((region) => [region, texts.regions[region].name])) as Record<RegionId, string>;
 
+const sky = createSkyView(stage, { names });
+
 const screens = createScreens({
   host,
   stage,
-  sky: createSkyView(stage, { names }),
+  sky,
   run: createRunView(stage),
   audio: createAudio(),
   engine,
@@ -47,6 +49,9 @@ const screens = createScreens({
   texts,
   install,
 });
+
+// For the tests that play with taps: stars are drawn, so nothing else in the page says where they are.
+Object.assign(window, { starboy: { focus: sky.focus.bind(sky), where: sky.screenPosition.bind(sky) } });
 
 void keepUpToDate(() => screens.resting);
 // Asks the phone not to throw the save away when it runs out of room.

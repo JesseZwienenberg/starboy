@@ -29,10 +29,20 @@ test('the first quarter of an hour, with taps', async ({ page }) => {
   });
 
   await test.step('from a result to the next attempt within five seconds', async () => {
-    const start = Date.now();
+    // Measured in the page, from the touch itself: before it taps, Playwright waits for
+    // several frames, and those are slow without a graphics card.
+    const took = page.evaluate(() => new Promise<number>((done) => {
+      addEventListener('pointerdown', (touch) => {
+        const look = () => {
+          if (document.querySelector('[data-testid=skip]')) done(performance.now() - touch.timeStamp);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }, { capture: true, once: true });
+    }));
     await tap('again');
     await expect(at('skip')).toBeVisible();
-    expect(Date.now() - start).toBeLessThan(5000);
+    expect(await took).toBeLessThan(5000);
     await tap('skip');
     await expect(at('result')).toBeVisible();
     await back();
