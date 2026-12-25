@@ -8,7 +8,7 @@ import { engine } from '../engine/index.ts';
 import { visibleSky } from '../sky/map/index.ts';
 import { makeDaily } from './daily.ts';
 import { dayNumber, daysFrom } from './days.ts';
-import { DISCOVERIES_AT_ONCE, DUST, ITEM_OF_CHALLENGE, ITEM_OF_HARDENING, LEVEL_COST, POINTS } from './rewards.ts';
+import { DISCOVERIES_AT_ONCE, DUST, HEIGHT_STEP, ITEM_OF_CHALLENGE, ITEM_OF_HARDENING, LEVEL_COST, POINTS } from './rewards.ts';
 
 export { discoveries } from './discoveries.ts';
 export { DUST, ITEM_OF_CHALLENGE, ITEM_OF_HARDENING, LEVEL_COST, POINTS } from './rewards.ts';
@@ -79,6 +79,8 @@ export function createGameRules(data: GameData): GameRules {
         hardeningsBeaten.push(on);
       }
     }
+    const height = Math.max(before.height ?? 0, boss && result.won && before.won ? attempt.height ?? 0 : 0);
+    if (height > (before.height ?? 0)) earned.push({ why: { for: 'height', challenge: id, height }, what: [dustOf(DUST.height)] });
     for (const share of boss ? MILESTONES : []) {
       if (reached < share || milestones.includes(share)) continue;
       milestones.push(share);
@@ -88,8 +90,22 @@ export function createGameRules(data: GameData): GameRules {
       const full = boss ? DUST.recordBoss : DUST.recordOrdinary;
       earned.push({ why: { for: 'record', challenge: id }, what: [dustOf(Math.max(1, Math.round((reached - before.best) * full)))] });
     }
+    // A beaten boss still has records to break in his heavier versions.
+    const heavierBest: Record<string, number> = { ...before.heavierBest };
+    const version = (attempt.height ?? 0) > 0 ? 'height' : keyOf(attempt.hardenings);
+    const done = version === 'height' ? (attempt.height ?? 0) <= (before.height ?? 0) : before.hardeningsBeaten.some((set) => keyOf(set) === version);
+    if (boss && before.won && version !== '' && !done) {
+      const further = reached - (heavierBest[version] ?? 0);
+      if (result.won) delete heavierBest[version];
+      else if (further > 0) {
+        heavierBest[version] = reached;
+        earned.push({ why: { for: 'record', challenge: id }, what: [dustOf(Math.max(1, Math.round(further * DUST.recordHeavier)))] });
+      }
+    }
     const progress: ChallengeProgress = {
       best: Math.max(before.best, reached), milestones, won: before.won || result.won, hardeningsBeaten,
+      ...(height > 0 ? { height } : {}),
+      ...(Object.keys(heavierBest).length > 0 ? { heavierBest } : {}),
       previous: { build, challenge, result, rulesVersion: engine.rulesVersion },
     };
     return { state: { ...state, challenges: { ...state.challenges, [id]: progress } }, earned };
@@ -132,6 +148,12 @@ export function createGameRules(data: GameData): GameRules {
         ...earned,
         ...fresh.map((one): EarnedReward => ({ why: { for: 'discovery', discovery: one.id }, what: [plain(POINTS.discovery)] })),
       ]);
+    },
+    nextHeight: (state, boss) => (state.challenges[boss]?.won ? (state.challenges[boss].height ?? 0) + 1 : undefined),
+    heavier(boss, hardenings, height) {
+      const challenge = engine.withHardenings(boss, hardenings);
+      if (height <= 0) return challenge;
+      return { ...challenge, traits: [...challenge.traits, { trait: 'demandScale', params: { factor: 1 + HEIGHT_STEP * height } }] };
     },
     async withDaily(state, today, worker) {
       if (state.daily?.day === today) return state;

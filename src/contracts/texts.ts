@@ -22,7 +22,7 @@ export interface Named {
 }
 
 /** Words that mean exactly the same everywhere. Tapping one shows its line. */
-export type TermId = 'rest' | 'reserve' | 'fatigue' | 'stock' | 'order' | 'dust' | 'dayPoint';
+export type TermId = 'rest' | 'reserve' | 'fatigue' | 'stock' | 'order' | 'dust' | 'dayPoint' | 'climb';
 
 export interface Texts {
   forces: Readonly<Record<Force, Named>>;

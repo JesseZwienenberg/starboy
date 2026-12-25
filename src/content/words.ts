@@ -43,6 +43,7 @@ export const terms: Texts['terms'] = {
   order: { name: 'Order', line: 'Een afspraak vooraf: als dit gebeurt, doe dan dat. De bovenste die klopt, telt.' },
   dust: { name: 'Sterrenstof', line: 'Hiermee maak je items sterker. Je krijgt het altijd helemaal terug.' },
   dayPoint: { name: 'Dagpunt', line: 'Elke dag één punt, wat je ook deed. In zijn eigen gebied schijnt het feller.' },
+  climb: { name: 'De Klim', line: 'Een verslagen baas wordt per trede iets zwaarder. Er is geen laatste trede.' },
 };
 
 export const traits: Texts['traits'] = {

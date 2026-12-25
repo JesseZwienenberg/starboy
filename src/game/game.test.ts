@@ -90,6 +90,29 @@ describe('attempts', () => {
     expect(two.state.items.map((item) => item.item)).toEqual(['old-racket', 'left-glove', 'fifth-ball']);
   });
 
+  it('let a beaten boss come back heavier, without end', () => {
+    expect(rules.nextHeight(begin(), tennis.id)).toBeUndefined();
+    const won = rules.finishAttempt(begin(), tried(tennis, 1)).state;
+    expect(rules.nextHeight(won, tennis.id)).toBe(1);
+    expect(rules.heavier(tennis, [], 0)).toEqual(engine.withHardenings(tennis, []));
+    const up = rules.finishAttempt(won, { ...tried(rules.heavier(tennis, [], 1), 1), height: 1 });
+    expect(reasons(up)).toEqual(['height']);
+    expect(rules.nextHeight(up.state, tennis.id)).toBe(2);
+    expect(rules.finishAttempt(up.state, { ...tried(rules.heavier(tennis, [], 1), 1), height: 1 }).earned).toEqual([]);
+    expect(rules.finishAttempt(up.state, { ...tried(rules.heavier(tennis, [], 2), 0.9), height: 2 }).state.challenges[tennis.id]?.height).toBe(1);
+  });
+
+  it('reward going further in a heavier version too', () => {
+    const won = rules.finishAttempt(begin(), tried(tennis, 1)).state;
+    const first = rules.finishAttempt(won, tried(tennis, 0.4, ['left-handed']));
+    expect(reasons(first)).toEqual(['record']);
+    expect(rules.finishAttempt(first.state, tried(tennis, 0.4, ['left-handed'])).earned).toEqual([]);
+    expect(reasons(rules.finishAttempt(first.state, tried(tennis, 0.5, ['left-handed'])))).toEqual(['record']);
+    const beaten = rules.finishAttempt(first.state, tried(tennis, 1, ['left-handed'])).state;
+    expect(beaten.challenges[tennis.id]?.heavierBest).toBeUndefined();
+    expect(rules.finishAttempt(beaten, tried(tennis, 0.9, ['left-handed'])).earned).toEqual([]);
+  });
+
   it('give nothing for the opening, but do remember it', () => {
     const { state, earned } = rules.finishAttempt(rules.newGame(START), tried(opening.challenge, 1));
     expect(earned).toEqual([]);
