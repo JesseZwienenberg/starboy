@@ -16,7 +16,7 @@ export const starters: readonly StarterBuild[] = [
       { when: { if: 'partTired', part: 'vibora' }, then: { do: 'rest', part: 'vibora' } },
     ],
     [
-      'padel-1-0-a', 'padel-1-0-b', 'padel-2-0-a', 'padel-2-0-b', 'drop-shot', 'padel-1-0-c', 'padel-2-1-a', 'padel-2-1-b',
+      'padel-1-0-a', 'padel-1-0-b', 'padel-2-0-a', 'padel-3-0-b', 'drop-shot', 'padel-1-0-c', 'padel-2-1-a', 'padel-2-1-b',
       'short-rallies', 'padel-2-0-f', 'padel-2-1-f', 'padel-2-0-e', 'padel-2-1-e', 'padel-2-1-d', 'padel-2-0-c', 'padel-2-1-c',
       'padel-2-0-d', 'padel-3-0-a', 'padel-3-2-a', 'padel-3-2-b', 'padel-3-2-f', 'padel-3-2-c', 'padel-3-1-b', 'padel-3-1-c',
       'padel-3-1-d', 'padel-4-2-a', 'padel-4-2-b', 'padel-4-2-f', 'padel-4-2-e', 'padel-4-2-d',
