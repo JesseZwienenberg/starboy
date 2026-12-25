@@ -22,3 +22,9 @@ Wat de briefing openliet, één regel per keuze.
 - Het gezicht van De Lege Pagina is een leeg vel met een ezelsoor. Met je Focus komt er regel voor regel schrift op, en pas daarna gaan de ogen open.
 - Modellen zijn eigen kleine bestanden (200 tot 370 KB per baas) die de browser zelf uitpakt, zonder extra bibliotheek in de game.
 - Bazen brengen hun eigen licht mee in de shader, zodat het toneel geen lampen of schaduwen hoeft te rekenen en een telefoon het bijhoudt.
+
+## Hemel
+
+- Elk gebied herhaalt zijn eigen figuur (racket, vlam, golven, hamer, maan, pan), zodat je ook zonder kleur ziet waar je bent.
+- Een ster hangt alleen af van zijn eigen naam: de hemel kan naar duizenden sterren groeien zonder dat er één verschuift of van soort verandert.
+- Elke verslagen baas laat zeven sterren achter in een eigen sterrenbeeld aan de rand van een vast gebied; er is ook al plek voor latere bazen.
