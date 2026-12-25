@@ -8,6 +8,7 @@ import { REGION_IDS } from '../../src/contracts/index.ts';
 import { bigStars, bosses, canBeWon, duoStars, engine, smallKinds, TUNING } from '../../src/engine/index.ts';
 import { answer } from '../../src/engine/worker/perform.ts';
 import { bigStarTexts, duoStarTexts, hardeningTexts, smallKindTexts } from '../../src/content/stars.ts';
+import { kitsDigest } from '../../tools/gate/kits.ts';
 import { outcomes, testCatalog } from './outcomes.ts';
 
 const loadout = (parts: PartId[], effects: Effect[] = [], orders: Orders = []): Loadout => ({
@@ -99,10 +100,11 @@ describe('the data', () => {
   });
 
   it('is the data the gate was measured with', () => {
-    // Changed a number or a rule? Run `npm run gate` and commit docs/POORT.md with it.
+    // Changed a number, a rule or an item? Run `npm run gate` and commit docs/POORT.md with it.
     const read = (path: string) => readFileSync(join(import.meta.dirname, path), 'utf8');
     const { digest } = JSON.parse(read('fixed-outcomes.json')) as { digest: string };
     expect(read('../../docs/POORT.md')).toContain(`\`${digest}\``);
+    expect(read('../../docs/POORT.md')).toContain(`\`${kitsDigest()}\``);
   });
 
   it('gives every big and duo star something to do', () => {

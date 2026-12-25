@@ -1,9 +1,14 @@
 import type { AttemptResult, BossDef, ChallengeDef } from '../../src/contracts/index.ts';
 import { simulate } from '../../src/engine/simulate.ts';
 import { createRng } from '../../src/engine/rng.ts';
-import { bigStarsOf, mutate, randomBuild, toLoadout, type GateBuild } from './players.ts';
+import type { KitId } from './kits.ts';
+import { playersWith, type GateBuild } from './players.ts';
 
-interface Base { seed: number; count: number; points: number }
+interface Base {
+  seed: number; count: number; points: number;
+  /** Items, colours and the stars of beaten bosses. */
+  kit?: KitId;
+}
 /** How many of `count` random builds win at each scale; `scales` go up. */
 export interface SurviveTask extends Base { do: 'survive'; boss: BossDef; scales: number[] }
 /** Random builds that win, with what they depend on. */
@@ -26,18 +31,22 @@ export interface Winner {
 }
 export interface Change { lost: boolean; reserve: number }
 
+/** Where one targeted search ended; `build` only when it beats every boss. */
+export interface Climb { best: number; beaten: number; lost: string[]; build?: GateBuild }
+
 export type TaskResult<T extends Task> =
   T extends SurviveTask ? number[] :
   T extends WinnersTask ? Winner[] :
   T extends BlindTask ? number[] :
-  { best: number; beaten: number; lost: string[] }[];
+  Climb[];
 
-const run = (build: GateBuild, challenge: ChallengeDef): AttemptResult => simulate({ loadout: toLoadout(build), challenge });
 const score = (result: AttemptResult): number => (result.won ? 1 + result.reserveLeft : result.reached);
 export const matters = (change: Change): boolean => change.lost || change.reserve >= 0.1;
 
 export function perform(task: Task): unknown {
   const rng = createRng(task.seed);
+  const { bigStarsOf, mutate, randomBuild, toLoadout } = playersWith(task.kit);
+  const run = (build: GateBuild, challenge: ChallengeDef): AttemptResult => simulate({ loadout: toLoadout(build), challenge });
   switch (task.do) {
     case 'survive': {
       const wins = task.scales.map(() => 0);
@@ -91,7 +100,7 @@ export function perform(task: Task): unknown {
       return tries;
     }
     case 'all': {
-      const found: { best: number; beaten: number; lost: string[] }[] = [];
+      const found: Climb[] = [];
       for (let i = 0; i < task.count; i++) {
         const judge = (build: GateBuild): { best: number; beaten: number } => {
           let best = 0; let beaten = 0;
@@ -110,7 +119,10 @@ export function perform(task: Task): unknown {
           const now = judge(next);
           if (now.best >= value.best) { build = next; value = now; most = Math.max(most, now.beaten); }
         }
-        found.push({ best: value.best, beaten: most, lost: task.bosses.filter((boss) => !run(build, boss).won).map((boss) => boss.id) });
+        found.push({
+          best: value.best, beaten: most, lost: task.bosses.filter((boss) => !run(build, boss).won).map((boss) => boss.id),
+          ...(value.beaten === task.bosses.length ? { build } : {}),
+        });
       }
       return found;
     }

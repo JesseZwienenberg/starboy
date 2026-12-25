@@ -7,13 +7,14 @@ import { bigStars, bosses } from '../../src/engine/data/index.ts';
 import { withHardenings } from '../../src/engine/hardenings.ts';
 import { measureBoss, POINTS, searchForAll, type BossMeasure } from './measure.ts';
 import { outcomes } from '../../tests/engine/outcomes.ts';
+import { KITS, kitsDigest, type KitId } from './kits.ts';
 import { Pool } from './pool.ts';
 
 const TRIED = 100_000;
 const PLAYERS = 400;
 const CLIMBS = 200;
 const STEPS = 1000;
-const ALL_POINTS = 45;
+const ALL_POINTS = KITS.everything.points;
 /** Points on top of what the boss itself was measured with. */
 const HARD_EXTRA = { one: 15, all: 35 };
 const HARD_PLAYERS = 40;
@@ -38,7 +39,7 @@ const hard = await Promise.all(bosses.flatMap((boss) =>
     const points = POINTS[boss.id]! + (on.length > 1 ? HARD_EXTRA.all : HARD_EXTRA.one);
     const challenge = { ...boss, ...withHardenings(boss, on), kind: 'boss' as const };
     const parts = await Promise.all([0, 1, 2, 3].map((i) =>
-      pool.run({ do: 'blind', boss: challenge, points, count: HARD_PLAYERS / 4, limit: HARD_LIMIT, seed: 3e8 + i })));
+      pool.run({ do: 'blind', kit: boss.id as KitId, boss: challenge, points, count: HARD_PLAYERS / 4, limit: HARD_LIMIT, seed: 3e8 + i })));
     const tries = parts.flat().sort((a, b) => a - b);
     return { boss: boss.id, on, won: tries.filter((n) => n < HARD_LIMIT).length, median: tries[HARD_PLAYERS / 2]! };
   })));
@@ -103,12 +104,16 @@ const lines = [
   ...checks.map((check) => row(check.asks, check.measured, check.ok ? 'ja' : '**nee**')), '',
   '## Hoe er gemeten is', '',
   `- Per baas ${TRIED.toLocaleString('nl-NL')} willekeurige builds: vier onderdelen in willekeurige volgorde, drie willekeurige orders, en punten die langs echte paden van de hemel lopen, ook door sterren die niet per se helpen.`,
-  '- Alleen gewone punten, zonder items en zonder sterren van verslagen bazen. Gekleurde punten en items maken een speler dus iets sterker dan hier gemeten.',
+  '- De spelers dragen willekeurige items en hebben gekleurde punten, zoveel als vier gesimuleerde spelers hadden toen deze baas hun volgende doel was. Sterren van bazen die dan al verslagen zijn, doen mee.',
+  '',
+  row('Baas', 'Punten', 'waarvan gekleurd', 'Items', 'Niveau'), row('---', '---', '---', '---', '---'),
+  ...Object.entries(KITS).map(([id, kit]) => row(id === 'everything' ? 'Eén build voor alles' : name(id), kit.points, kit.colors.length, kit.items.length, kit.level)),
+  '',
   `- De blinde speler begint met een willekeurige build, verandert steeds één ding en houdt wat niet slechter is. ${PLAYERS} spelers per baas.`,
   '- "Twee onderdelen wisselen" is één willekeurige wissel per winnaar, niet de beste van alle zes.',
   `- Gericht zoeken naar één build voor alles: ${CLIMBS} keer opnieuw beginnen, en elke keer ${STEPS} stappen verbeteren op alle vier de bazen tegelijk.`,
   '- Alles draait met vaste startgetallen, dus opnieuw meten geeft hetzelfde.',
-  `- Vingerafdruk van de regels waarmee gemeten is: \`${outcomes().digest}\`.`, '',
+  `- Vingerafdruk van de regels waarmee gemeten is: \`${outcomes().digest}\`. Van de items: \`${kitsDigest()}\`.`, '',
   '## Per baas', '',
   row('Baas', 'Punten', 'Zwaarte', 'Winnaars', 'Blinde speler 25% / midden / 75%', 'Wissel telt', 'Orders tellen', 'Zonder orders verloren'),
   row(...Array<string>(8).fill('---')),
