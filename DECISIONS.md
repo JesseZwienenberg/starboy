@@ -64,6 +64,8 @@ Wat de briefing openliet, één regel per keuze.
 - Alles bij elkaar is er na 60 dagen hooguit 156 van de 412 sterren aan punten te verdienen: 30 om te beginnen, 60 dagpunten en 66 in het spel zelf.
 - De 24 items komen allemaal uit het spel, zonder toeval: acht uit de gewone uitdagingen, vier van de bazen en twaalf van hun verzwaringen.
 - Wie een baas met een nieuwe combinatie van verzwaringen verslaat krijgt daar ook iets voor, dus elke baas heeft zeven zwaardere versies.
+- Een verslagen baas heeft ook een klim zonder einde: elke trede vraagt 4% meer dan de baas zelf, zodat er na alle verzwaringen altijd nog iets te halen is.
+- Verder komen dan ooit telt ook bij verzwaringen en bij de volgende trede.
 - Het allereerste rondje geeft geen beloning en staat los van de acht uitdagingen, zodat de 30 punten het eerste zijn wat je krijgt.
 - De drie beginbuilds halen een kwart van De Tennisser en winnen niet, ook niet als je alleen de volgorde wisselt.
 - Van één poging vier je hooguit drie ontdekkingen; de rest vind je de volgende keer, anders verdringen ze elkaar.

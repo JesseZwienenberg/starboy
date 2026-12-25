@@ -24,6 +24,13 @@ export interface ChallengeProgress {
   won: boolean;
   /** Each set of hardenings this boss was beaten with, ids sorted. */
   hardeningsBeaten: readonly (readonly HardeningId[])[];
+  /** The highest step of the climb this boss was beaten on. Left out: none yet. */
+  height?: number;
+  /**
+   * How far the player came in heavier versions not beaten yet: sorted hardening
+   * ids joined with `+`, or `height` for the next step of the climb.
+   */
+  heavierBest?: Readonly<Record<string, Share>>;
   /** The faint line behind the next result. */
   previous?: PastAttempt;
 }

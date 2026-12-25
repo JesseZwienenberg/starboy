@@ -7,12 +7,17 @@ import type { ChallengeId, HardeningId, ItemId } from '../contracts/index.ts';
 export const POINTS = { start: 30, day: 1, milestone: 1, ordinary: 1, boss: 4, discovery: 1 } as const;
 export const DUST = {
   /** For going from nothing to the end of a challenge; a record earns its share. */
-  recordBoss: 40, recordOrdinary: 20,
+  recordBoss: 40, recordOrdinary: 20, recordHeavier: 15,
   ordinary: 10, hardening: 20,
   /** Per hardening that was on together. */
   combination: 15,
+  /** For every new step of the climb. */
+  height: 15,
   daily: 25,
 } as const;
+
+/** How much more each step of the climb asks than the one before, as a share of the boss himself. */
+export const HEIGHT_STEP = 0.04;
 
 /** To the next level, from 1, 2, 3 and 4. */
 export const LEVEL_COST = [10, 20, 30, 40] as const;

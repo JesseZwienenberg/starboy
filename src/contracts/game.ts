@@ -11,7 +11,7 @@ import type { Catalog, EngineWorker } from './engine-api.ts';
 import type { OwnedItem } from './items.ts';
 import type { DiscoveryDef, EarnedReward } from './progress.ts';
 import type { SaveState } from './save.ts';
-import type { DayKey, HardeningId } from './vocabulary.ts';
+import type { ChallengeId, DayKey, HardeningId } from './vocabulary.ts';
 
 export interface GameData {
   /** With the whole sky, also the stars that unbeaten bosses still hold. */
@@ -34,6 +34,8 @@ export interface FinishedAttempt {
   /** As it was played, so with hardenings. */
   challenge: ChallengeDef;
   hardenings: readonly HardeningId[];
+  /** The step of the climb it was played on. Left out: none. */
+  height?: number;
   log: AttemptLog;
 }
 
@@ -63,6 +65,14 @@ export interface GameRules {
 
   /** Progress, records, wins, dust, items and discoveries, and keeps it as the previous attempt. */
   finishAttempt(state: SaveState, attempt: FinishedAttempt): Outcome;
+
+  /**
+   * The climb: a beaten boss can always be tried one step heavier than the highest
+   * step he was beaten on. It never ends. Nothing while he has not been beaten.
+   */
+  nextHeight(state: SaveState, boss: ChallengeId): number | undefined;
+  /** The boss with these hardenings, on this step of the climb. Step 0 is the boss himself. */
+  heavier(boss: BossDef, hardenings: readonly HardeningId[], height: number): ChallengeDef;
 
   /** The Star of the Day, checked against what the player has. Keeps the one already in `state` for `today`. */
   withDaily(state: SaveState, today: DayKey, worker: EngineWorker): Promise<SaveState>;

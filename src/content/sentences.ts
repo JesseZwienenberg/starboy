@@ -1,6 +1,6 @@
 /** Zinnen die uit feiten worden gemaakt: de uitleg achteraf, orders en beloningen. */
 import type {
-  AttemptResult, BuildChange, Cause, EarnedReward, EffectSource, Explanation, Finding, Force, Lesson, Order, PartId,
+  AttemptResult, BuildChange, Cause, EarnedReward, EffectSource, Explanation, Finding, Force, Lesson, LinkId, Order, PartId,
   PointColor, Reward, Share, TraitId,
 } from '../contracts/index.ts';
 import { challengeTexts } from './challenge-texts.ts';
@@ -15,15 +15,16 @@ const distance = (share: Share): string => (share < 1 ? `${Math.min(99, Math.flo
 const force = (id: Force): string => forces[id].name;
 /** "de Diesel", for the middle of a sentence. */
 const part = (id: PartId): string => midSentence(parts[id].name);
+const link = (id: LinkId): string => `${id === 'rhythm' ? 'het' : 'de'} ${links[id].name}`;
 const midSentence = (name: string): string => name.replace(/^(De|Het|Een) /, (article) => article.toLowerCase());
 const challengeName = (id: string): string => midSentence(challengeTexts[id]?.name ?? 'deze uitdaging');
 
 function sourceName(source: EffectSource): string {
   switch (source.from) {
     case 'heart': return 'het Hart';
-    case 'small': return smallKindTexts[source.kind]?.name ?? 'een gewone ster';
-    case 'big': return bigStarTexts[source.id]?.name ?? 'een grote ster';
-    case 'duo': return duoStarTexts[source.id]?.name ?? 'een duo-ster';
+    case 'small': return `de ster ${smallKindTexts[source.kind]?.name ?? 'van toen'}`;
+    case 'big': return `de ster ${bigStarTexts[source.id]?.name ?? 'van toen'}`;
+    case 'duo': return `de duo-ster ${duoStarTexts[source.id]?.name ?? 'van toen'}`;
     // An unknown item is something the player made: its name is on the phone, not here.
     case 'item': return midSentence(itemTexts[source.id]?.name ?? 'je eigen moment');
   }
@@ -55,7 +56,7 @@ function because(why: Cause): string {
   switch (why.cause) {
     case 'partTired': return `omdat ${part(why.part)} op ${percent(why.fatigue)} vermoeidheid zat`;
     case 'tooLittleMade': return 'omdat je rij er niet genoeg van maakte';
-    case 'link': return `omdat de ${links[why.link].name} van ${part(why.giver)} ${part(why.receiver)} hier in de weg zat`;
+    case 'link': return `omdat ${link(why.link)} van ${part(why.giver)} ${part(why.receiver)} hier in de weg zat`;
     case 'order': return `omdat je ${ORDINALS[why.order] ?? 'laatste'} order hier verkeerd uitpakte`;
     case 'trait': return TRAIT_CLAUSES[why.trait];
     case 'effect': return `omdat ${sourceName(why.source)} je hier meer kostte dan opleverde`;
@@ -90,7 +91,7 @@ function comparison(before: AttemptResult, now: AttemptResult, change: BuildChan
     return `Met ${what} hield je ${has} Reserve over, net was dat ${had}.`;
   }
   if (now.won) return `Met ${what} haal je het eind wel.`;
-  if (before.won) return `Met ${what} haal je het eind net niet meer: je kwam tot ${distance(now.reached)}.`;
+  if (before.won) return `Met ${what} haal je het eind niet meer: je kwam tot ${distance(now.reached)}.`;
   const [had, has] = [distance(before.reached), distance(now.reached)];
   if (had === has) return `Met ${what} kom je precies even ver: ${has}.`;
   return `Met ${what} kwam je ${now.reached > before.reached ? 'verder' : 'minder ver'}: ${has}, net was dat ${had}.`;
@@ -102,7 +103,7 @@ function question({ phase, force: short, why }: Finding): string {
   switch (why.cause) {
     case 'partTired': return `Hoe komt ${part(why.part)} frisser aan bij ${where}?`;
     case 'tooLittleMade': return `Waar kan er meer ${force(short)} vandaan komen in ${where}?`;
-    case 'link': return `Wie kan de ${links[why.link].name} van ${part(why.giver)} wel goed gebruiken?`;
+    case 'link': return `Wie kan ${link(why.link)} van ${part(why.giver)} wel goed gebruiken?`;
     case 'order': return `Op welk moment zou je ${ORDINALS[why.order] ?? 'laatste'} order wel goed uitpakken?`;
     case 'trait': return `Welke build heeft er geen last van dat het hier anders werkt in ${where}?`;
     case 'effect': return `In welke rij verdient ${sourceName(why.source)} zijn prijs wel terug?`;
@@ -167,6 +168,7 @@ function reasonName({ why }: EarnedReward): string {
     case 'win': return `${challengeTexts[why.challenge]?.name ?? 'Deze uitdaging'} ${isBoss(why.challenge) ? 'verslagen' : 'gehaald'}`;
     case 'hardening': return `Gewonnen met ${hardeningTexts[why.hardening]?.name ?? 'een verzwaring'}`;
     case 'combination': return `Gewonnen met ${list(why.hardenings.map((id) => hardeningTexts[id]?.name ?? 'een verzwaring'))} tegelijk`;
+    case 'height': return `${challengeTexts[why.challenge]?.name ?? 'De baas'} verslagen op trede ${why.height}`;
     case 'daily': return 'De Ster van de Dag';
     case 'discovery': return `Ontdekking: ${discoveryTexts[why.discovery]?.name ?? 'iets nieuws'}`;
   }

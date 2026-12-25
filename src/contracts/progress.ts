@@ -20,6 +20,8 @@ export type RewardReason =
   | { for: 'record'; challenge: ChallengeId }
   | { for: 'win'; challenge: ChallengeId }
   | { for: 'hardening'; challenge: ChallengeId; hardening: HardeningId }
+  /** A higher step of the climb than ever before. */
+  | { for: 'height'; challenge: ChallengeId; height: number }
   /** Several hardenings at once, together for the first time. */
   | { for: 'combination'; challenge: ChallengeId; hardenings: readonly HardeningId[] }
   | { for: 'daily' }
