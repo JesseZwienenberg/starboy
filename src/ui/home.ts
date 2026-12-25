@@ -410,7 +410,7 @@ export class Home {
     const past = last?.rulesVersion === engine.rulesVersion && JSON.stringify(last.challenge) === JSON.stringify(challenge) ? last : undefined;
     const before = past && { input: { loadout: session.loadout(past.build), challenge: past.challenge }, best: bestBefore };
     const explaining: Promise<Explanation> = worker.explain(input, before).catch(() => engine.explain(input, before));
-    const wasWon = !!progress?.won;
+    const firstFall = isBoss(base) && log.result.won && !progress?.won;
 
     // First keep what was earned, then tell the story: closing the app never costs anything.
     this.#select(undefined);
@@ -426,7 +426,7 @@ export class Home {
     const stopListening = this.#listen(log);
     await run.play({
       challenge, loadout: input.loadout, log, starCount: session.lit.size, speed: session.state.settings.speed ?? 1,
-      ...(isBoss(base) ? { model: base.model } : {}),
+      ...(isBoss(base) ? { model: base.model } : {}), finale: firstFall,
     });
     stopListening();
     app.sound(log.result.won ? 'won' : 'lost');
@@ -452,7 +452,7 @@ export class Home {
     result.closed = () => {
       leave();
       if (opening && log.result.won) session.introduce('opening');
-      else if (isBoss(base) && log.result.won && !wasWon) void this.#bossFell(base.id, outcome.earned);
+      else if (firstFall) void this.#bossFell(base.id, outcome.earned);
       else if (next === 'again') void this.start();
     };
     app.layers.replace(layer, result);
