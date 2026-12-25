@@ -7,6 +7,7 @@ import { forceSign, FORCE_COLORS, partColor, partSign, sign, type SignId } from 
 
 export interface ResultInput {
   title: string;
+  boss: boolean;
   challenge: ChallengeDef;
   log: AttemptLog;
   previous?: AttemptLog | undefined;
@@ -40,12 +41,12 @@ export function resultPanel(app: App, input: ResultInput): Layer {
     title: input.title, test: 'result',
     body: () => [
       h('div', { class: `verdict${result.won ? ' won' : ''}` },
-        h('p', { class: 'verdict-word', test: 'verdict' }, result.won ? t('result.won') : t('result.lost', { n: words.reached(result.reached) })),
+        h('p', { class: 'verdict-word', test: 'verdict' }, result.won ? t(input.boss ? 'result.beaten' : 'result.won') : t('result.lost', { n: words.reached(result.reached) })),
         h('p', { class: 'soft' }, result.won ? t('result.reserveLeft', { n: words.percent(result.reserveLeft) })
           : result.reached > input.bestBefore && input.bestBefore > 0 ? t('result.furthest') : null)),
       h('p', { class: 'main-sentence', test: 'main-sentence' }, words.rich(words.texts.mainSentence(explanation, result.won))),
       h('div', { class: 'bleed' }, profile({
-        challenge, log, previous, height: 206, selected: phase,
+        challenge, log, previous, height: 252, selected: phase,
         label: (index, wants) => t('phase.label', { n: index + 1, force: words.force(wants) }),
         onPhase: (index) => {
           phase = phase === index ? undefined : index;

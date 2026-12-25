@@ -71,6 +71,15 @@ export class Session {
     this.#graph = createGraph(this.#map);
   }
 
+  /** Whether an idea is of any use yet. Explanations being off never hides one. */
+  opened(idea: 'orders' | 'items'): boolean {
+    if (idea === 'items') return this.#state.items.length + this.#state.moments.length > 0;
+    return this.knows('orders') || this.build.orders.length > 0
+      || Object.values(this.#state.challenges).some(({ milestones }) => milestones.length > 0);
+  }
+  /** Of use, and not looked at yet. */
+  isNew(idea: 'orders' | 'items'): boolean { return this.opened(idea) && !this.knows(idea); }
+
   get daily(): ChallengeDef | undefined {
     const { daily } = this.#state;
     return daily?.day === this.input.clock.today() ? daily.challenge : undefined;
