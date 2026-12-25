@@ -5,7 +5,7 @@ import { player, watchErrors } from './play.ts';
 test('a beaten boss and the three days after it, with taps', async ({ page }) => {
   test.setTimeout(240_000);
   const noErrors = watchErrors(page);
-  const { at, tap, attempt, back, change, takeDay } = player(page);
+  const { at, tap, attempt, firstWin, back, change, takeDay } = player(page);
   const evening = (day: number) => page.clock.setFixedTime(new Date(`2030-05-0${day}T20:00:00`));
   /** The app was away and comes back. */
   const wake = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
@@ -23,7 +23,7 @@ test('a beaten boss and the three days after it, with taps', async ({ page }) =>
     await expect(at('open-day')).toBeHidden();
     const points = 30 + Number.parseInt(await at('points').innerText(), 10);
     for (const one of planToWin('first-strike', 'tennis-player', points, 'sleep')) await change(one);
-    await attempt();
+    await firstWin();
     await expect(at('verdict')).toContainText(/Verslagen|Gehaald/);
     await back();
     await expect(at('open-chest')).toBeVisible({ timeout: 30_000 });

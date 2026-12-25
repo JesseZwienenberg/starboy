@@ -67,7 +67,7 @@
 .floating { display: flex; justify-content: flex-end; gap: 8px; padding-bottom: 8px; }
 .floating > *, .tip, .dock-card { pointer-events: auto; }
 .dock-card { background: rgb(14 17 36 / .9); border: 1px solid var(--line); border-radius: 22px; padding: 10px; }
-.strip { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 2px 8px 10px; }
+.strip { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 2px 8px 10px; }
 .strip .link { flex: 1; height: 2px; margin: 0 5px; background: linear-gradient(90deg, var(--from), var(--to)); opacity: .7; }
 .token { flex: none; display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; border: 1.5px solid var(--own); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--own) 30%, var(--ink)), var(--ink) 78%); box-shadow: 0 0 14px color-mix(in srgb, var(--own) 34%, transparent); }
 .go { display: flex; gap: 10px; }
