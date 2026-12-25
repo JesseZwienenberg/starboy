@@ -10,10 +10,11 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | `npm run check` | typecheck, unittests en build; draai dit vóór elke push |
 | `/src/sky/preview/?lit=60` in de ontwikkelserver | de hemel los bekijken, met voorbeelddata |
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
+| `node tools/icon/render.ts` | tekent de app-iconen opnieuw |
 | `npm run gate` | meet de poort opnieuw en schrijft `docs/POORT.md` (ruim twee minuten); nodig na elke wijziging aan regels of getallen van de motor |
 | `UPDATE_OUTCOMES=1 npx vitest run tests/engine` | legt nieuwe uitkomsten van de motor vast |
 
-`@playwright/test` staat vast op de versie waarvan Chromium in de cloudomgeving klaarstaat. CI (`.github/workflows/ci.yml`) draait `check` en `e2e`. `deploy.yml` publiceert `main` en slaat zichzelf over zolang Pages uit staat.
+`@playwright/test` staat vast op de versie waarvan Chromium in de cloudomgeving klaarstaat. CI (`.github/workflows/ci.yml`) draait `check` en `e2e`. `deploy.yml` publiceert `main` naar https://jessezwienenberg.github.io/starboy/. De service worker (`src/app/pwa`) bewaart elk bestand uit `dist`; een nieuwe versie wacht tot de speler de app verlaat.
 
 ## Wie beheert wat
 

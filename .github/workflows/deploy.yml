@@ -12,8 +12,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    # Skipped until Pages is switched on: Settings > Pages > Source: GitHub Actions.
-    if: github.event.repository.has_pages
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
