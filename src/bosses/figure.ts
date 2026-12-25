@@ -2,14 +2,14 @@ import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, LineSegments, Mesh, PerspectiveCamera,
   Points, ShaderMaterial, Vector2, Vector3, type WebGLRenderer,
 } from 'three';
-import { lookOf } from './looks.ts';
+import { REGION_COLORS } from '../sky/palette.ts';
+import { lookOf, type BossLook } from './looks.ts';
 import type { BossModel } from './model-format.ts';
 import {
   bodyFragment, bodyVertex, constellationVertex, eyesFragment, eyesVertex, linesFragment, starsFragment,
 } from './shaders.ts';
 
-/** Padel, hardlopen, zwemmen, CrossFit, slaap, eten: the colors of the sky. */
-const REGION_COLORS = ['#c3e645', '#ff8638', '#2fb4f2', '#f2455c', '#9b7cff', '#ffc83a'];
+const COLORS = ['padel', 'running', 'swimming', 'crossfit', 'sleep', 'food'] as const;
 
 /**
  * A boss in three dimensions. It brings its own light and writes linear, unclamped
@@ -17,11 +17,18 @@ const REGION_COLORS = ['#c3e645', '#ff8638', '#2fb4f2', '#f2455c', '#9b7cff', '#
  */
 export interface BossFigure {
   readonly group: Group;
+  readonly look: BossLook;
   update(time: number): void;
   /** 0 to 1. Fills a face that starts out blank; other bosses ignore it. */
   setFocus(share: number): void;
   /** 0 to 1: from whole to fallen apart into stars. */
   setGone(share: number): void;
+  /** 0 to 1, or a little above: how hard he glows, for a blow or a rage. */
+  setRage(amount: number): void;
+  /** Which part has its turn, for a boss made of parts. Those before it go dark. */
+  setActivePart(part: number | undefined): void;
+  /** Where blow number `turn` leaves from, in his own space. */
+  strikePoint(turn: number, target: Vector3): Vector3;
   dispose(): void;
 }
 
@@ -35,6 +42,8 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
     uGone: { value: 0 },
     uFocus: { value: 0 },
     uPixels: { value: 1 },
+    uRage: { value: 0 },
+    uActive: { value: -1 },
     uOpen: { value: look.blankUntilFocus ? 0 : 1 },
   };
 
@@ -62,7 +71,7 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
       uEmbers: { value: look.embers ? 1 : 0 },
       uPartColors: { value: look.partColors ? 1 : 0 },
       uFog: { value: new Color('#0a1a3a') },
-      uRegions: { value: REGION_COLORS.map((color) => new Color(color)) },
+      uRegions: { value: COLORS.map((region) => new Color(REGION_COLORS[region])) },
       uHasFace: { value: face ? 1 : 0 },
       uFaceCenter: { value: new Vector3(...(face?.center ?? [0, 0, 0])) },
       uFaceRight: { value: new Vector3(...(face?.right ?? [1, 0, 0])) },
@@ -124,9 +133,19 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
   open();
   return {
     group,
+    look,
     update(time) { shared.uTime.value = time; },
     setFocus(share) { shared.uFocus.value = focus = Math.min(1, Math.max(0, share)); open(); },
     setGone(share) { shared.uGone.value = Math.min(1, Math.max(0, share)); body.visible = share < 1; open(); },
+    setRage(amount) { shared.uRage.value = amount; },
+    setActivePart(part) { shared.uActive.value = look.partColors && part !== undefined ? part : -1; },
+    strikePoint(turn, target) {
+      if (look.strikesFrom !== 'parts') return target.set(...look.strikesFrom[turn % look.strikesFrom.length]!);
+      const own = model.eyes.filter((eye) => eye[3] === shared.uActive.value);
+      const eyes = own.length > 0 ? own : model.eyes;
+      const [x, y, z] = eyes[turn % eyes.length]!;
+      return target.set(x, y, z);
+    },
     dispose() {
       for (const object of drawn) { object.geometry.dispose(); object.material.dispose(); }
     },

@@ -28,7 +28,7 @@ void main(){
 export const bodyFragment = /* glsl */ `
 varying vec3 vPos,vNorm;
 varying float vPart,vSway,vMark;
-uniform float uTime,uLineKind,uLineStrength,uBody,uMarkStrength,uEmbers,uPartColors,uFocus,uGone,uHasFace;
+uniform float uTime,uLineKind,uLineStrength,uBody,uMarkStrength,uEmbers,uPartColors,uFocus,uGone,uHasFace,uRage,uActive;
 uniform vec2 uMist;
 uniform vec3 uBodyColor,uMarkColor,uFog,uRegions[6],uFaceCenter,uFaceRight,uFaceUp;
 ${NOISE}
@@ -87,6 +87,9 @@ void main(){
     c=mix(c,vec3(.03,.03,.09),uFocus*.55);
     c+=vec3(1.,.70,.30)*ink*1.5;
   }
+  // One part has its turn; the parts before it are done and have gone dark.
+  if(uActive>-.5)c*=mix(1.,abs(vPart-uActive)<.5?1.45:vPart<uActive?.34:.80,smoothstep(.15,.6,vSway));
+  c*=1.+uRage*(.35+.9*rim);
   c=mix(c,uFog,mist*.35);
   c+=vec3(1.,.60,.24)*1.1*smoothstep(-.07,.0,burn)*smoothstep(.14,.0,burn)*step(.001,uGone);
   gl_FragColor=vec4(c,1.);
@@ -125,18 +128,21 @@ void main(){
 
 export const eyesVertex = /* glsl */ `
 ${SWAY}
-uniform float uPixels,uEyeSize,uOpen;
+uniform float uPixels,uEyeSize,uOpen,uActive,uRage;
+varying float vAwake;
 void main(){
+  vAwake=uActive<-.5||abs(part-uActive)<.5?1.:part<uActive?.0:.55;
   vec4 v=modelViewMatrix*vec4(swayed(position),1.);
   v.xyz*=1.+.35/v.z;
   gl_Position=projectionMatrix*v;
-  gl_PointSize=uPixels*uEyeSize*uOpen/-v.z;
+  gl_PointSize=uPixels*uEyeSize*uOpen*(1.+.7*uRage)/-v.z;
 }`;
 
 export const eyesFragment = /* glsl */ `
 uniform vec3 uEyeColor;
 uniform float uTime,uOpen;
+varying float vAwake;
 void main(){
   float d=length(gl_PointCoord-.5),halo=smoothstep(.5,.0,d);
-  gl_FragColor=vec4(uEyeColor*uOpen*(halo*halo*.8+smoothstep(.12,.03,d)*3.)*(.85+.15*sin(uTime*1.7)),1.);
+  gl_FragColor=vec4(uEyeColor*uOpen*vAwake*(halo*halo*.8+smoothstep(.12,.03,d)*3.)*(.85+.15*sin(uTime*1.7)),1.);
 }`;
