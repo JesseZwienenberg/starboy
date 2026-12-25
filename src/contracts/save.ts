@@ -34,6 +34,8 @@ export interface Settings {
   /** `system` follows the phone. */
   motion: 'system' | 'calm' | 'full';
   explanations: boolean;
+  /** How fast the last attempt was watched. Left out: 1. */
+  speed?: 1 | 2 | 4;
 }
 
 export interface MonthlyBuild {
@@ -66,6 +68,8 @@ export interface SaveState {
    * because it was checked against what the player had that morning.
    */
   daily?: { day: DayKey; challenge: ChallengeDef; won: boolean };
+  /** What the player is working on, so the next attempt is one tap away. */
+  target?: { challenge: ChallengeId; hardenings: readonly HardeningId[] };
   discoveries: readonly DiscoveryId[];
   /** Ideas already introduced, so each is explained once. */
   introduced: readonly string[];

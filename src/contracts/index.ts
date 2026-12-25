@@ -17,4 +17,5 @@ export * from './engine-api.ts';
 export * from './day.ts';
 export * from './progress.ts';
 export * from './save.ts';
+export * from './game.ts';
 export * from './texts.ts';
