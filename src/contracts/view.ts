@@ -90,6 +90,9 @@ export interface RunView {
   play(show: RunShow): Promise<void>;
   setSpeed(speed: RunSpeed): void;
   skip(): void;
+  /** How much of the top and bottom is behind the name and the buttons, in CSS pixels, safe edges included. */
+  setInsets(insets: { top: number; bottom: number }): void;
+  /** Called at the start of each tick of the log. */
   onTick(listener: (tick: number) => void): () => void;
   dispose(): void;
 }
