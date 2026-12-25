@@ -72,3 +72,19 @@ Wat de briefing openliet, één regel per keuze.
 - De Ster van de Dag is zo zwaar als een korte zoektocht met jouw punten nog net aankan, en rekent je items niet mee: die zijn je voordeel.
 - Alle 24 vreemde dagregels komen een keer langs voordat er één terugkomt.
 - De uitleg noemt een tekort altijd met de fase en de oorzaak in één zin; de vraag erna wijst de plek aan, nooit de oplossing.
+
+## Schermen
+
+- De hemel is het beginscherm: je motor, je tegenstander en de knop om te proberen staan er altijd onder, zodat een nieuwe poging één tik is.
+- Alleen bij een ster zie je vooraf wat hij doet; bij onderdelen en orders niet, anders hoef je geen poging meer te doen.
+- Een ster verderop kies je in één keer met de hele weg erheen, als je er genoeg punten voor hebt.
+- Een gekleurd punt gaat vanzelf naar de ster waar het het meest doet; een grote ster krijgt het gewoonste punt, want die schijnt niet feller.
+- Grote sterren, duo-sterren en dagpunten krijgen het volle moment van oplichten; een gewoon punt gaat gewoon aan, anders duren dertig sterren te lang.
+- Wat je weghaalt kun je een paar tellen lang met één tik herstellen, zodat er geen vragen als "weet je het zeker" nodig zijn.
+- De uitslag van een poging wordt bewaard voordat het beeld begint; de app sluiten kost dus nooit iets.
+- Orders verschijnen na je eerste kwart van een baas en items zodra je er een hebt; een beginbuild met orders laat ze meteen zien.
+- Elk item heeft zijn eigen kleine sterrenbeeld in plaats van een plaatje.
+- Een eigen moment kiest uit effecten van items die je al gevonden hebt, zodat het niets verklapt.
+- Verandert een regel van de motor, dan krijg je alle punten terug en blijft staan wat je bereikt of gewonnen hebt.
+- Een bewaard spel dat niet open wil wordt nooit overschreven: je ziet een melding en je voortgang blijft staan.
+- Muziek en geluid worden op de telefoon zelf gemaakt; er hoeft geen geluidsbestand te laden.
