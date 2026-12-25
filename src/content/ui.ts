@@ -249,6 +249,7 @@ export const ui: Readonly<Record<string, string>> = {
   'trouble.line': 'Er is niets gewist. Probeer het nog een keer.',
   'trouble.again': 'Opnieuw proberen',
   'trouble.save': 'Bewaren lukte net niet. Is je telefoon vol?',
+  'trouble.noPicture': 'Je browser kan de sterrenhemel niet tekenen. Probeer het met een nieuwere versie van Chrome.',
 
   'stat.output': 'opbrengst',
   'stat.fatigueGain': 'vermoeidheid door werken',
