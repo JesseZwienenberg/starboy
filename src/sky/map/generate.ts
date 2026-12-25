@@ -112,9 +112,9 @@ export function generateSky(input: SkyInput): SkyMap {
       const middle = place(region, ring, index);
       middle.x += (hash(`${id}/x`) - 0.5) * 0.16;
       middle.y += (hash(`${id}/y`) - 0.5) * 0.16;
-      const turn = (hash(`${id}/turn`) - 0.5) * 0.5;
-      const size = MOTIF_SIZE * (0.94 + 0.12 * hash(`${id}/size`));
-      const mirror = hash(`${id}/mirror`) < 0.5 ? -1 : 1;
+      const turn = (hash(`${id}/turn10`) - 0.5) * 0.5;
+      const size = MOTIF_SIZE * (0.94 + 0.12 * hash(`${id}/size10`));
+      const mirror = hash(`${id}/mirror10`) < 0.5 ? -1 : 1;
       const [cos, sin] = [Math.cos(turn) * size, Math.sin(turn) * size];
       const at = (x: number, y: number) =>
         [middle.x + mirror * x * cos - y * sin, middle.y + mirror * x * sin + y * cos] as const;
