@@ -1,0 +1,134 @@
+import {
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, LineSegments, Mesh, PerspectiveCamera,
+  Points, ShaderMaterial, Vector2, Vector3, type WebGLRenderer,
+} from 'three';
+import { lookOf } from './looks.ts';
+import type { BossModel } from './model-format.ts';
+import {
+  bodyFragment, bodyVertex, constellationVertex, eyesFragment, eyesVertex, linesFragment, starsFragment,
+} from './shaders.ts';
+
+/** Padel, hardlopen, zwemmen, CrossFit, slaap, eten: the colors of the sky. */
+const REGION_COLORS = ['#c3e645', '#ff8638', '#2fb4f2', '#f2455c', '#9b7cff', '#ffc83a'];
+
+/**
+ * A boss in three dimensions. It brings its own light and writes linear, unclamped
+ * color, so it needs a stage with glow and tone mapping, but no lights.
+ */
+export interface BossFigure {
+  readonly group: Group;
+  update(time: number): void;
+  /** 0 to 1. Fills a face that starts out blank; other bosses ignore it. */
+  setFocus(share: number): void;
+  /** 0 to 1: from whole to fallen apart into stars. */
+  setGone(share: number): void;
+  dispose(): void;
+}
+
+export function createBossFigure(name: string, model: BossModel): BossFigure {
+  const look = lookOf(name);
+  const shared = {
+    uTime: { value: 0 },
+    uSway: { value: look.sway },
+    uBodyParts: { value: look.bodyParts },
+    uMist: { value: new Vector2(...look.mist) },
+    uGone: { value: 0 },
+    uFocus: { value: 0 },
+    uPixels: { value: 1 },
+    uOpen: { value: look.blankUntilFocus ? 0 : 1 },
+  };
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(model.positions, 3));
+  geometry.setIndex(new BufferAttribute(model.indices, 1));
+  geometry.setAttribute('part', new BufferAttribute(model.part, 1));
+  geometry.setAttribute('sway', new BufferAttribute(model.sway, 1, true));
+  geometry.setAttribute('mark', new BufferAttribute(model.mark, 1, true));
+  geometry.computeVertexNormals();
+
+  const face = model.face;
+  const body = new Mesh(geometry, new ShaderMaterial({
+    side: DoubleSide,
+    vertexShader: bodyVertex,
+    fragmentShader: bodyFragment,
+    uniforms: {
+      ...shared,
+      uLineKind: { value: { contour: 0, strata: 1, ruled: 2 }[look.lines] },
+      uLineStrength: { value: look.lineStrength },
+      uBody: { value: look.body },
+      uBodyColor: { value: new Color(look.bodyColor) },
+      uMarkStrength: { value: look.markStrength },
+      uMarkColor: { value: new Color(look.markColor) },
+      uEmbers: { value: look.embers ? 1 : 0 },
+      uPartColors: { value: look.partColors ? 1 : 0 },
+      uFog: { value: new Color('#0a1a3a') },
+      uRegions: { value: REGION_COLORS.map((color) => new Color(color)) },
+      uHasFace: { value: face ? 1 : 0 },
+      uFaceCenter: { value: new Vector3(...(face?.center ?? [0, 0, 0])) },
+      uFaceRight: { value: new Vector3(...(face?.right ?? [1, 0, 0])) },
+      uFaceUp: { value: new Vector3(...(face?.up ?? [0, 1, 0])) },
+    },
+  }));
+
+  const glowing = (vertexShader: string, fragmentShader: string, extra: ShaderMaterial['uniforms'] = {}): ShaderMaterial =>
+    new ShaderMaterial({
+      vertexShader, fragmentShader, uniforms: { ...shared, ...extra },
+      transparent: true, depthWrite: false, blending: AdditiveBlending,
+    });
+
+  // Stars sit just above the skin, so the body does not swallow them.
+  const normals = geometry.getAttribute('normal');
+  const sky = new BufferGeometry();
+  const starAt = Array.from(model.stars, (v) => [0, 1, 2].map((k) =>
+    model.positions[v * 3 + k]! + 0.06 * normals.getComponent(v, k)));
+  sky.setAttribute('position', new BufferAttribute(Float32Array.from(starAt.flat()), 3));
+  sky.setAttribute('normal', new BufferAttribute(Float32Array.from(
+    Array.from(model.stars, (v) => [0, 1, 2].map((k) => normals.getComponent(v, k))).flat()), 3));
+  sky.setAttribute('part', new BufferAttribute(Uint8Array.from(model.stars, (v) => model.part[v]!), 1));
+  sky.setAttribute('sway', new BufferAttribute(Uint8Array.from(model.stars, (v) => model.sway[v]!), 1, true));
+  const stars = new Points(sky, glowing(`#define POINTS\n${constellationVertex}`, starsFragment));
+  const web = sky.clone().setIndex(new BufferAttribute(model.links, 1));
+  const lines = new LineSegments(web, glowing(constellationVertex, linesFragment));
+
+  const eyeGeometry = new BufferGeometry();
+  eyeGeometry.setAttribute('position', new BufferAttribute(Float32Array.from(model.eyes.flatMap(([x, y, z]) => [x, y, z])), 3));
+  eyeGeometry.setAttribute('part', new BufferAttribute(Float32Array.from(model.eyes, (eye) => eye[3]), 1));
+  eyeGeometry.setAttribute('sway', new BufferAttribute(Float32Array.from(model.eyes, (eye) => eye[4]), 1));
+  const eyes = new Points(eyeGeometry, glowing(eyesVertex, eyesFragment, {
+    uEyeSize: { value: look.eyeSize }, uEyeColor: { value: new Color('#ffd48a') },
+  }));
+
+  const group = new Group();
+  group.add(body, lines, stars, eyes);
+  lines.renderOrder = stars.renderOrder = 4;
+  eyes.renderOrder = 5;
+  const drawn = [body, lines, stars, eyes];
+  // The swaying happens on the graphics chip, so Three.js cannot tell what is in view.
+  for (const object of drawn) object.frustumCulled = false;
+
+  // Stars keep their size whatever the resolution of the picture is.
+  const size = new Vector2();
+  body.onBeforeRender = (renderer, _scene, camera) => {
+    const target = (renderer as WebGLRenderer).getRenderTarget();
+    const height = target ? target.height : (renderer as WebGLRenderer).getDrawingBufferSize(size).y;
+    shared.uPixels.value = (height / 2) * (camera as PerspectiveCamera).projectionMatrix.elements[5]!;
+  };
+
+  let focus = look.blankUntilFocus ? 0 : 1;
+  const open = (): void => {
+    // The eyes come last, when most of the page is full, and go out first.
+    const awake = look.blankUntilFocus ? Math.max(0, (focus - 0.6) / 0.4) : 1;
+    shared.uOpen.value = awake * Math.max(0, 1 - shared.uGone.value * 2.5);
+    eyes.visible = shared.uOpen.value > 0;
+  };
+  open();
+  return {
+    group,
+    update(time) { shared.uTime.value = time; },
+    setFocus(share) { shared.uFocus.value = focus = Math.min(1, Math.max(0, share)); open(); },
+    setGone(share) { shared.uGone.value = Math.min(1, Math.max(0, share)); body.visible = share < 1; open(); },
+    dispose() {
+      for (const object of drawn) { object.geometry.dispose(); object.material.dispose(); }
+    },
+  };
+}

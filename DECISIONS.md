@@ -16,6 +16,13 @@ Wat de briefing openliet, één regel per keuze.
 - De hemel en de poging tekenen op hetzelfde canvas, omdat een telefoon geen twee 3D-beelden tegelijk aankan.
 - Een eigen moment leent zijn effect van een gewoon item, zodat er geen losse regels voor nodig zijn.
 
+## Bazen
+
+- De Muur staat met zijn armen over elkaar: hij valt niet aan, hij blijft gewoon staan. Het vuur zit in zijn borst, zijn schouders zijn een bergkam.
+- Het gezicht van De Lege Pagina is een leeg vel met een ezelsoor. Met je Focus komt er regel voor regel schrift op, en pas daarna gaan de ogen open.
+- Modellen zijn eigen kleine bestanden (200 tot 370 KB per baas) die de browser zelf uitpakt, zonder extra bibliotheek in de game.
+- Bazen brengen hun eigen licht mee in de shader, zodat het toneel geen lampen of schaduwen hoeft te rekenen en een telefoon het bijhoudt.
+
 ## Hemel
 
 - Elk gebied herhaalt zijn eigen figuur (racket, vlam, golven, hamer, maan, pan), zodat je ook zonder kleur ziet waar je bent.
