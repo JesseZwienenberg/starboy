@@ -76,7 +76,12 @@ export interface SaveState {
    */
   daily?: { day: DayKey; challenge: ChallengeDef; won: boolean };
   /** What the player is working on, so the next attempt is one tap away. */
-  target?: { challenge: ChallengeId; hardenings: readonly HardeningId[] };
+  target?: {
+    challenge: ChallengeId;
+    hardenings: readonly HardeningId[];
+    /** On the open step of the climb. */
+    climbing?: boolean;
+  };
   discoveries: readonly DiscoveryId[];
   /** Ideas already introduced, so each is explained once. */
   introduced: readonly string[];
