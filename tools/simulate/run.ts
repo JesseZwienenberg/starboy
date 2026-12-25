@@ -8,9 +8,9 @@ const start = performance.now();
 const { days, state } = await play(rules, engine, directWorker(engine, canBeWon), {
   seed: Number(seed), days: 60, attemptsPerDay: Number(attemptsPerDay), firstDay: '2030-01-01',
 });
-for (const { day, points, share, bossesWon, hardenings, dailyWon, news } of days) {
+for (const { day, points, share, bossesWon, hardenings, heights, dailyWon, news } of days) {
   const what = news.map(({ why }) => ('challenge' in why ? `${why.for}:${why.challenge}` : why.for === 'discovery' ? why.discovery : why.for));
-  console.log(day, String(points).padStart(3), `${(share * 100).toFixed(0)}%`, `b${bossesWon} h${hardenings}`, dailyWon ? '*' : ' ', what.join(' ').slice(0, 150));
+  console.log(day, String(points).padStart(3), `${(share * 100).toFixed(0)}%`, `b${bossesWon} h${hardenings} k${heights}`, dailyWon ? '*' : ' ', what.join(' ').slice(0, 150));
 }
 console.log({
   drought: longestDrought(days), discoveries: state.discoveries.length, items: state.items.length, dust: state.dustEarned,
