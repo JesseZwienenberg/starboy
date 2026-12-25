@@ -21,10 +21,14 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      # The stories draw in software, so each needs a machine of its own.
+      matrix: { shard: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --trace off --workers 1 --shard ${{ matrix.shard }}/3
