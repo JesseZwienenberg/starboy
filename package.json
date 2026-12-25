@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.pure.json",
     "test": "vitest run",
     "e2e": "playwright test",
+    "gate": "node tools/gate/run.ts",
     "check": "npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
