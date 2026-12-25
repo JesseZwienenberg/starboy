@@ -29,14 +29,20 @@ export function player(page: Page) {
     /** Moves the sky to a star, waits until it stands still, and taps it. */
     async pick(star: StarId) {
       await page.evaluate((id) => (window as unknown as Eyes).starboy.focus(id), star);
-      const where = () => page.evaluate((id) => (window as unknown as Eyes).starboy.where(id), star);
-      let place = await where();
-      await expect.poll(async () => {
-        const before = place;
-        place = await where();
-        return !!place && !!before && Math.hypot(place.x - before.x, place.y - before.y) < 0.5;
-      }, { intervals: [250] }).toBe(true);
-      await page.touchscreen.tap(place!.x, place!.y);
+      // Counted in drawn frames, because a machine without a graphics card draws only a few a second.
+      const place = await page.evaluate((id) => new Promise<{ x: number; y: number }>((done) => {
+        const { where } = (window as unknown as Eyes).starboy;
+        let last = where(id);
+        let still = 0;
+        const look = () => {
+          const now = where(id);
+          still = now && last && Math.hypot(now.x - last.x, now.y - last.y) < 0.2 ? still + 1 : 0;
+          last = now;
+          if (now && still > 5) done(now); else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }), star);
+      await page.touchscreen.tap(place.x, place.y);
       await expect(at('star-name')).toHaveText(nameOf(star));
     },
     async change(change: Change) {
