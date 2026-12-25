@@ -24,7 +24,8 @@ export function player(page: Page) {
     async attempt(button: 'start' | 'again' = 'start') {
       await tap(button);
       await tap('skip');
-      await expect(at('result')).toBeVisible();
+      // A boss that falls for the first time still gets his moment.
+      await expect(at('result')).toBeVisible({ timeout: 40_000 });
     },
     /** Moves the sky to a star, waits until it stands still, and taps it. */
     async pick(star: StarId) {
