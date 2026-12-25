@@ -104,6 +104,9 @@ export function createRunView(stage: Stage): RunView {
   let run: Run | undefined;
   /** Counts the calls of `play`, so that a slow model never lands in a newer attempt. */
   let round = 0;
+  /** The finale was asked for while the boss was still loading. */
+  let hurry = false;
+  let loading: RunShow | undefined;
   let kept: { name: string; figure: BossFigure } | undefined;
   let dots = 1;
 
@@ -527,6 +530,37 @@ export function createRunView(stage: Stage): RunView {
     front.commit();
   }
 
+  /** Straight to how it stood after the last tick, without the way there. */
+  function toLastTick(current: Run): void {
+    const { story } = current;
+    for (const beat of story.beats.slice(current.next)) {
+      if (beat.type === 'hit') {
+        current.reserve = beat.reserve;
+        if (beat.outcome === 'hurt') current.profile.scar(current.tick, clamp(0.6 + beat.lost * 5));
+      } else if (beat.type === 'tick') current.tick = beat.tick;
+      else if (beat.type === 'phase') {
+        current.phase = beat.phase;
+        current.force = beat.force;
+      } else if (beat.type === 'part') {
+        const member = current.crew.find((one) => one.id === beat.part);
+        if (member) Object.assign(member, { fresh: 1 - beat.fatigue, shownFresh: 1 - beat.fatigue, state: STATE[beat.state] ?? 1 });
+      }
+    }
+    current.next = story.beats.length;
+    ripples = [];
+    popups = [];
+    sparks.clear();
+  }
+
+  /** Just before the boss falls. */
+  function toFinale(current: Run): void {
+    toLastTick(current);
+    current.clock = current.story.end;
+    Object.assign(feel, { zoom: 1, rage: 0, lunge: 0, shake: 0, hurt: 0, shield: 0, lean: 0, reserve: current.reserve, crewY: 0 });
+    // One more look at him whole, so that it is clear what falls.
+    update(calmTime, 0);
+  }
+
   const stageScene: StageScene = {
     scene, camera, look,
     update,
@@ -572,8 +606,11 @@ export function createRunView(stage: Stage): RunView {
       run?.done();
       clearRun();
       speed = show.speed;
+      hurry = false;
+      loading = show;
       const boss = show.model ? await figureFor(show.model) : undefined;
       if (mine !== round) return;
+      loading = undefined;
       const story = tellStory(show.log, show.challenge);
       const shape = profileShape(show.challenge);
       const profile = new ProfileMesh(shape);
@@ -589,32 +626,28 @@ export function createRunView(stage: Stage): RunView {
         };
         aura.color.copy(forceColor(force));
         begin(run);
+        if (hurry) toFinale(run);
       });
     },
     setSpeed(next) { speed = next; },
     skip() {
-      round++;
-      if (!run) return;
-      const { story, show } = run;
-      // Straight to how it ended, without the way there.
-      for (const beat of story.beats.slice(run.next)) {
-        if (beat.type === 'hit') {
-          run.reserve = beat.reserve;
-          if (beat.outcome === 'hurt') run.profile.scar(run.tick, clamp(0.6 + beat.lost * 5));
-        } else if (beat.type === 'tick') run.tick = beat.tick;
-        else if (beat.type === 'phase') { run.phase = beat.phase; run.force = beat.force; } else if (beat.type === 'part') {
-          const member = run.crew.find((one) => one.id === beat.part);
-          if (member) { member.fresh = 1 - beat.fatigue; member.state = STATE[beat.state] ?? 1; }
-        }
+      if (loading && !hurry && loading.finale && loading.log.result.won) {
+        hurry = true;
+        return;
       }
-      run.next = story.beats.length;
+      if (run && !run.ended && run.show.finale && run.show.log.result.won) {
+        toFinale(run);
+        return;
+      }
+      round++;
+      loading = undefined;
+      if (!run) return;
+      const { won } = run.show.log.result;
+      toLastTick(run);
       run.ended = true;
       run.salvos = 99;
-      if (!show.log.result.won) run.reserve = 0;
-      run.clock = story.end + (show.log.result.won ? WON : LOST);
-      ripples = [];
-      popups = [];
-      sparks.clear();
+      if (!won) run.reserve = 0;
+      run.clock = run.story.end + (won ? WON : LOST);
       run.done();
     },
     setInsets(next) {

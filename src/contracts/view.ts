@@ -86,12 +86,17 @@ export interface RunShow {
   /** Lit stars; the figure of light carries more as this grows. */
   starCount: number;
   speed: RunSpeed;
+  /**
+   * For the first time a boss is beaten: `skip` jumps to his fall, at normal speed,
+   * and only a second `skip` ends that too. Does nothing when the attempt is lost.
+   */
+  finale?: boolean;
 }
 
 /** The attempt as a story, driven by the log alone. Owned by `src/run`. */
 export interface RunView {
   readonly scene: StageScene;
-  /** Resolves after the ending, or at once after `skip`. */
+  /** Resolves after the ending, or at once after `skip` (see `RunShow.finale`). */
   play(show: RunShow): Promise<void>;
   setSpeed(speed: RunSpeed): void;
   skip(): void;
