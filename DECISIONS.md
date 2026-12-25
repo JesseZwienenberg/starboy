@@ -22,6 +22,12 @@ Wat de briefing openliet, één regel per keuze.
 - Het gezicht van De Lege Pagina is een leeg vel met een ezelsoor. Met je Focus komt er regel voor regel schrift op, en pas daarna gaan de ogen open.
 - Modellen zijn eigen kleine bestanden (200 tot 370 KB per baas) die de browser zelf uitpakt, zonder extra bibliotheek in de game.
 - Bazen brengen hun eigen licht mee in de shader, zodat het toneel geen lampen of schaduwen hoeft te rekenen en een telefoon het bijhoudt.
+- Een poging duurt ongeveer een minuut, ook tegen een baas met meer tellen; korte uitdagingen duren naar verhouding korter.
+- Elke tel is een slagwisseling: de baas stuurt zijn eis, jij vangt hem op en hij gaat terug, of er gaat licht van jou naar hem. Zo is het verhaal zonder getallen te volgen.
+- Je Reserve is de boog boven je figuur, de ring om een onderdeel laat zien hoe fris het nog is.
+- Bij De Achtkoppige is in elke fase één kop aan de beurt; de koppen die je gehad hebt, doven.
+- Een uitdaging zonder baas krijgt een teken aan de hemel: dat van de kracht die nu het meest gevraagd wordt.
+- Na een overwinning loopt het einde altijd op gewone snelheid, ook als je op 4× keek.
 
 ## Hemel
 
