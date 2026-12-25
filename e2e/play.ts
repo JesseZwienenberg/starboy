@@ -24,7 +24,18 @@ export function player(page: Page) {
     async attempt(button: 'start' | 'again' = 'start') {
       await tap(button);
       await tap('skip');
-      // A boss that falls for the first time still gets his moment.
+      await expect(at('result')).toBeVisible({ timeout: 40_000 });
+    },
+    /**
+     * Starts the attempt that beats a boss for the first time: one tap goes to his fall, the next one to the result.
+     * Not waiting for the end of the fall: without a graphics card that takes a minute or more.
+     */
+    async firstWin() {
+      await tap('start');
+      await tap('skip');
+      await expect(at('skip')).toBeVisible();
+      await expect(at('result')).toBeHidden();
+      await tap('skip');
       await expect(at('result')).toBeVisible({ timeout: 40_000 });
     },
     /** Moves the sky to a star, waits until it stands still, and taps it. */
