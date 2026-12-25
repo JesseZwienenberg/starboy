@@ -33,15 +33,20 @@ export function resolveBuild(build: Build, catalog: Catalog, owned: OwnedThings)
   const used = new Set<ItemId>();
   const carry = (id: ItemId | undefined, carrier: PartId | 'self'): void => {
     if (id === undefined || used.has(id)) return;
-    const found = itemEffects(id, carrier, catalog.items, owned);
-    if (!found) return;
     used.add(id);
-    add({ from: 'item', id, carrier }, carrier === 'self' ? found : found.map((effect) => onCarrier(effect, carrier)));
+    effects.push(...carriedEffects(id, carrier, catalog.items, owned));
   };
   // By part and not by place in the row, so changing places is never more than that.
   for (const { id } of catalog.parts) if (build.parts.includes(id)) carry(build.partItems[id], id);
   carry(build.selfItem, 'self');
   return { parts: build.parts, effects, orders: build.orders };
+}
+
+/** What an item does for whoever carries it. Nothing when it is not owned or does not fit. */
+export function carriedEffects(id: ItemId, carrier: PartId | 'self', items: readonly ItemDef[], owned: OwnedThings): LoadoutEffect[] {
+  return (itemEffects(id, carrier, items, owned) ?? []).map((effect) => ({
+    source: { from: 'item', id, carrier }, effect: carrier === 'self' ? effect : onCarrier(effect, carrier), strength: 1,
+  }));
 }
 
 function itemEffects(id: ItemId, carrier: PartId | 'self', items: readonly ItemDef[], owned: OwnedThings): Effect[] | undefined {

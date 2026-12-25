@@ -22,7 +22,7 @@ test('a beaten boss and the three days after it, with taps', async ({ page }) =>
     // A starter build uses the thirty points everyone begins with.
     await expect(at('open-day')).toBeHidden();
     const points = 30 + Number.parseInt(await at('points').innerText(), 10);
-    for (const one of planToWin('first-strike', 'tennis-player', points)) await change(one);
+    for (const one of planToWin('first-strike', 'tennis-player', points, 'sleep')) await change(one);
     await attempt();
     await expect(at('verdict')).toContainText(/Verslagen|Gehaald/);
     await back();

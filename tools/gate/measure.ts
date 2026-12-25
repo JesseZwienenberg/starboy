@@ -1,11 +1,10 @@
 import type { BossDef } from '../../src/contracts/index.ts';
+import { KITS, type KitId } from './kits.ts';
 import type { Pool } from './pool.ts';
 import { matters, type Winner } from './tasks.ts';
 
 /** Roughly the points the player has when each boss is their next goal. */
-export const POINTS: Readonly<Record<string, number>> = {
-  'tennis-player': 35, 'the-wall': 55, 'empty-page': 72, 'eight-headed': 92,
-};
+export const POINTS: Readonly<Record<string, number>> = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, kit.points]));
 
 /** Which share of random builds should win. The gate allows 0.2% to 1%. */
 export const TARGET: Readonly<Record<string, number>> = {
@@ -21,7 +20,7 @@ export async function calibrate(pool: Pool, boss: BossDef, points: number, targe
   for (;;) {
     const scales = Array.from({ length: 22 }, (_, i) => low * 1.045 ** i);
     const parts = await Promise.all(split(count, 1000).map((n, i) =>
-      pool.run({ do: 'survive', boss, scales, points, count: n, seed: seed + i })));
+      pool.run({ do: 'survive', kit: boss.id as KitId, boss, scales, points, count: n, seed: seed + i })));
     const share = scales.map((_, s) => parts.reduce((sum, wins) => sum + wins[s]!, 0) / count);
     if (share[0]! <= target) { low *= 0.5; continue; }
     const next = share.findIndex((value) => value <= target);
@@ -48,8 +47,8 @@ const shares = (winners: Winner[], of: (winner: Winner) => string[]): [string, n
 
 export async function measureBoss(pool: Pool, boss: BossDef, points: number, tried: number, players: number, seed = 1): Promise<BossMeasure> {
   const [found, blind] = await Promise.all([
-    Promise.all(split(tried, 2000).map((count, i) => pool.run({ do: 'winners', boss, points, count, seed: seed * 1e6 + i }))),
-    Promise.all(split(players, 10).map((count, i) => pool.run({ do: 'blind', boss, points, count, limit: 2000, seed: seed * 1e6 + 5e5 + i }))),
+    Promise.all(split(tried, 2000).map((count, i) => pool.run({ do: 'winners', kit: boss.id as KitId, boss, points, count, seed: seed * 1e6 + i }))),
+    Promise.all(split(players, 10).map((count, i) => pool.run({ do: 'blind', kit: boss.id as KitId, boss, points, count, limit: 2000, seed: seed * 1e6 + 5e5 + i }))),
   ]);
   const winners = found.flat();
   const tries = blind.flat().sort((a, b) => a - b);
@@ -66,7 +65,7 @@ export async function measureBoss(pool: Pool, boss: BossDef, points: number, tri
 
 export async function searchForAll(pool: Pool, bosses: BossDef[], points: number, climbs: number, steps: number, seed = 77): Promise<{ beaten: number[]; blockers: Record<string, number> }> {
   const parts = await Promise.all(split(climbs, 5).map((count, i) =>
-    pool.run({ do: 'all', bosses, points, count, steps, seed: seed * 1e6 + i })));
+    pool.run({ do: 'all', kit: 'everything', bosses, points, count, steps, seed: seed * 1e6 + i })));
   const beaten = [0, 0, 0, 0, 0];
   const blockers: Record<string, number> = {};
   for (const { beaten: n, lost } of parts.flat()) {
