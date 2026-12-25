@@ -6,6 +6,7 @@ export const ui: Readonly<Record<string, string>> = {
   close: 'Sluiten',
   next: 'Verder',
   undo: 'Herstel',
+  news: 'Nieuw',
   details: 'Precieze getallen',
 
   'opening.skip': 'Uitleg overslaan',
@@ -139,6 +140,7 @@ export const ui: Readonly<Record<string, string>> = {
   'attempt.skip': 'Uitslag',
 
   'result.won': 'Gehaald',
+  'result.beaten': 'Verslagen',
   'result.lost': 'Tot {n}',
   'result.reserveLeft': 'Met {n} Reserve over',
   'result.furthest': 'Verder dan ooit',

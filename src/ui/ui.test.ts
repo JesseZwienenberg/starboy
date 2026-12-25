@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { texts } from '../content/index.ts';
-import { PART_IDS } from '../contracts/index.ts';
+import { rules } from '../app/rules.ts';
+import { PART_IDS, type SaveState } from '../contracts/index.ts';
+import type { ScreensInput } from '../contracts/view.ts';
 import { TIPS } from './home.ts';
 import { exchange } from './motor.ts';
 import { phaseDemands, wantsMost } from './profile.ts';
+import { Session } from './session.ts';
 import { Words } from './words.ts';
 import { bosses, engine } from '../engine/index.ts';
 
@@ -80,4 +83,25 @@ it('draws a hardening in the profile', () => {
   const sum = (demand: readonly number[]) => demand.reduce((total, one) => total + one, 0);
   expect(sum(phaseDemands(heavier).at(-1)!)).toBeCloseTo(sum(phaseDemands(tennis).at(-1)!) * 1.4);
   expect(wantsMost([0, 1, 3, 2])).toBe('breath');
+});
+
+describe('orders and items', () => {
+  const day = '2030-01-01';
+  const sessionOf = (change: Partial<SaveState>) => new Session(
+    { rules, engine, clock: { now: () => 0, today: () => day }, store: { save: async () => undefined } } as unknown as ScreensInput,
+    { ...rules.newGame(day), ...change }, () => undefined);
+  const settings = { ...rules.newGame(day).settings, explanations: false };
+
+  it('waits with orders until the first quarter of a boss, and never needs the explanations for it', () => {
+    expect(sessionOf({ settings }).opened('orders')).toBe(false);
+    const session = sessionOf({ settings, challenges: { 'tennis-player': { best: 0.3, milestones: [0.25], won: false, hardeningsBeaten: [] } } });
+    expect(session.isNew('orders')).toBe(true);
+    session.introduce('orders');
+    expect(session.isNew('orders')).toBe(false);
+    expect(session.opened('orders')).toBe(true);
+  });
+  it('shows items as soon as there is one', () => {
+    expect(sessionOf({ settings }).opened('items')).toBe(false);
+    expect(sessionOf({ settings, items: [{ item: 'any', level: 1, choices: {} }] }).isNew('items')).toBe(true);
+  });
 });
