@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stijlproef RPG: skilltree en eindbazen</title>
+<meta name="claude:search" content="Stijlproef voor een RPG over je eigen leven: een grote skilltree en twee eindbazen in 3D, elk te bekijken als sterrenkaart, uurwerk, glas-in-lood en levende wereld. Je sleept om te bewegen en tikt op een knooppunt voor de uitleg.">
+<style>
+html,body{margin:0;height:100%;background:#0a0c18;overflow:hidden;color:#fff;font:500 15px/1.35 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#c{touch-action:none;cursor:grab}#c:active{cursor:grabbing}#o{pointer-events:none}
+.hud{position:fixed;left:0;right:0;pointer-events:none;text-align:center;text-shadow:0 2px 14px #000c}
+#top{top:max(14px,env(safe-area-inset-top))}#top b{display:block;font-family:var(--f);font-size:clamp(27px,7.6vw,44px);line-height:1.05;font-weight:600;color:var(--k);text-wrap:balance;padding:0 16px}#top span{font-size:15px}
+#res{width:min(300px,62vw);height:9px;margin:10px auto 0;border-radius:5px;background:#0009;overflow:hidden;border:1px solid var(--k)}#res i{display:block;height:100%;background:var(--k)}
+#card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px);width:min(360px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;background:var(--p);color:var(--t);box-shadow:0 6px 30px #0008;box-sizing:border-box}
+#card b{font-family:var(--f);font-size:22px;font-weight:600;display:block;line-height:1.1}#card small{font-size:13px;display:block;opacity:.85;margin:2px 0 6px}
+#ui{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#ui div{display:flex;gap:2px;padding:3px;border-radius:13px;background:#0b0d16d9;pointer-events:auto;max-width:calc(100vw - 16px);box-sizing:border-box}
+#ui button{font:inherit;font-size:14px;color:#fff;background:none;border:0;border-radius:10px;min-height:44px;padding:0 11px;cursor:pointer;white-space:nowrap}
+#ui button[aria-pressed=true]{background:#fff;color:#10121c}#ui button:focus-visible{outline:3px solid #ffd27a;outline-offset:1px}
+#msg{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center}[hidden]{display:none!important}
+@media(max-width:380px){#ui button{padding:0 8px;font-size:13px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head><body>
+<p id="msg">De eindbazen worden wakker…</p>
+<canvas id="c" aria-label="3D-weergave van de skilltree of een eindbaas"></canvas><canvas id="o" aria-hidden="true"></canvas>
+<div id="top" class="hud"><b id="ti"></b><span id="su"></span><div id="res"><i></i></div></div>
+<div id="card" aria-live="polite" hidden></div>
+<div id="ui"><div role="group" aria-label="Scherm"><button data-v="0">Skilltree</button><button data-v="1">De Tennisser</button><button data-v="2">De Achtkoppige</button></div><div role="group" aria-label="Stijl"><button data-s="0">Sterren</button><button data-s="1">Uurwerk</button><button data-s="2">Glas-in-lood</button><button data-s="3">Reuzen</button></div></div>
+<script>addEventListener('error',()=>{const m=document.getElementById('msg');if(m)m.textContent='Deze stijlproef heeft 3D-weergave (WebGL) nodig en kon hier niet laden. Probeer de pagina opnieuw te openen in Chrome.'},true);addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')))</script>
+<script type="module" src="main.js"></script>
+</body></html>
