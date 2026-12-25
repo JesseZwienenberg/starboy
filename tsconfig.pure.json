@@ -1,8 +1,9 @@
 {
   // Everything here has to run in the app, in a worker and in Node, so there is
-  // no DOM and no Node API to lean on. `view.ts` is the one contract that may.
+  // no DOM and no Node API to lean on. `view.ts` is the one contract
+  // that may, and the two files that start the worker need one.
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023"], "types": [] },
   "include": ["src/contracts", "src/engine"],
-  "exclude": ["src/contracts/view.ts"]
+  "exclude": ["src/contracts/view.ts", "src/engine/worker/entry.ts", "src/engine/worker/index.ts"]
 }

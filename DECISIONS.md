@@ -33,3 +33,17 @@ Wat de briefing openliet, één regel per keuze.
 - Een gekleurd of wit punt laat zijn eigen kleur achter in de stralen van de ster, zodat je later nog ziet van welke dag hij kwam.
 - De beeldkwaliteit zakt alleen als dat echt sneller is; een telefoon die zelf op 30 beelden per seconde staat houdt het scherpe beeld.
 - De verticale strepen uit de stijlproef kwamen doordat de gloed in één sprong werd verkleind; hij wordt nu stap voor stap gehalveerd en weer opgebouwd.
+
+## Motor
+
+- De poort meet de bazen met 35, 55, 72 en 92 punten: ongeveer wat je hebt als De Tennisser, De Muur, De Lege Pagina en De Achtkoppige aan de beurt zijn.
+- De ring om het Hart is padel, hardlopen, zwemmen, CrossFit, eten, slaap, zodat padel en slaap een grens delen voor hun duo-ster.
+- Voordelen van sterren en orders worden eerst opgeteld en dan pas toegepast; toen ze elkaar vermenigvuldigden, versloeg één build alles.
+- Een onderdeel dat uitgeput raakt, stopt vanzelf en komt pas terug als het weer op 60% zit, zodat rusten inplannen loont.
+- De sterkste grote sterren van een gebied staan het verst van het Hart, omdat de dichtstbijzijnde anders in elke build zitten.
+- Van het glas geeft altijd Tempo terug: toen het gaf wat je het hardst nodig had, zat het in elke build die alles versloeg.
+- Aambeeld bewaart alleen Kracht die over is; alles bewaren tot het eind was bijna nooit de moeite waard.
+- Winterslaap geeft ook de helft van je Reserve terug, omdat alleen fris worden te weinig was.
+- Een duo-ster geeft door wat boven driekwart van je voorraad uitkomt, want echt overlopen gebeurt te zelden.
+- Alleen de waarde van gewone sterren groeit met de kleur van een punt; grote sterren blijven gelijk.
+- De uitleg geeft een keuze van de speler meer gewicht dan de gemene regel van de baas, want daar kun je iets mee.

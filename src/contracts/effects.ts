@@ -38,7 +38,7 @@ export interface When {
   phaseWants?: Force;
   reserveBelow?: Share;
   reserveAbove?: Share;
-  /** Fatigue of the part the effect works on. */
+  /** Fatigue of the part the effect works on; for the whole motor, of the most tired part. */
   fatigueBelow?: Share;
   fatigueAbove?: Share;
   /** Stock of `force` is filled for at least `share`. */
@@ -56,7 +56,8 @@ export interface StatEffect {
   stat: Stat;
   /**
    * `percent`: 0.1 is ten percent more. All percentages on one stat are summed
-   * before they are applied, so the order of stars never matters.
+   * before they are applied, so the order of stars never matters. For stats where
+   * lower is better, a total of -0.25 divides by 1.25, so nothing ever becomes free.
    * `flat`: added after the percentages.
    */
   op: 'percent' | 'flat';
@@ -88,23 +89,40 @@ export interface RuleParams {
   turningPoint: { factor: number };
   /** Stroomlijn: a shortage of one force is taken from the stock of another. */
   standIn: { short: Force; from: Force };
-  /** Aambeeld: a force is kept until the last phase and then strikes at once. */
-  anvil: { force: Force; keep: Share };
+  /**
+   * Aambeeld: a part never stops because its stock is full. A share of what the phase
+   * does not ask is kept, and in the last phase it pays for any shortage.
+   */
+  anvil: { part: PartId; share: Share };
   /** Gloeiend ijzer: output grows every tick of work while another stock drains. */
   glowingIron: { part: PartId; gainPerTick: number; maxTicks: number; drains: Force; drainPerTick: number };
   /** Eelt: the first shortages of each phase do not count. */
   callus: { perPhase: number };
-  /** Winterslaap: no short rests, but one full recovery. */
-  hibernation: { reserveBack: Share };
-  /** Droomlading: a part that does nothing for some turns gives Rest. */
-  dreamCharge: { part: PartId; idleTurns: number; rest: number };
+  /** Winterslaap: no short rests, but once, when Reserve drops below a share, everything recovers. */
+  hibernation: { below: Share; reserveBack: Share };
+  /** Droomlading: a part sleeps for some turns, gives Rest to all others, and then works one turn at `burst` times. */
+  dreamCharge: { part: PartId; idleTurns: number; rest: number; burst: number };
   /** Voorraadkast: overflow is kept for the next phase. */
   pantry: { share: Share };
   /** Restjesdag: any force can be turned into another, at a loss. */
   leftovers: { loss: Share };
   /** Stevig ontbijt: the first phases ask nothing. */
   bigBreakfast: { phases: number };
-  /** Duo star: what one part makes too much goes to the other part's force. */
+  /** Van het glas: a share of what did not fit comes back the next tick, always as the same force. */
+  rebound: { share: Share; as: Force };
+  /** Getij: a part works in waves of `ticks` ticks high and as many low. */
+  tide: { part: PartId; ticks: number; high: number; low: number };
+  /** Estafette: what a part passes on reaches everyone after it, at a share of its strength. */
+  relay: { part: PartId; share: Share };
+  /** Blaasbalg: a part burns some of a force each tick and makes more for it. */
+  fuel: { part: PartId; force: Force; cost: number; gain: Share };
+  /** Intervallen: a part always works and rests in the same rhythm, and hits harder. */
+  intervals: { part: PartId; work: number; rest: number; gain: Share };
+  /** Uitslapen: more recovery between phases, but less stock comes along. */
+  longBreak: { recover: Share; stockKept: Share };
+  /** Bouillon: what the Cook trades also gives Rest. */
+  tradeRest: { share: Share };
+  /** Duo star: a share of what one part has more than enough of goes to what the other part makes. */
   duoOverflow: { from: PartId; to: PartId; share: Share };
   /** Duo star: a part is stronger while another has nothing to do. */
   duoWhileIdle: { strong: PartId; idle: PartId; gain: Share };
