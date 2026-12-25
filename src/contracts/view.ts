@@ -128,6 +128,17 @@ export interface ScreensInput {
   store: SaveStore;
   clock: Clock;
   texts: Texts;
+  /** Left out where the game cannot be installed. */
+  install?: InstallPort;
+}
+
+/** Putting the game on the home screen. */
+export interface InstallPort {
+  /** Whether the browser offers it right now. */
+  readonly possible: boolean;
+  onChange(listener: () => void): () => void;
+  /** Shows the question of the browser. Only from a tap. */
+  ask(): Promise<void>;
 }
 
 /** All panels and the flow of the game: `createScreens(input)` in `src/ui`. */

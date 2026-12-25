@@ -5,6 +5,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: {
     baseURL: 'http://localhost:4173',
+    // There is no graphics card here, so WebGL runs in software.
+    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
     viewport: { width: 390, height: 800 },
     hasTouch: true,
     isMobile: true,
