@@ -122,8 +122,8 @@ export class Home {
       stars: true,
       result: progress.some(({ best }) => best > 0) && this.#session.lit.size > 0,
       day: this.#session.rules.waitingDays(state, this.#session.input.clock.today()).length > 0 && progress.some(({ milestones }) => milestones.length > 0),
-      orders: progress.some(({ milestones }) => milestones.length > 0),
-      items: state.items.length > 0,
+      orders: this.#session.opened('orders') && progress.some(({ milestones }) => milestones.length > 0),
+      items: this.#session.opened('items'),
       hardenings: this.#session.data.bosses.some(({ id }) => state.challenges[id]?.won),
     };
     return TIPS.find((tip) => !this.#session.knows(tip) && holds[tip]);
@@ -149,7 +149,8 @@ export class Home {
       tip && h('div', { class: 'tip', test: `tip-${tip}` }, h('p', {}, words.rich(t(`tip.${tip}`))),
         h('button', { class: 'icon', 'aria-label': t('close'), test: 'tip-close', on: { click: () => this.#session.introduce(tip) } }, sign('check', 20))),
       h('div', { class: 'dock-card' },
-        h('button', { class: 'strip', test: 'open-motor', 'aria-label': t('motor.title'), on: { click: () => app.open(motorPanel(app)) } },
+        h('button', { class: 'strip', test: 'open-motor', 'aria-label': t('motor.title'), on: { click: () => this.#openMotor() } },
+          !tip && (this.#session.isNew('orders') || this.#session.isNew('items')) && h('span', { class: 'news', test: 'news' }, t('news')),
           build.parts.map((part, i) => [i > 0 && h('i', { class: 'link', style: `--from:${partColor(build.parts[i - 1]!)};--to:${partColor(part)}` }), app.token(part, { size: 50 })])),
         h('div', { class: 'go' },
           h('button', { class: 'against', test: 'open-opponents', on: { click: () => app.open(opponentsPanel(app, () => void this.start())) } },
@@ -160,6 +161,12 @@ export class Home {
     ];
   }
 
+  #openMotor() {
+    const session = this.#session;
+    // Seen is explained enough.
+    session.introduce(...(['orders', 'items'] as const).filter((idea) => session.isNew(idea)));
+    this.#app.open(motorPanel(this.#app));
+  }
   #whole() {
     this.#app.sound('tap');
     this.#session.input.sky.focus('all');
@@ -436,6 +443,7 @@ export class Home {
     };
     let next: 'build' | 'again' = 'build';
     const result = resultPanel(app, {
+      boss: isBoss(base),
       title: name, challenge, log, previous: opening ? undefined : previous, explanation, earned: opening ? [] : outcome.earned,
       bestBefore, opening,
       toBuild: () => app.close(result),

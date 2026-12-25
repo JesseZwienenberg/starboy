@@ -29,7 +29,7 @@ export class Words {
 
   readonly percent = (share: Share) => `${Math.round(share * 100)}%`;
   /** Never says 100% or 0% when it is not quite so. */
-  readonly reached = (share: Share) => (share >= 1 ? '100%' : share <= 0 ? '0%' : `${Math.min(99, Math.max(1, Math.round(share * 100)))}%`);
+  readonly reached = (share: Share) => (share >= 1 ? '100%' : share <= 0 ? '0%' : `${Math.min(99, Math.max(1, Math.floor(share * 100 + 1e-9)))}%`);
 
   /** The fixed words become buttons that explain themselves, each once per text. */
   readonly rich = (text: string): Child[] => {

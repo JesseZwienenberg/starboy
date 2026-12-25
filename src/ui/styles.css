@@ -67,7 +67,7 @@
 .floating { display: flex; justify-content: flex-end; gap: 8px; padding-bottom: 8px; }
 .floating > *, .tip, .dock-card { pointer-events: auto; }
 .dock-card { background: rgb(14 17 36 / .9); border: 1px solid var(--line); border-radius: 22px; padding: 10px; }
-.strip { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 2px 8px 10px; }
+.strip { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 2px 8px 10px; }
 .strip .link { flex: 1; height: 2px; margin: 0 5px; background: linear-gradient(90deg, var(--from), var(--to)); opacity: .7; }
 .token { flex: none; display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; border: 1.5px solid var(--own); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--own) 30%, var(--ink)), var(--ink) 78%); box-shadow: 0 0 14px color-mix(in srgb, var(--own) 34%, transparent); }
 .go { display: flex; gap: 10px; }
@@ -81,6 +81,8 @@
 .tip { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 10px 6px 10px 16px; border-radius: 18px; background: #262c54f2; border: 1px solid var(--line); animation: rise .3s ease-out; }
 .tip p { flex: 1; }
 .tip .icon { color: var(--gold); }
+
+.news { position: absolute; z-index: 1; top: -20px; left: 50%; transform: translateX(-50%); padding: 1px 12px; border-radius: 12px; background: var(--gold); color: #221604; font-size: 14px; font-weight: 600; box-shadow: 0 0 18px rgb(238 191 120 / .5); }
 
 /* The first quarter of an hour */
 .beckon { position: fixed; top: 0; left: 0; width: 0; height: 0; }
@@ -185,6 +187,10 @@ details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .profile .reserve { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; filter: drop-shadow(0 0 4px #0008); }
 .profile .reserve.before { stroke: #cdd6f6; stroke-width: 1.6; stroke-dasharray: 3 5; opacity: .6; }
 .profile .drip { fill: #ffb3a4; }
+.profile .reserve-area { fill: #fff; opacity: .13; }
+.profile .reserve-field { fill: #ffffff0a; }
+.profile .reserve-floor { stroke: #fff; stroke-width: 1; opacity: .22; }
+.profile .halt { stroke: #fff; stroke-width: 1.4; stroke-dasharray: 2 4; opacity: .75; }
 .profile .stop { fill: #fff; filter: drop-shadow(0 0 6px #fff); }
 .profile .phase[role] { cursor: pointer; outline: none; }
 .profile .chosen-box { fill: #ffffff12; stroke: var(--gold); stroke-width: 1; }
