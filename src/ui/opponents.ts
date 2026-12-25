@@ -25,8 +25,9 @@ export function opponentsPanel(app: App, start: () => void) {
       on: { click: () => app.open(opponentPanel(app, challenge, start)) },
     },
     h('span', { class: 'opponent-text' },
-      h('b', {}, daily ? t('daily.title') : text?.name ?? challenge.id),
-      h('span', { class: 'soft' }, won ? (isBoss(challenge) ? (progress?.height ? t('climb.reached', { n: progress.height }) : beaten ? words.count('opponents.combinations', beaten) : t('opponents.returns')) : t('opponents.won')) : daily ? dailyLine(app, challenge) : text?.line)),
+      daily && h('span', { class: 'label' }, t('daily.title')),
+      h('b', {}, words.challenge(challenge.id)),
+      h('span', { class: 'soft' }, won ? (isBoss(challenge) ? (progress?.height ? t('climb.reached', { n: progress.height }) : beaten ? words.count('opponents.combinations', beaten) : t('opponents.returns')) : t('opponents.won')) : text?.line ?? t('daily.line'))),
     profile({ challenge, height: challenge.kind === 'boss' ? 92 : 74 }),
     !daily && (best > 0 || won) && distance(best, won),
     won && h('span', { class: 'won-mark' }, sign('star', 20)));
@@ -44,14 +45,10 @@ export function opponentsPanel(app: App, start: () => void) {
   });
 }
 
-/** The strange rule of today, in its own words. */
-const dailyLine = (app: App, challenge: ChallengeDef): string =>
-  [...new Set(challenge.traits.map(({ trait }) => app.words.texts.traits[trait].line))].join(' ') || app.t('daily.line');
-
 function opponentPanel(app: App, challenge: ChallengeDef, start: () => void) {
   const { session, words, t } = app;
   const daily = challenge.kind === 'daily';
-  const text = daily ? { name: t('daily.title'), line: t('daily.line'), beaten: t('opponents.won') } : words.texts.challenges[challenge.id]!;
+  const text = words.texts.challenges[challenge.id] ?? { name: t('daily.title'), line: t('daily.line'), beaten: t('opponents.won') };
   const current = session.target.challenge.id === challenge.id ? session.target : undefined;
   let on = new Set<HardeningId>(current?.hardenings);
   let climbing = current?.height !== undefined;
@@ -67,10 +64,11 @@ function opponentPanel(app: App, challenge: ChallengeDef, start: () => void) {
       const traits = [...new Map(challenge.traits.map((one) => [one.trait, one])).values()];
       const beaten = new Set(progress?.hardeningsBeaten.map((one) => one.join()));
       return [
-        h('p', { class: 'big-line' }, won && !daily ? text.beaten : text.line),
+        daily && h('p', { class: 'label' }, t('daily.today')),
+        h('p', { class: 'big-line' }, won ? text.beaten : text.line),
         h('div', { class: 'bleed' }, profile({ challenge: played, height: 170 })),
         best > 0 && best < 1 && h('p', { class: 'soft center' }, t('opponents.best', { n: words.reached(best) })),
-        traits.length > 0 && h('div', { class: 'traits' }, h('p', { class: 'label' }, t('opponents.rules')),
+        !daily && traits.length > 0 && h('div', { class: 'traits' }, h('p', { class: 'label' }, t('opponents.rules')),
           traits.map(({ trait }) => h('p', {}, words.rich(words.texts.traits[trait].line)))),
         isBoss(challenge) && won && [
           h('h3', { class: 'section' }, t('hardenings.title')),

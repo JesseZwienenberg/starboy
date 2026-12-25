@@ -47,6 +47,7 @@ export class Words {
     return parts;
   };
 
+  readonly challenge = (id: string) => this.texts.challenges[id]?.name ?? this.t('daily.title');
   readonly part = (id: PartId) => this.texts.parts[id].name;
   readonly force = (id: Force) => this.texts.forces[id].name;
 

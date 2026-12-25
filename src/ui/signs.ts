@@ -14,6 +14,7 @@ const SHAPE: Readonly<Record<MomentShape, string>> = {
 
 const SIGN = {
   back: 'M15 5l-7 7 7 7',
+  forward: 'M9 5l7 7-7 7',
   close: 'M6 6l12 12M18 6 6 18',
   search: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13ZM15.500 15.500 21 21',
   menu: 'M4 7h16M4 12h16M4 17h16',

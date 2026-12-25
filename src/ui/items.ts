@@ -62,10 +62,10 @@ function give(app: App, id: ItemId | undefined, carrier: Carrier) {
   app.session.commit({ ...app.session.state, current: { ...build, partItems, ...(self ? { selfItem: self } : {}) } });
 }
 
-const row = (app: App, id: ItemId, click: () => void, extra?: Child) => {
+const row = (app: App, id: ItemId, click: () => void, extra?: Child, below?: Child) => {
   const text = itemText(app, id)!;
   return h('button', { class: 'item', test: `item-${id}`, on: { click } }, itemSign(app, id),
-    h('span', { class: 'grow' }, h('b', {}, text.name), h('span', { class: 'soft' }, text.line)), extra);
+    h('span', { class: 'grow' }, h('b', {}, text.name), h('span', { class: 'soft' }, text.line), below), extra);
 };
 
 export function itemPicker(app: App, carrier: Carrier) {
@@ -93,13 +93,15 @@ export function itemPicker(app: App, carrier: Carrier) {
 
 export function chestPanel(app: App) {
   const { session, t } = app;
+  const toChoose = ({ level, choices }: OwnedItem) => ([3, 5] as const).some((at) => level >= at && choices[at] === undefined)
+    && h('span', { class: 'to-choose' }, t('items.toChoose'));
   const layer = app.panel({
     title: t('items.title'), test: 'chest',
     body: () => [
       h('p', { class: 'dust', test: 'dust' }, sign('dust', 26), h('b', {}, session.rules.dustLeft(session.state)), ' ',
         h('button', { class: 'term', 'data-term': 'dust' }, app.words.texts.terms.dust.name)),
       session.state.items.length === 0 && h('p', { class: 'empty' }, t('items.empty')),
-      h('div', { class: 'list' }, session.state.items.map((one) => row(app, one.item, () => app.open(itemPanel(app, one.item)), pips(one.level)))),
+      h('div', { class: 'list' }, session.state.items.map((one) => row(app, one.item, () => app.open(itemPanel(app, one.item)), pips(one.level), toChoose(one)))),
       h('h3', { class: 'section' }, t('moments.title')),
       h('p', { class: 'soft' }, t('moments.lead')),
       h('div', { class: 'list' }, session.state.moments.map((moment) => row(app, moment.id, () => app.open(momentPanel(app, moment)), h('span', { class: 'soft small' }, app.words.date(moment.day))))),
