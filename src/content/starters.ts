@@ -1,6 +1,7 @@
 /**
  * Three builds to begin with, for exactly the first thirty points. Each comes past a
  * quarter of the first boss and loses, with room to do better by changing something.
+ * No single change is enough to win: `content.test.ts` tries them.
  */
 import type { Orders, PartRow, StarId, StarterBuild } from '../contracts/index.ts';
 
@@ -9,16 +10,16 @@ const starter = (id: string, parts: PartRow, orders: Orders, stars: readonly Sta
 });
 
 export const starters: readonly StarterBuild[] = [
-  starter('first-strike', ['vibora', 'smith', 'diesel', 'sleeper'],
+  starter('first-strike', ['vibora', 'smith', 'diesel', 'swimmer'],
     [
-      { when: { if: 'reserveBelow', share: 0.4 }, then: { do: 'allOut' } },
+      { when: { if: 'lastPhase' }, then: { do: 'allOut' } },
       { when: { if: 'partTired', part: 'vibora' }, then: { do: 'rest', part: 'vibora' } },
     ],
     [
       'padel-1-0-a', 'padel-1-0-b', 'padel-2-0-a', 'padel-2-0-b', 'drop-shot', 'padel-1-0-c', 'padel-2-1-a', 'padel-2-1-b',
-      'short-rallies', 'crossfit-1-0-a', 'crossfit-1-0-b', 'crossfit-2-0-d', 'crossfit-2-0-c', 'crossfit-2-0-b', 'crossfit-2-0-a',
-      'crossfit-3-0-d', 'last-rep', 'padel-2-0-f', 'padel-2-1-f', 'padel-2-0-e', 'padel-2-1-e', 'padel-2-1-d', 'padel-2-0-c',
-      'padel-2-1-c', 'padel-3-1-a', 'padel-3-1-b', 'padel-3-2-c', 'padel-3-2-b', 'padel-3-1-f', 'padel-3-1-e',
+      'short-rallies', 'padel-2-0-f', 'padel-2-1-f', 'padel-2-0-e', 'padel-2-1-e', 'padel-2-1-d', 'padel-2-0-c', 'padel-2-1-c',
+      'padel-2-0-d', 'padel-3-0-a', 'padel-3-2-a', 'padel-3-2-b', 'padel-3-2-f', 'padel-3-2-c', 'padel-3-1-b', 'padel-3-1-c',
+      'padel-3-1-d', 'padel-4-2-a', 'padel-4-2-b', 'padel-4-2-f', 'padel-4-2-e', 'padel-4-2-d',
     ]),
   starter('long-haul', ['swimmer', 'diesel', 'cook', 'vibora'],
     [

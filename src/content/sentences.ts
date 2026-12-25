@@ -7,7 +7,7 @@ import { challengeTexts } from './challenge-texts.ts';
 import { discoveryTexts } from './discovery-texts.ts';
 import { itemTexts } from './item-texts.ts';
 import { bigStarTexts, duoStarTexts, hardeningTexts, smallKindTexts } from './stars.ts';
-import { forces, links, parts } from './words.ts';
+import { forces, links, parts, traits } from './words.ts';
 
 const percent = (share: Share): string => `${Math.round(share * 100)}%`;
 /** A record or a near miss must never round up to the end. */
@@ -50,12 +50,22 @@ const TRAIT_CLAUSES: Readonly<Record<TraitId, string>> = {
   ordersLimited: 'omdat niet al je orders meetelden',
 };
 
+/** Who should have made it, and why that was not enough. */
+function tooLittle(makers: Extract<Cause, { cause: 'tooLittleMade' }>['makers'], won: boolean): string {
+  if (makers.length === 0) return 'omdat niemand in je rij dat maakt';
+  const absent = makers.reduce((least, one) => (one.worked < least.worked ? one : least));
+  if (absent.worked < 0.6) return `omdat ${part(absent.part)} daar ${absent.worked > 0 ? 'maar een deel van de tijd werkte' : 'niet aan het werk was'}`;
+  const [only] = makers;
+  if (makers.length === 1) return `omdat alleen ${part(only!.part)} dat maakt, en dat was ${won ? 'maar net' : 'niet'} genoeg`;
+  return `terwijl ${list(makers.map((one) => part(one.part)))} ${makers.length === 2 ? 'allebei' : 'allemaal'} al hard werkten`;
+}
+
 const ORDINALS = ['bovenste', 'tweede', 'derde'] as const;
 
-function because(why: Cause): string {
+function because(why: Cause, won = false): string {
   switch (why.cause) {
     case 'partTired': return `omdat ${part(why.part)} op ${percent(why.fatigue)} vermoeidheid zat`;
-    case 'tooLittleMade': return 'omdat je rij er niet genoeg van maakte';
+    case 'tooLittleMade': return tooLittle(why.makers, won);
     case 'link': return `omdat ${link(why.link)} van ${part(why.giver)} ${part(why.receiver)} hier in de weg zat`;
     case 'order': return `omdat je ${ORDINALS[why.order] ?? 'laatste'} order hier verkeerd uitpakte`;
     case 'trait': return TRAIT_CLAUSES[why.trait];
@@ -69,7 +79,7 @@ export function finding({ phase, force: short, why }: Finding): string {
 }
 
 export function mainSentence({ main }: Explanation, won: boolean): string {
-  return won ? `Gewonnen. Het krapst was ${force(main.force)} in fase ${main.phase + 1}, ${because(main.why)}.` : finding(main);
+  return won ? `Gewonnen. Het krapst was ${force(main.force)} in fase ${main.phase + 1}, ${because(main.why, true)}.` : finding(main);
 }
 
 function changeName(change: BuildChange): string {
@@ -105,7 +115,7 @@ function question({ phase, force: short, why }: Finding): string {
     case 'tooLittleMade': return `Waar kan er meer ${force(short)} vandaan komen in ${where}?`;
     case 'link': return `Wie kan ${link(why.link)} van ${part(why.giver)} wel goed gebruiken?`;
     case 'order': return `Op welk moment zou je ${ORDINALS[why.order] ?? 'laatste'} order wel goed uitpakken?`;
-    case 'trait': return `Welke build heeft er geen last van dat het hier anders werkt in ${where}?`;
+    case 'trait': return `Welke build heeft geen last van de regel “${traits[why.trait].name}”?`;
     case 'effect': return `In welke rij verdient ${sourceName(why.source)} zijn prijs wel terug?`;
     case 'stockFull': return `Waar had je dat overschot uit fase ${why.lostInPhase + 1} voor kunnen gebruiken?`;
   }

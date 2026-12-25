@@ -67,7 +67,7 @@ Wat de briefing openliet, één regel per keuze.
 - Een verslagen baas heeft ook een klim zonder einde: elke trede vraagt 4% meer dan de baas zelf, zodat er na alle verzwaringen altijd nog iets te halen is.
 - Verder komen dan ooit telt ook bij verzwaringen en bij de volgende trede.
 - Het allereerste rondje geeft geen beloning en staat los van de acht uitdagingen, zodat de 30 punten het eerste zijn wat je krijgt.
-- De drie beginbuilds halen een kwart van De Tennisser en winnen niet, ook niet als je alleen de volgorde wisselt.
+- De drie beginbuilds halen een kwart van De Tennisser, en er is meer dan één verandering nodig om hem te verslaan.
 - Van één poging vier je hooguit drie ontdekkingen; de rest vind je de volgende keer, anders verdringen ze elkaar.
 - De Ster van de Dag is zo zwaar als een korte zoektocht met jouw punten nog net aankan, en rekent je items niet mee: die zijn je voordeel.
 - Alle 24 vreemde dagregels komen een keer langs voordat er één terugkomt.

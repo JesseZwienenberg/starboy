@@ -7,6 +7,7 @@ import type {
   PreviousAttempt, TickLog,
 } from '../contracts/index.ts';
 import { FORCES } from '../contracts/index.ts';
+import { parts as partDefs } from './data/parts.ts';
 import { simulate, type WhatIf } from './simulate.ts';
 import { TUNING } from './tuning.ts';
 
@@ -66,12 +67,17 @@ export function explain(input: AttemptInput, previous?: PreviousAttempt): Explan
   const lostInPhase = mostOverflow(log.ticks, f, phase);
   if (lostInPhase !== undefined) consider({ cause: 'stockFull', lostInPhase }, input, { endlessStock: true });
 
+  const makers = loadout.parts.flatMap((id) => {
+    // By its own nature: what a link adds now and then does not make it somebody's work.
+    if ((partDefs.find((part) => part.id === id)?.output[f] ?? 0) < TUNING.makes) return [];
+    return [{ part: id, worked: ticks.filter((tick) => tick.parts.some((part) => part.part === id && part.state === 'working')).length / ticks.length }];
+  });
   // This one is always true enough to say, so there is always something to say.
   const less = simulate({
     loadout, challenge: { ...challenge, traits: [...challenge.traits, { trait: 'demandScale', params: { factor: 0.75, force } }] },
   });
   findings.push({
-    finding: { phase, force, why: { cause: 'tooLittleMade' }, without: less },
+    finding: { phase, force, why: { cause: 'tooLittleMade', makers }, without: less },
     score: Math.max(0, scoreOf(less) - base) * WEIGHT.tooLittleMade,
   });
 
