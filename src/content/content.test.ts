@@ -48,7 +48,9 @@ describe('the texts', () => {
   it('has a sentence for every cause, lesson and reward, without holes', () => {
     const without = { won: false, reached: 0.5, reserveLeft: 0, lastPhase: 3 };
     const causes: Cause[] = [
-      { cause: 'partTired', part: 'cook', fatigue: 0.7 }, { cause: 'tooLittleMade' }, { cause: 'link', giver: 'smith', receiver: 'cook', link: 'heat' },
+      { cause: 'partTired', part: 'cook', fatigue: 0.7 }, { cause: 'tooLittleMade', makers: [] }, { cause: 'tooLittleMade', makers: [{ part: 'diesel', worked: 0.3 }] },
+      { cause: 'tooLittleMade', makers: [{ part: 'diesel', worked: 1 }] }, { cause: 'tooLittleMade', makers: [{ part: 'diesel', worked: 1 }, { part: 'vibora', worked: 0.9 }] },
+      { cause: 'link', giver: 'smith', receiver: 'cook', link: 'heat' },
       { cause: 'order', order: 1 }, { cause: 'stockFull', lostInPhase: 1 },
       { cause: 'effect', source: { from: 'item', id: 'last-banana', carrier: 'cook' } }, { cause: 'effect', source: { from: 'item', id: 'moment-1', carrier: 'self' } },
       ...(Object.keys(texts.traits) as TraitId[]).map((trait): Cause => ({ cause: 'trait', trait })),
@@ -105,6 +107,37 @@ describe('the starter builds', () => {
       expect(result.reached, id).toBeLessThan(0.75);
     }
   });
+});
+
+describe('the first boss', () => {
+  it('is not beaten by changing one thing in a starter build', () => {
+    const graph = createGraph(sky);
+    const goals = sky.stars.filter((star) => star.kind === 'big' || star.kind === 'duo').map((star) => star.id);
+    /** What someone has after the first quarter, the half and a challenge or two. */
+    const points = 34;
+    for (const { id, build } of starters) {
+      const wins = (change: Partial<typeof build>): boolean =>
+        engine.run({ loadout: engine.resolveBuild({ ...build, ...change }, catalog, { items: [], moments: [] }), challenge: bosses[0]! }).won;
+      for (let a = 0; a < 4; a++) for (const other of PART_IDS) {
+        const row = [...build.parts];
+        const b = row.indexOf(other);
+        if (b >= 0) row[b] = row[a]!;
+        row[a] = other;
+        expect(wins({ parts: row as unknown as typeof build.parts }), `${id}: ${row.join()}`).toBe(false);
+      }
+      const stars = Object.keys(build.stars);
+      for (const back of [undefined, ...stars]) {
+        const lit = new Set(stars);
+        if (back) for (const star of [...graph.stranded(lit, back), back]) lit.delete(star);
+        for (const goal of goals) {
+          const route = graph.route(lit, goal);
+          if (route.length === 0 || lit.size + route.length > points) continue;
+          const changed = Object.fromEntries([...lit, ...route].map((star) => [star, 'plain' as const]));
+          expect(wins({ stars: changed }), `${id}: ${back} voor ${goal}`).toBe(false);
+        }
+      }
+    }
+  }, 30_000);
 });
 
 describe('the items', () => {

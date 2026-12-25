@@ -11,8 +11,8 @@ import type { Force, PartId, Share } from './vocabulary.ts';
 export type Cause =
   /** "In fase 5 kwam je Tempo tekort, omdat de Diesel op 88% vermoeidheid zat." */
   | { cause: 'partTired'; part: PartId; fatigue: Share }
-  /** Nobody in the row makes enough of this force, even fresh. */
-  | { cause: 'tooLittleMade' }
+  /** The row does not make enough of this force. `makers`: who makes it, and in which share of the ticks of that phase it worked. */
+  | { cause: 'tooLittleMade'; makers: readonly { part: PartId; worked: Share }[] }
   /** What a part passed on did more harm than good. */
   | { cause: 'link'; giver: PartId; receiver: PartId; link: LinkId }
   | { cause: 'order'; order: number }
