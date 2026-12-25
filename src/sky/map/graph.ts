@@ -12,6 +12,8 @@ export interface SkyGraph {
   choosable(lit: LitStars): Set<StarId>;
   /** The fewest unlit stars to light, in order, to end with `target`. Empty when it is lit or out of reach. */
   route(lit: LitStars, target: StarId): StarId[];
+  /** From the Heart to `target` through lit stars only, both included. Empty when they are not tied together. */
+  litPath(lit: LitStars, target: StarId): StarId[];
   /** Lit stars that lose their connection when `star` is given back. */
   stranded(lit: LitStars, star: StarId): StarId[];
   /** Lit stars that hang together with the Heart. For builds from before the sky changed. */
@@ -68,6 +70,15 @@ export function createGraph(map: SkyMap): SkyGraph {
         route.unshift(id);
       }
       return route;
+    },
+    litPath(lit, target) {
+      const cameFrom = new Map<StarId, StarId | undefined>([[HEART, undefined]]);
+      for (const id of cameFrom.keys()) for (const next of neighbours(id)) {
+        if (!cameFrom.has(next) && (next === target || (id !== target && lit.has(next)))) cameFrom.set(next, id);
+      }
+      const path: StarId[] = [];
+      for (let id = cameFrom.has(target) ? target : undefined; id; id = cameFrom.get(id)) path.unshift(id);
+      return path;
     },
     stranded(lit, star) {
       const left = connected(lit, star);

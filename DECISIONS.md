@@ -28,3 +28,8 @@ Wat de briefing openliet, één regel per keuze.
 - Elk gebied herhaalt zijn eigen figuur (racket, vlam, golven, hamer, maan, pan), zodat je ook zonder kleur ziet waar je bent.
 - Een ster hangt alleen af van zijn eigen naam: de hemel kan naar duizenden sterren groeien zonder dat er één verschuift of van soort verandert.
 - Elke verslagen baas laat zeven sterren achter in een eigen sterrenbeeld aan de rand van een vast gebied; er is ook al plek voor latere bazen.
+- Uitgezoomd blijven alleen grote sterren en paden over; een tik daartussen brengt je dichterbij in plaats van een verkeerde ster te kiezen.
+- Staan sterren te dicht op elkaar om je duim te vertrouwen, dan zoomt de eerste tik in; helemaal ingezoomd staan ze 48 pixels uit elkaar.
+- Een gekleurd of wit punt laat zijn eigen kleur achter in de stralen van de ster, zodat je later nog ziet van welke dag hij kwam.
+- De beeldkwaliteit zakt alleen als dat echt sneller is; een telefoon die zelf op 30 beelden per seconde staat houdt het scherpe beeld.
+- De verticale strepen uit de stijlproef kwamen doordat de gloed in één sprong werd verkleind; hij wordt nu stap voor stap gehalveerd en weer opgebouwd.

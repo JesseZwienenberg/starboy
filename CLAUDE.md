@@ -8,6 +8,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 |---|---|
 | `npm run dev` | ontwikkelserver |
 | `npm run check` | typecheck, unittests en build; draai dit vóór elke push |
+| `/src/sky/preview/?lit=60` in de ontwikkelserver | de hemel los bekijken, met voorbeelddata |
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
 
 `@playwright/test` staat vast op de versie waarvan Chromium in de cloudomgeving klaarstaat. CI (`.github/workflows/ci.yml`) draait `check` en `e2e`. `deploy.yml` publiceert `main` en slaat zichzelf over zolang Pages uit staat.

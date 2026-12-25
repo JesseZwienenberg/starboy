@@ -121,6 +121,8 @@ describe('paths', () => {
     }
     expect(lit.has(target)).toBe(true);
     expect(graph.route(lit, target)).toEqual([]);
+    expect(graph.litPath(lit, target)).toEqual([HEART, ...graph.route(none, target)]);
+    expect(graph.litPath(none, target)).toEqual([]);
     expect(graph.connected(lit)).toEqual(lit);
   });
 
