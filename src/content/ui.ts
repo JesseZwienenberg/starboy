@@ -131,6 +131,7 @@ export const ui: Readonly<Record<string, string>> = {
   'climb.reached': 'Verslagen tot trede {n}. Hij klimt door.',
   'climb.fresh': 'Deze trede heb je nog niet gehaald.',
   'daily.title': 'Ster van de Dag',
+  'daily.today': 'Ster van de Dag, alleen vandaag',
   'daily.line': 'Alleen vandaag, met een vreemde regel.',
 
   'attempt.start': 'Probeer',
@@ -180,6 +181,7 @@ export const ui: Readonly<Record<string, string>> = {
   'items.takeOff': 'Niets dragen',
   'items.empty': 'Je kist is nog leeg. Items verdien je met uitdagingen en bazen.',
   'items.choice': 'Kies op niveau {n}',
+  'items.toChoose': 'Hier valt nog iets te kiezen',
   'items.onlyFor': 'Alleen voor {name}.',
   'items.selfSlot': 'Dit draag je zelf.',
   'items.anyPart': 'Elk onderdeel kan dit dragen.',

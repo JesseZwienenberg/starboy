@@ -153,8 +153,8 @@ export class Home {
           build.parts.map((part, i) => [i > 0 && h('i', { class: 'link', style: `--from:${partColor(build.parts[i - 1]!)};--to:${partColor(part)}` }), app.token(part, { size: 50 })])),
         h('div', { class: 'go' },
           h('button', { class: 'against', test: 'open-opponents', on: { click: () => app.open(opponentsPanel(app, () => void this.start())) } },
-            h('span', { class: 'small soft' }, t('opponents.against'), target.height !== undefined ? ` · ${t('climb.step', { n: target.height })}` : target.hardenings.length > 0 && ` · ${words.count('hardenings', target.hardenings.length)}`),
-            h('b', {}, daily ? t('daily.title') : words.texts.challenges[challenge.id]?.name),
+            h('span', { class: 'small soft' }, t(daily ? 'daily.title' : 'opponents.against'), target.height !== undefined ? ` · ${t('climb.step', { n: target.height })}` : target.hardenings.length > 0 && ` · ${words.count('hardenings', target.hardenings.length)}`),
+            h('b', {}, words.challenge(challenge.id)),
             h('span', { class: 'distance' }, h('i', { style: `width:${(daily && state.daily?.won ? 1 : this.#session.bestOf(target)) * 100}%` }))),
           app.button([sign('play', 20), t('attempt.start')], () => void this.start(), { test: 'start', kind: 'main' }))),
     ];
@@ -327,7 +327,7 @@ export class Home {
     const color = lit ? session.build.stars[star.id]! : undefined;
     const taking = Object.keys(session.build.stars).length - Object.keys(next.stars).length;
     const { text, mood } = words.difference(session.outcome(), session.outcome(next));
-    const opponent = session.target.challenge.kind === 'daily' ? t('daily.title') : words.texts.challenges[session.target.challenge.id]?.name ?? '';
+    const opponent = words.challenge(session.target.challenge.id);
     const strength = star.kind === 'small' ? strengthOf(color ?? session.bestColor(star, session.points()) ?? 'plain', star.region) : 1;
     const numbers = words.numbers(effectsOf(app, star).map((effect) => ({ effect, strength, source: { from: 'heart' } })));
     const brighter = session.brighter(star);
@@ -411,7 +411,7 @@ export class Home {
     session.commit(outcome.state);
     this.render();
 
-    const name = base.kind === 'daily' ? app.t('daily.title') : app.words.texts.challenges[base.id]?.name ?? '';
+    const name = app.words.challenge(base.id);
     const layer = this.#runLayer(name, [...(height !== undefined ? [app.t('climb.step', { n: height })] : []), ...hardenings.map((id) => app.words.texts.hardenings[id]?.name ?? '')]);
     app.layers.open(layer);
     void stage.show(run.scene);

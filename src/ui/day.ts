@@ -21,14 +21,14 @@ export function dayPanel(app: App, done: () => void) {
       if (!day) return null;
       const days = waiting();
       const at = days.indexOf(day);
-      const step = (by: number, label: string, icon: 'back' | 'arrow') => h('button', {
+      const step = (by: number, label: string, icon: 'back' | 'forward') => h('button', {
         class: 'icon', 'aria-label': label, disabled: !days[at + by], test: by < 0 ? 'day-before' : 'day-after',
         on: { click: () => { day = days[at + by]; did = new Set(); color = undefined; app.sound('tap'); layer.render(); } },
       }, sign(icon, 20));
       const options = colors();
       return [
         h('div', { class: 'day-name' }, days.length > 1 && step(-1, t('day.before'), 'back'), h('b', { test: 'day-name' }, words.day(day, clock.today())),
-          days.length > 1 && step(1, t('day.after'), 'arrow')),
+          days.length > 1 && step(1, t('day.after'), 'forward')),
         h('p', { class: 'soft center' }, t('day.lead')),
         h('div', { class: 'activities' }, ACTIVITY_IDS.map((id) => {
           const own = ACTIVITY_COLOR[id];

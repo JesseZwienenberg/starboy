@@ -5,6 +5,8 @@ import { Synth } from './synth.ts';
 
 const AHEAD = 0.7;
 const FADE = 1.6;
+/** The pieces are written softly; this brings them next to the effects. */
+const MUSIC = 1.5;
 /** Every region sings its own note of one chord, so any mix sounds right. */
 const NOTES: Readonly<Record<RegionId, number>> = { padel: 74, running: 62, swimming: 69, crossfit: 66, food: 78, sleep: 57 };
 
@@ -39,7 +41,7 @@ export function createAudio(): AudioPort {
       gain.connect(send).connect(room);
       return gain;
     };
-    music = bus(on.music ? 1 : 0, 0.55);
+    music = bus(on.music ? MUSIC : 0, 0.55);
     sound = bus(on.sound ? 1 : 0, 0.28);
     // Short enough that a change of scene is heard soon, long enough for a slow timer.
     setInterval(plan, 200);
@@ -139,7 +141,7 @@ export function createAudio(): AudioPort {
     set(next) {
       on = { ...next };
       if (!context) return;
-      music.gain.setTargetAtTime(on.music ? 1 : 0, context.currentTime, 0.15);
+      music.gain.setTargetAtTime(on.music ? MUSIC : 0, context.currentTime, 0.15);
       sound.gain.setTargetAtTime(on.sound ? 1 : 0, context.currentTime, 0.05);
     },
   };
