@@ -53,12 +53,16 @@ export function profile({ challenge, log, previous, height, selected, onPhase, l
   const middle = (phase: number) => at((edges[phase]! + edges[phase + 1]!) / 2);
   const signs = onPhase || log ? 34 : 24;
   const drips = log ? 20 : 0;
-  const ground = height - signs - drips;
+  // Reserve has a strip of its own below: it has nothing to do with how high the hills are.
+  const strip = log ? 62 : 0;
+  const stripFloor = height - 5;
+  const stripTop = height - strip + 6;
+  const ground = height - strip - signs - drips;
   const top = 12;
   const totals = demands.map((demand) => demand.reduce((sum, one) => sum + one, 0));
   // Half of the height is always there, so an easy phase is still a hill.
   const most = Math.max(...totals, 0.01);
-  const rise = (value: number, total: number) => (value / (total || 1)) * (0.22 + 0.78 * (total / most)) * (ground - top) * (log ? 0.82 : 0.94);
+  const rise = (value: number, total: number) => (value / (total || 1)) * (0.22 + 0.78 * (total / most)) * (ground - top) * 0.94;
 
   const layer = (force: number) => {
     const line = demands.map((demand, i) => [middle(i), ground - rise(demand.slice(0, force).reduce((sum, one) => sum + one, 0), totals[i]!)] as const);
@@ -84,13 +88,16 @@ export function profile({ challenge, log, previous, height, selected, onPhase, l
   edges.slice(1, -1).forEach((edge) => picture.append(s('path', { d: `M${at(edge)} ${top}V${ground + drips}`, class: 'edge' })));
 
   const reserve = (of: AttemptLog) => {
-    const line = [`M0 ${top}`];
-    for (const tick of of.ticks) line.push(`L${at(tick.tick + 1).toFixed(1)} ${(top + (1 - tick.reserve) * (ground - top)).toFixed(1)}`);
+    const line = [`M0 ${stripTop}`];
+    for (const tick of of.ticks) line.push(`L${at(tick.tick + 1).toFixed(1)} ${(stripTop + (1 - tick.reserve) * (stripFloor - stripTop)).toFixed(1)}`);
     return line.join('');
   };
   if (log) {
     const stop = at(log.ticks.length);
-    if (stop < WIDTH) picture.append(s('rect', { x: stop, y: 0, width: WIDTH - stop, height: ground + drips, class: 'beyond' }));
+    picture.append(s('rect', { x: 0, y: stripTop, width: WIDTH, height: stripFloor - stripTop, class: 'reserve-field' }),
+      s('path', { d: `M0 ${stripFloor}H${WIDTH}`, class: 'reserve-floor' }), s('path', { d: `${reserve(log)}V${stripFloor}H0Z`, class: 'reserve-area' }));
+    if (stop < WIDTH) picture.append(s('rect', { x: stop, y: 0, width: WIDTH - stop, height: ground + drips, class: 'beyond' }),
+      s('path', { d: `M${stop} ${top}V${stripFloor}`, class: 'halt' }));
     if (previous) picture.append(s('path', { d: reserve(previous), class: 'reserve before' }));
     let before = 1;
     for (const tick of log.ticks) {
@@ -103,7 +110,7 @@ export function profile({ challenge, log, previous, height, selected, onPhase, l
     picture.append(s('path', { d: reserve(log), class: 'reserve' }));
     const last = log.ticks.at(-1);
     if (last) {
-      const [x, y] = [Math.min(WIDTH - 9, Math.max(9, stop)), top + (1 - last.reserve) * (ground - top)];
+      const [x, y] = [Math.min(WIDTH - 9, Math.max(9, stop)), stripTop + (1 - last.reserve) * (stripFloor - stripTop)];
       picture.append(s('path', { d: 'M0-9 2.200-2.200 9 0 2.200 2.200 0 9-2.200 2.200-9 0-2.200-2.200Z', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, class: 'stop' }));
     }
   }
@@ -116,7 +123,7 @@ export function profile({ challenge, log, previous, height, selected, onPhase, l
     if (selected === phase) group.append(s('rect', { x: from + 1, y: 1, width: to - from - 2, height: height - 2, rx: 8, class: 'chosen-box' }));
     group.append(s('path', {
       d: forcePath(force), class: 'force', stroke: FORCE_COLORS[force],
-      transform: `translate(${(from + to) / 2 - size / 2} ${height - signs / 2 - size / 2}) scale(${size / 24})`,
+      transform: `translate(${(from + to) / 2 - size / 2} ${height - strip - signs / 2 - size / 2}) scale(${size / 24})`,
     }), s('rect', { x: from, y: 0, width: to - from, height, fill: 'transparent' }));
     if (onPhase) {
       group.setAttribute('role', 'button');

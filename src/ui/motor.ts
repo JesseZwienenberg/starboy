@@ -67,8 +67,8 @@ export function motorPanel(app: App) {
     body: () => {
       const row = session.build.parts;
       const bench = PART_IDS.filter((part) => !row.includes(part));
-      const showOrders = session.knows('orders') || session.build.orders.length > 0;
-      const showItems = session.state.items.length + session.state.moments.length > 0;
+      const showOrders = session.opened('orders');
+      const showItems = session.opened('items');
       return [
         h('p', { class: 'lead' }, t('motor.lead')),
         h('div', { class: 'row', test: 'row' }, row.flatMap((part, i): Child[] => [
