@@ -1,5 +1,5 @@
 /** Contracts between modules that draw or make sound. Not part of `index.ts`: they need the DOM and Three.js. */
-import type { Camera, Scene } from 'three';
+import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AttemptLog } from './attempt.ts';
 import type { Loadout, PointColor } from './build.ts';
 import type { ChallengeDef } from './challenge.ts';
@@ -23,6 +23,10 @@ export interface StageScene {
   /** Called before every frame. `time` and `delta` in seconds; `time` stands still while paused. */
   update(time: number, delta: number): void;
   resize(width: number, height: number): void;
+  /** Called after `update`, to draw textures of its own. The stage sets the target back. */
+  prepare?(renderer: WebGLRenderer): void;
+  /** Called when the scene comes on stage and when it leaves. */
+  setActive?(active: boolean): void;
 }
 
 /**
@@ -45,6 +49,8 @@ export interface SkyViewState {
   selected?: StarId;
   /** Stars that match a search or a filter. Left out: no filter is on. */
   matching?: ReadonlySet<StarId>;
+  /** The very beginning: a dark sky with one star in the middle that is not lit yet. */
+  asleep?: boolean;
 }
 
 export interface SkyView {
@@ -53,7 +59,9 @@ export interface SkyView {
   /** Tapping empty sky gives nothing. */
   onSelect(listener: (star: StarId | undefined) => void): () => void;
   focus(target: StarId | RegionId | 'heart' | 'all'): void;
-  /** The big moment of lighting one star. Resolves when it is over or tapped away. */
+  /** How much of the top and bottom is behind panels, in CSS pixels. `focus` aims for what is left. */
+  setInsets(insets: { top: number; bottom: number }): void;
+  /** The big moment of lighting one star, or the Heart. Resolves when it is over or tapped away. */
   playLighting(star: StarId, color: PointColor): Promise<void>;
   /** A beaten boss falls apart into its stars. */
   playNewStars(boss: ChallengeId): Promise<void>;
