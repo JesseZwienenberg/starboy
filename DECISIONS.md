@@ -47,3 +47,8 @@ Wat de briefing openliet, één regel per keuze.
 - Een duo-ster geeft door wat boven driekwart van je voorraad uitkomt, want echt overlopen gebeurt te zelden.
 - Alleen de waarde van gewone sterren groeit met de kleur van een punt; grote sterren blijven gelijk.
 - De uitleg geeft een keuze van de speler meer gewicht dan de gemene regel van de baas, want daar kun je iets mee.
+
+## Geheel
+
+- Na het eerste bezoek staat de hele game op je telefoon, ook de bazen die je nog niet gezien hebt.
+- Een nieuwe versie wordt op de achtergrond klaargezet en pas gebruikt als je de app even verlaat of opnieuw opent, nooit tijdens een poging.
