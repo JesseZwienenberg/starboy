@@ -12,6 +12,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | `node tools/balance/tune.ts` | stelt de zwaarte van de acht gewone uitdagingen af |
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
 | `node tools/icon/render.ts` | tekent de app-iconen opnieuw |
+| `node tools/simulate/run.ts 1 40` | een gesimuleerde speler: 60 dagen met 40 pogingen per dag |
 | `npm run gate` | meet de poort opnieuw en schrijft `docs/POORT.md` (ruim twee minuten); nodig na elke wijziging aan regels of getallen van de motor |
 | `UPDATE_OUTCOMES=1 npx vitest run tests/engine` | legt nieuwe uitkomsten van de motor vast |
 
