@@ -4,7 +4,7 @@
  *
  * boss: an id, or none for a short challenge without a boss. won: a winning build.
  * points: how strong the build is. seed: another build. speed: 1, 2 or 4. stars: lit stars.
- * calm: less movement. manual: nothing moves until `preview.to(seconds)`.
+ * finale: the first skip goes to the fall of the boss. calm: less movement. manual: nothing moves until `preview.to(seconds)`.
  */
 import { testCatalog } from '../../../tests/engine/outcomes.ts';
 import type { ChallengeDef } from '../../contracts/index.ts';
@@ -41,7 +41,7 @@ const stage = createStage(document.querySelector('canvas')!, { manual: query.has
 if (query.has('calm')) stage.setCalm(true);
 const view = createRunView(stage);
 let ended = false;
-const show = { challenge, loadout, log, ...(boss && { model: boss.model }), starCount: number('stars', 60), speed: number('speed', 1) as RunSpeed };
+const show = { challenge, loadout, log, ...(boss && { model: boss.model }), starCount: number('stars', 60), speed: number('speed', 1) as RunSpeed, finale: query.has('finale') };
 void stage.show(view.scene);
 void view.play(show).then(() => { ended = true; });
 
