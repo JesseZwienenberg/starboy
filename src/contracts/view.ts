@@ -3,7 +3,12 @@ import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AttemptLog } from './attempt.ts';
 import type { Loadout, PointColor } from './build.ts';
 import type { ChallengeDef } from './challenge.ts';
+import type { Clock } from './day.ts';
+import type { Engine, EngineWorker } from './engine-api.ts';
+import type { GameRules } from './game.ts';
+import type { SaveStore } from './save.ts';
 import type { SkyMap } from './sky.ts';
+import type { Texts } from './texts.ts';
 import type { ChallengeId, RegionId, StarId } from './vocabulary.ts';
 
 /** How the picture is finished: glow, exposure and dark edges. */
@@ -104,4 +109,29 @@ export interface AudioPort {
   /** Music grows with the share of the sky that is lit. */
   music(where: { at: 'sky'; lit: number } | { at: 'boss'; theme: string } | { at: 'silence' }): void;
   set(on: { music: boolean; sound: boolean }): void;
+}
+
+/** Everything the screens need. `src/app` makes these and hands them over. */
+export interface ScreensInput {
+  /** Fills the window, above the canvas. Lets taps through where it has nothing. */
+  host: HTMLElement;
+  stage: Stage;
+  sky: SkyView;
+  run: RunView;
+  audio: AudioPort;
+  engine: Engine;
+  worker: EngineWorker;
+  rules: GameRules;
+  store: SaveStore;
+  clock: Clock;
+  texts: Texts;
+}
+
+/** All panels and the flow of the game: `createScreens(input)` in `src/ui`. */
+export interface Screens {
+  /** Loads the save and shows the first screen. */
+  start(): Promise<void>;
+  /** False during an attempt, its result or a big moment. An update waits until it is true. */
+  readonly resting: boolean;
+  onResting(listener: () => void): () => void;
 }
