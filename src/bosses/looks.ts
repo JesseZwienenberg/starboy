@@ -21,23 +21,33 @@ export interface BossLook {
   eyeSize: number;
   /** The eyes and the writing on the face stay away until `setFocus`. */
   blankUntilFocus: boolean;
+  /** Half the width and the height of what has to be in the picture. */
+  frame: readonly [halfWidth: number, height: number];
+  /** Where his blows come from. `parts`: from the eyes of the part whose phase it is. */
+  strikesFrom: readonly (readonly [x: number, y: number, z: number])[] | 'parts';
 }
 
 export const DEFAULT_LOOK: BossLook = {
   lines: 'contour', lineStrength: 1, body: 0, bodyColor: '#8fa8e8', markStrength: 0, markColor: '#ffb45e', embers: false,
   partColors: false, sway: 0.06, bodyParts: 1, mist: [3, -0.9], eyeSize: 1.5, blankUntilFocus: false,
+  frame: [5.6, 13], strikesFrom: [[0, 7, 2]],
 };
 
 export const BOSS_LOOKS: Readonly<Record<string, Partial<BossLook>>> = {
-  'tennis-player': {},
-  'eight-headed': { partColors: true, sway: 0.55, mist: [1.9, 0.1], eyeSize: 0.93 },
+  'tennis-player': { frame: [4.9, 13], strikesFrom: [[-2.6, 10.4, 0.4]] },
+  'eight-headed': {
+    partColors: true, sway: 0.55, mist: [1.9, 0.1], eyeSize: 0.93,
+    frame: [7.5, 12.3], strikesFrom: 'parts',
+  },
   'the-wall': {
     lines: 'strata', lineStrength: 0.75, body: 0.075, bodyColor: '#7f8fc4', markStrength: 1, markColor: '#ff9a3c', embers: true,
     sway: 0.09, bodyParts: 2, mist: [2.4, -0.9], eyeSize: 1.25,
+    frame: [5.9, 12.6], strikesFrom: [[0, 6.9, 1.4], [-1.6, 6.8, 1.2], [1.6, 6.8, 1.2]],
   },
   'empty-page': {
     lines: 'ruled', lineStrength: 0.8, body: 0.2, bodyColor: '#b9c2ee', markStrength: 0.7, markColor: '#ffe2b0',
     sway: 0.3, bodyParts: 3, mist: [2.6, -0.9], eyeSize: 1.5, blankUntilFocus: true,
+    frame: [5.5, 13], strikesFrom: [[4, 9.4, 1.9], [-3.8, 3.4, 3.4]],
   },
 };
 
