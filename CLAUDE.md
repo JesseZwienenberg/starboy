@@ -9,6 +9,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | `npm run dev` | ontwikkelserver |
 | `npm run check` | typecheck, unittests en build; draai dit vóór elke push |
 | `/src/sky/preview/?lit=60` in de ontwikkelserver | de hemel los bekijken, met voorbeelddata |
+| `node tools/balance/tune.ts` | stelt de zwaarte van de acht gewone uitdagingen af |
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
 | `node tools/icon/render.ts` | tekent de app-iconen opnieuw |
 | `npm run gate` | meet de poort opnieuw en schrijft `docs/POORT.md` (ruim twee minuten); nodig na elke wijziging aan regels of getallen van de motor |
@@ -24,12 +25,12 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | Hemel | `src/sky` (ook `src/sky/stage`: de ene renderer met nabewerking) |
 | Bazen | `src/bosses`, `src/run`, `tools/models`, `public/models` |
 | Schermen | `src/ui`, `src/audio`, `src/save`, `docs/KOPPELING.md` |
-| Inhoud | `src/content`, `src/game` (punten, beloningen, ontdekkingen, Ster van de Dag) |
+| Inhoud | `src/content`, `tools/balance`, `src/game` (punten, beloningen, ontdekkingen, Ster van de Dag) |
 | Geheel | `src/app`, `e2e`, configuratie, CI, de overige contracten |
 
 - Werk alleen in je eigen mappen. Heb je iets van een ander nodig, gebruik dan het contract.
 - Een contract mag veranderen, in een kleine eigen pull request die ook alle gebruikers ervan bijwerkt. Vul liever aan dan dat je iets hernoemt.
-- Getallen van onderdelen, sterren, bazen en verzwaringen staan in `src/engine/data`, want de poort stelt ze af. De teksten erbij staan in `src/content`. Voeg je een id toe, zet er dan meteen een voorlopige tekst bij.
+- Getallen van onderdelen, sterren, bazen en verzwaringen staan in `src/engine/data`, want de poort stelt ze af. De teksten erbij staan in `src/content`, net als de getallen van items en gewone uitdagingen. Voeg je een id toe, zet er dan meteen een voorlopige tekst bij.
 - `tests/contracts/examples.ts` laat zien hoe sterren, bazen, items en een logboek er als data uitzien.
 
 ## Vaste regels

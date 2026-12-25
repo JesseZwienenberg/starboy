@@ -58,3 +58,15 @@ Wat de briefing openliet, één regel per keuze.
 
 - Na het eerste bezoek staat de hele game op je telefoon, ook de bazen die je nog niet gezien hebt.
 - Een nieuwe versie wordt op de achtergrond klaargezet en pas gebruikt als je de app even verlaat of opnieuw opent, nooit tijdens een poging.
+
+## Inhoud en beloningen
+
+- Alles bij elkaar is er na 60 dagen hooguit 156 van de 412 sterren aan punten te verdienen: 30 om te beginnen, 60 dagpunten en 66 in het spel zelf.
+- De 24 items komen allemaal uit het spel, zonder toeval: acht uit de gewone uitdagingen, vier van de bazen en twaalf van hun verzwaringen.
+- Wie een baas met een nieuwe combinatie van verzwaringen verslaat krijgt daar ook iets voor, dus elke baas heeft zeven zwaardere versies.
+- Het allereerste rondje geeft geen beloning en staat los van de acht uitdagingen, zodat de 30 punten het eerste zijn wat je krijgt.
+- De drie beginbuilds halen een kwart van De Tennisser en winnen niet, ook niet als je alleen de volgorde wisselt.
+- Van één poging vier je hooguit drie ontdekkingen; de rest vind je de volgende keer, anders verdringen ze elkaar.
+- De Ster van de Dag is zo zwaar als een korte zoektocht met jouw punten nog net aankan, en rekent je items niet mee: die zijn je voordeel.
+- Alle 24 vreemde dagregels komen een keer langs voordat er één terugkomt.
+- De uitleg noemt een tekort altijd met de fase en de oorzaak in één zin; de vraag erna wijst de plek aan, nooit de oplossing.
