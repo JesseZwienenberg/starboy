@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build -c vite.fight.config.ts",
+    "build": "vite build && vite build -c vite.fight.config.ts --mode gevecht && vite build -c vite.fight.config.ts --mode gevecht2",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.pure.json",
     "test": "vitest run",
