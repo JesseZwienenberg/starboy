@@ -6,6 +6,7 @@ import type { FightBuild, FightItemDef, FightLoadout, FightSkyMap, FightStarDef 
 import type { Fight, FightInput, FightResult, TimedCommand } from './fight.ts';
 import type { FightReport } from './report.ts';
 import type { StatChange, StatDef, StatSheet } from './stats.ts';
+import type { FigureId } from './vocabulary.ts';
 
 export interface FightCatalog {
   stats: readonly StatDef[];
@@ -18,11 +19,15 @@ export interface FightCatalog {
   sky: FightSkyMap;
   stars: readonly FightStarDef[];
   items: readonly FightItemDef[];
+  /** Points have no colours yet: every small star counts as it is written. */
+  plainPoints?: true;
 }
 
 export interface FightOwned {
   items: readonly OwnedItem[];
   moments: readonly MomentItem[];
+  /** Figures that were earned, next to those known from the start and those a star teaches. */
+  figures?: readonly FigureId[];
 }
 
 /** What the engine exports. Pure: no clock, no chance, no DOM. */

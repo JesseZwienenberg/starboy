@@ -89,6 +89,7 @@ export const fightUi: Readonly<Record<string, string>> = {
   'step.shield': '{n} schild erbij',
   'step.clearDelayed': 'Ruimt {n} van je uitgestelde schade op',
   'step.relight': 'Laat je gedoofde sterrenbeelden weer oplichten.',
+  'step.weaken': 'Zijn volgende klap is {n} zwakker.',
   'step.cureAilment': 'Haalt iets vervelends van je af',
   'step.gain.breath': '{n} Adem erbij',
   'step.gain.focus': '{n} Focus erbij',

@@ -54,8 +54,13 @@ export type PlayerStep =
   | { do: 'speedUp'; element: WhichElement; ticks: Ticks }
   /** Lights the figures that went dark. */
   | { do: 'relight' }
-  /** Effects for a while. The same buff again renews it and adds a stack up to `stacks`. */
-  | { do: 'buff'; id: string; effects: readonly Effect[]; ticks: Ticks; stacks?: number };
+  /** His next blow does this much less. The strongest one counts. */
+  | { do: 'weaken'; share: Share }
+  /**
+   * Effects for a while. The same buff again renews it and adds a stack up to `stacks`.
+   * `uses`: it also ends after this many abilities that it changed.
+   */
+  | { do: 'buff'; id: string; effects: readonly Effect[]; ticks: Ticks; stacks?: number; uses?: number };
 
 export type BossStep =
   | { do: 'ailment'; ailment: AilmentId; ticks: Ticks }

@@ -23,6 +23,11 @@ export type FightCause =
   | { cause: 'outOfBreath'; ticks: Ticks }
   | { cause: 'tired'; element: ElementId; fatigue: Share }
   | { cause: 'chainRarely'; share: Share }
+  /** Turns per figure that was made: far too many. */
+  | { cause: 'figuresRarely'; turns: number }
+  /** Share of the damage that he saw through, or that bounced off. */
+  | { cause: 'readRepeats'; share: Share }
+  | { cause: 'absorbed'; share: Share }
   | { cause: 'openingMissed'; attack: AttackId; times: number }
   | { cause: 'tooSlow'; reached: Share };
 

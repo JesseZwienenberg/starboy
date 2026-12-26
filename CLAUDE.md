@@ -2,7 +2,7 @@
 
 Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in `docs/BRIEF.md`: lees die helemaal voordat je iets bouwt. Keuzes die de briefing openlaat staan in `DECISIONS.md`, één regel per keuze.
 
-**Het gevecht wordt vernieuwd.** `docs/GEVECHT.md` is de opdracht daarvoor en gaat vóór de briefing waar ze botsen. De nieuwe contracten staan in `src/contracts/fight`. Het oude spel blijft live en ongewijzigd tot Geheel het in één keer vervangt.
+**Het gevecht wordt vernieuwd.** `docs/GEVECHT.md` is de opdracht daarvoor en gaat vóór de briefing waar ze botsen. De nieuwe contracten staan in `src/contracts/fight`. Het oude spel blijft live en ongewijzigd tot Geheel het in één keer vervangt. De motor in `src/fight` kent twee regels: een build mét `figures` volgt de tweede proef (`deepCatalog`, `deepBosses`), een build zonder de eerste (`fightCatalog`, `bosses`), en die eerste geeft altijd dezelfde gevechten.
 
 ## Commando's
 
