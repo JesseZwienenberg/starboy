@@ -80,8 +80,6 @@ interface Coming {
   lands: number;
   /** How many of its hits have left him. */
   gone: number;
-  /** What it piled up on him has been counted. */
-  stacked?: true;
 }
 /** Something he sent your way. */
 interface Shot { def: AttackDef; type: DamageType; from: Spot; start: number; length: number; bow: number; big: number; met?: boolean }
@@ -157,8 +155,6 @@ export function createFightView(stage: Stage): FightView {
   let trailAt = 0;
   /** Seconds left of the moment he changes. It goes on while you choose. */
   let turning = 0;
-  /** What he stacked on himself falls off at this time. */
-  let stackedUntil = -Infinity;
   /** How many turns he still gathers, and how far that has come. */
   let gathered = 0;
   const feel = { rage: 0, shake: 0, hurt: 0, flinch: 0, push: 0, dome: 0, dodge: 0, shield: 0, hp: 1, flare: 0, turn: 0, ready: 0, open: 0, dim: 0, poised: 0, fury: 0, gather: 0 };
@@ -435,16 +431,6 @@ export function createFightView(stage: Stage): FightView {
   const changesNow = (before: FightState | undefined, state: FightState): boolean =>
     fight?.loadout.figures !== undefined && before !== undefined && state.phase > before.phase;
 
-  /** What he piled up stays on him for as long as it protects him. */
-  function stack(): void {
-    if (!coming || clock < lastHit(coming) - 0.05 || coming.stacked) return;
-    coming.stacked = true;
-    const { always = [], onLand = [], hits } = coming.def;
-    for (const step of hits.length > 0 ? always : [...always, ...onLand]) {
-      if (step.do === 'armorFoe') stackedUntil = Math.max(stackedUntil, clock + step.ticks / TICKS_PER_SECOND);
-    }
-  }
-
   /** Follows what the engine says comes next, once the attack before it is over. */
   function expect(next: ComingAttack | undefined): void {
     if (coming && clock <= lastHit(coming) + 0.7) {
@@ -656,7 +642,7 @@ export function createFightView(stage: Stage): FightView {
     const state = fight?.state;
     const foe = state?.foes[0];
     const stance: Doing['stance'] = !foe ? 'idle' : foe.brokenFor > 0 ? 'broken' : foe.readyFor > 0 ? 'ready' : foe.openFor > 0 ? 'open' : 'idle';
-    const stones = clock < stackedUntil ? 4 : 0;
+    const stones = (foe?.platedFor ?? 0) > 0 ? 4 : 0;
     if (turning > 0) return { stance: 'turned', stones };
     if (!coming || !holds(coming)) return { stance, stones };
     const { def, lands } = coming;
@@ -849,7 +835,6 @@ export function createFightView(stage: Stage): FightView {
     tossed = undefined;
     figures.clear();
     turning = gathered = 0;
-    stackedUntil = -Infinity;
     trailAt = statusAt = 0;
     act = { what: 'stand', until: 0 };
     side = 1;
@@ -909,7 +894,6 @@ export function createFightView(stage: Stage): FightView {
       const before = fight.state;
       fight.state = state;
       if (changesNow(before, state)) { turning = TURNING; feel.turn += 3; }
-      stack();
       expect(state.coming[0]);
       if ((before?.evadeFor ?? 0) <= 0 && state.evadeFor > 0) {
         side = side === 1 ? -1 : 1;
