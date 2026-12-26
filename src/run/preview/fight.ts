@@ -16,7 +16,7 @@ const view = createFightView(stage);
 view.setInsets({ top: Number(query.get('top') ?? 150), bottom: Number(query.get('bottom') ?? 330) });
 
 const end = Number(query.get('end') ?? Infinity);
-let fighting = false, ended = false, paused = false, fought = 0, steps = 0, time = 0;
+let fighting = false, ended = false, paused = false, fought = 0, steps = 0, time = 0, shown = 0;
 /** The screens do this from their own clock. */
 function pass(delta: number): void {
   if (!fighting || paused) return;
@@ -48,8 +48,7 @@ Object.assign(window, {
         for (let i = 0; i < 20; i++, time += 0.1) stage.step(0.1);
         await begun;
       }
-      const goal = seconds - fought;
-      for (let gone = 0; gone < goal; gone += 1 / 60, time += 1 / 60) {
+      for (; shown < seconds; shown += 1 / 60, time += 1 / 60) {
         pass(1 / 60);
         view.scene.update(time, 1 / 60);
         await Promise.resolve();
