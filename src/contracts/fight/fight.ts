@@ -35,6 +35,8 @@ export interface SlotState {
   charges: number;
   notNow?: NotNow;
   lockedFor?: Ticks;
+  /** The price right now, with what the neighbour passes on. */
+  cost?: { breath: number; focus: number };
 }
 
 export interface FoeState {
@@ -44,6 +46,9 @@ export interface FoeState {
   balance: Share;
   brokenFor: Ticks;
   openFor: Ticks;
+  /** While he stands ready (`returnsWhileReady`), and what he has stored for his next attack. */
+  readyFor?: Ticks;
+  stored?: number;
   statuses: readonly { status: StatusId; stacks: number; ticks: Ticks }[];
   /** How close the next stack is, for every status that has begun to build up. */
   buildUp: Readonly<Partial<Record<StatusId, Share>>>;
@@ -75,6 +80,8 @@ export interface FightState {
   dodges: number;
   nextDodge: Ticks;
   evadeFor: Ticks;
+  /** How long a plain dodge lasts. */
+  dodgeTicks?: Ticks;
   guardFor: Ticks;
   /** Time in which nothing new can be started. */
   busyFor: Ticks;

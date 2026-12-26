@@ -115,6 +115,66 @@ export function createAudio(): AudioPort {
       chord([71, 66, 73], 0.22, 2.2, 0.055);
     },
     reward: () => chord([74, 78, 81, 88], 0.08, 2, 0.08),
+
+    // Rising: get out of the way.
+    warnEvade() {
+      const at = context!.currentTime;
+      synth.air(sound, { at, note: 70, length: 0.7, volume: 0.09 }, 22, 3);
+      synth.bell(sound, { at, note: 69, length: 0.5, volume: 0.09 }, 2, 0.8);
+      synth.bell(sound, { at: at + 0.16, note: 76, length: 0.7, volume: 0.1 }, 2, 0.8);
+    },
+    // Low and level: stand firm.
+    warnGuard() {
+      const at = context!.currentTime;
+      for (const wait of [0, 0.2]) {
+        synth.drum(sound, { at: at + wait, note: 33, length: 0.4, volume: 0.24 });
+        synth.bell(sound, { at: at + wait, note: 50, length: 0.6, volume: 0.09 }, 2.76, 1.6);
+      }
+    },
+    // Quick and restless: break in.
+    warnInterrupt() {
+      const at = context!.currentTime;
+      [74, 75, 74, 75].forEach((note, i) => synth.bell(sound, { at: at + i * 0.09, note, length: 0.22, volume: 0.09 }, 3.01, 1.2));
+    },
+    // Falling: nothing to do but take it.
+    warnBrace() {
+      const at = context!.currentTime;
+      synth.pad(sound, { at, note: 50, length: 1.3, volume: 0.06 }, 600);
+      synth.bell(sound, { at, note: 62, length: 0.6, volume: 0.08 }, 1.41, 1);
+      synth.bell(sound, { at: at + 0.18, note: 56, length: 0.8, volume: 0.08 }, 1.41, 1);
+    },
+    evaded() {
+      synth.air(sound, { at: context!.currentTime, note: 92, length: 0.35, volume: 0.1 }, -20, 2);
+      chord([81, 88], 0.06, 0.8, 0.07);
+    },
+    guarded() {
+      const at = context!.currentTime;
+      synth.bell(sound, { at, note: 57, length: 1.1, volume: 0.15 }, 2.76, 2.8);
+      synth.drum(sound, { at, note: 32, length: 0.35, volume: 0.26 });
+    },
+    interrupted: () => chord([86, 79, 74], 0.05, 0.7, 0.08),
+    hurt() {
+      const at = context!.currentTime;
+      synth.drum(sound, { at, note: 26, length: 0.6, volume: 0.36 });
+      synth.air(sound, { at, note: 60, length: 0.3, volume: 0.12 }, -18, 0.8);
+    },
+    hurtLight: () => synth.drum(sound, { at: context!.currentTime, note: 38, length: 0.16, volume: 0.1 }),
+    shieldBroken: () => chord([90, 85, 79, 72], 0.04, 1.2, 0.07),
+    crit: () => synth.bell(sound, { at: context!.currentTime, note: 93, length: 0.35, volume: 0.07 }, 1.41, 2),
+    reaction() {
+      synth.air(sound, { at: context!.currentTime, note: 66, length: 0.6, volume: 0.09 }, 24, 1.5);
+      chord([67, 74, 79, 83], 0.05, 1.4, 0.08);
+    },
+    chainFull: () => chord([69, 74, 78, 81, 86], 0.06, 1.8, 0.08),
+    opening: () => chord([74, 81, 86], 0.05, 1.4, 0.08),
+    burst(region) {
+      const at = context!.currentTime;
+      synth.drum(sound, { at, note: 24, length: 1.6, volume: 0.4 });
+      if (region) synth.region(sound, region, { at, note: NOTES[region], length: 1, volume: 0.18 });
+      chord([50, 62, 69, 74, 81, 86], 0.05, 3, 0.1);
+    },
+    refused: () => synth.bell(sound, { at: context!.currentTime, note: 45, length: 0.14, volume: 0.07 }, 1.41, 0.8),
+    pause: () => chord([74, 69], 0.06, 0.6, 0.04),
   };
 
   return {

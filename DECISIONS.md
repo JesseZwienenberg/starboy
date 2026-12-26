@@ -106,3 +106,8 @@ Wat de briefing openliet, één regel per keuze.
 - Orders vervallen: jij beslist nu zelf tijdens het gevecht.
 - Een ster laat zien wat hij met je eigenschappen doet en nooit hoeveel hij tegen een baas scheelt; `compare` in het contract krijgt daarom geen tegenstander mee.
 - Het nieuwe gevecht wordt naast het oude spel gebouwd en vervangt het pas als alles klopt.
+- Kies je tijdens het stilzetten een verdediging terwijl het nog te vroeg is, dan komt die vanzelf op het juiste moment. Wie stilzet, hoeft dus nooit te klokken.
+- De eerste keer dat een zware aanval komt, staat het gevecht vanzelf stil met uitleg. Dat kan uit.
+- Knoppen lichten op als ze de aangekondigde aanval nu zouden beantwoorden. Dat verklapt geen build, alleen de timing.
+- Elke soort aankondiging heeft een eigen geluid: ontwijken klinkt omhoog, opvangen laag en gelijk, onderbreken onrustig, en wat je alleen kunt ondergaan daalt.
+- Zet je de app weg, dan staat het gevecht stil.
