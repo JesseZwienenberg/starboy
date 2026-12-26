@@ -166,3 +166,5 @@ Wat de briefing openliet, één regel per keuze.
 - In het bouwscherm zie je bij elke keuze alleen de eigenschappen die veranderen, met was en wordt. Er staat nergens of dat goed is tegen deze baas.
 - De tweede proef heeft een eigen opslag. Bewaard wordt alleen hoe ver je kwam; wat je daarmee verdiende, leidt het spel daaruit af.
 - De oefengevechten van de tweede proef gebruiken één vaste build, los van wat je zelf hebt gebouwd. De laatste twee gaan over sterrenbeelden en over een baas die op je let.
+- De kleine boog van de tweede proef: elke stap geeft hetzelfde, namelijk 2 punten, één sterrenbeeld en één item. Dan hoef je maar één regel te onthouden.
+- De tekst van een tweesprong begint met de naam van het teken op de knop ("Na een Uithaal"), zodat je niets hoeft te vertalen.
