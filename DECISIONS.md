@@ -111,7 +111,7 @@ Wat de briefing openliet, één regel per keuze.
 - Een ster laat zien wat hij met je eigenschappen doet en nooit hoeveel hij tegen een baas scheelt; `compare` in het contract krijgt daarom geen tegenstander mee.
 - Het nieuwe gevecht wordt naast het oude spel gebouwd en vervangt het pas als alles klopt.
 - Alleen je abilities tellen mee voor wat de Tennisser terugslaat als hij klaarstaat. Je gewone aanval gaat vanzelf, dus die kun je niet inhouden.
-- De keten wordt per stap sterker: 35%, 80% en 150% extra op de tweede, derde en vierde plek. Zo loont afmaken meer dan af en toe een buurman gebruiken.
+- De keten wordt per stap sterker: 50%, 110% en 200% extra op de tweede, derde en vierde plek. Zo loont afmaken meer dan af en toe een buurman gebruiken.
 - Herstel is klein gehouden, anders win je door te wachten en telt geen enkele fout.
 - Kies je tijdens het stilzetten een verdediging terwijl het nog te vroeg is, dan komt die vanzelf op het juiste moment. Wie stilzet, hoeft dus nooit te klokken.
 - De eerste keer dat een zware aanval komt, staat het gevecht vanzelf stil met uitleg. Dat kan uit.

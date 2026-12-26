@@ -13,11 +13,11 @@ const hardening = (id: string, ...rules: FightHardeningDef['rules']): FightHarde
 export const bosses: readonly FightBossDef[] = [
   {
     id: 'tennis-player', kind: 'boss', model: 'tennis-player', theme: 'tennis-player', timeLimit: turns(40),
-    foes: [{ id: 'body', hp: 30000, armor: 40, resist: { venom: -0.25, impact: 0.1, dream: 0.2 }, balance: 100, brokenFor: turns(1) }],
+    foes: [{ id: 'body', hp: 37000, armor: 40, resist: { venom: -0.25, impact: 0.1, dream: 0.2 }, balance: 100, brokenFor: turns(1) }],
     attacks: [
-      attack('rally', 'minor', 'impact', 45, both, { hits: volley('impact', 45, 5, 2), motion: 'swing' }),
+      attack('rally', 'minor', 'impact', 50, both, { hits: volley('impact', 50, 5, 2), motion: 'swing' }),
       attack('ace', 'deadly', 'impact', 780, evadeOnly, { motion: 'smash', opening: { ticks: turns(1), bonus: 0.5 } }),
-      attack('top-spin', 'major', 'venom', 450, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: turns(1) }] }),
+      attack('top-spin', 'major', 'venom', 480, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: turns(1) }] }),
       attack('ready-stance', 'major', 'impact', 0, none, { hits: [], motion: 'still' }),
     ],
     // From one chance to hit hard to the next one to hold back: the order is what a player learns.
