@@ -4,7 +4,7 @@ import type {
   Effect, Fight, FightEvent, FightInput, FightResult, FightRuleId, FightRuleParams, FightState, FoeDef, FoeState, NotNow, PlayerStep,
   Slot, SlotState, StatId, StatusId, TimedCommand, TriggerMoment, WhichElement,
 } from '../contracts/fight/index.ts';
-import { LONGEST_FIGHT, SHORTEST_WARNING, TICKS_PER_SECOND, TRIGGER_WAIT } from '../contracts/fight/index.ts';
+import { LONGEST_FIGHT, SHORTEST_WARNING, TICKS_PER_SECOND, TICKS_PER_TURN, TRIGGER_WAIT } from '../contracts/fight/index.ts';
 import { bursts } from './data/abilities.ts';
 import { elements, links } from './data/elements.ts';
 import { reactions, statuses } from './data/statuses.ts';
@@ -830,7 +830,8 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
   function look(): FightState {
     const next = litFor > 0 ? lit[0]?.place : undefined;
     return {
-      tick, timeLeft: Math.max(0, timeLimit - tick), phase,
+      // The turns themselves come with the next version of the engine.
+      tick, turn: { number: Math.floor(tick / TICKS_PER_TURN) + 1, choosing: false }, timeLeft: Math.max(0, timeLimit - tick), phase,
       hp: Math.max(0, hp), maxHp: maxHp(), shield, maxShield: maxShield(), delayed,
       breath, maxBreath: stat('maxBreath'), focus: onePool ? breath : focus, maxFocus: onePool ? stat('maxBreath') : stat('maxFocus'),
       critMeter, evasionMeter, dodges, nextDodge: nextDodge(),

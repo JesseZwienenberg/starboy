@@ -3,6 +3,11 @@ import type { PartId } from '../vocabulary.ts';
 /** The fight runs in steps of a tenth of a second. Every duration in data is in ticks. */
 export const TICKS_PER_SECOND = 10;
 export type Ticks = number;
+/**
+ * A fight goes in turns that all last this long: first the move of the player (from tick 0), then one basic
+ * attack (about 12), then the one attack of the boss (from 20, its last hit at 30 at the latest), then quiet.
+ */
+export const TICKS_PER_TURN: Ticks = 40;
 
 /** What the player calls an element. The ids are those of the old parts, so saved games stay readable. */
 export type ElementId = PartId;
