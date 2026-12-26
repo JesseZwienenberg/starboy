@@ -62,3 +62,5 @@
 .gained li > .grow { display: flex; flex-direction: column; }
 .gained .sign { color: var(--gold); }
 @media (max-height: 700px) { .panel.shop > .body { gap: 10px; } .starboy .boss-card { min-height: 78px; } }
+.shop-element > b { white-space: nowrap; }
+@media (max-width: 380px) { .starboy .shop-element { font-size: 12.5px; letter-spacing: -.01em; } .have-signs { flex-wrap: wrap; gap: 5px 16px; justify-content: flex-start; } }
