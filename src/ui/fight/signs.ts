@@ -1,3 +1,5 @@
+import type { Sign } from '../../contracts/fight/index.ts';
+import { s } from '../dom.ts';
 import { draw } from '../signs.ts';
 import type { AbilityKind } from './answers.ts';
 
@@ -25,3 +27,18 @@ export const kindSign = (kind: AbilityKind, size = 22) => draw(KIND[kind], size)
 
 /** The two bars of standing still. */
 export const pauseSign = (size = 20) => draw('M8 5v14M16 5v14', size);
+
+/** The four signs, bold enough to tell apart in a row of three at a glance. Filled where the others are lines. */
+const MARK: Readonly<Record<Sign | 'any', string>> = {
+  /** A slash. */
+  strike: 'M20.500 2.500C18.500 11.500 12.500 18.500 3 21.500 8.500 16 12 11 13.500 6.500 16 5.500 18.500 4 20.500 2.500Z',
+  /** A mask with two eyes. */
+  craft: 'M2.500 7c3.500-1.500 6.500-1 9.500.8C15 6 18 5.500 21.500 7c.5 5.500-2 10-6 10-1.700 0-2.700-1.200-3.500-2.200-.8 1-1.800 2.200-3.500 2.200-4 0-6.500-4.500-6-10ZM5.700 11c1.500 1.800 3 1.800 4.200.5-1-1.300-2.700-1.500-4.200-.5ZM18.300 11c-1.500 1.800-3 1.800-4.200.5 1-1.300 2.700-1.500 4.200-.5Z',
+  /** A shield. */
+  guard: 'M12 2l8.500 3v6.500c0 5-3.300 8.500-8.500 10.500-5.200-2-8.500-5.500-8.500-10.500V5Z',
+  /** The moon. */
+  breathe: 'M15.500 2.800A9.500 9.500 0 1 0 21.200 15 8 8 0 0 1 15.500 2.800Z',
+  any: 'M12 1.800 14.600 9.400 22.200 12l-7.600 2.600L12 22.200l-2.600-7.600L1.800 12l7.600-2.600Z',
+};
+export const signMark = (of: Sign | 'any', size = 20) =>
+  s('svg', { viewBox: '0 0 24 24', width: size, height: size, class: `mark mark-${of}`, 'aria-hidden': 'true' }, s('path', { d: MARK[of], 'fill-rule': 'evenodd' }));

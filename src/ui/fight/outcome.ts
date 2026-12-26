@@ -1,12 +1,21 @@
 import type { AttackDef, FightReport } from '../../contracts/fight/index.ts';
-import { h } from '../dom.ts';
+import { h, type Child } from '../dom.ts';
 import { TICKS_PER_TURN } from '../../contracts/fight/index.ts';
 import { percent, rounded } from './describe.ts';
 import type { Kit } from './kit.ts';
 import type { Level } from './lesson.ts';
 
+export interface OutcomeActions {
+  again(): void;
+  other(): void;
+  /** What the way back is called. Left out: another build. */
+  otherWord?: string;
+  /** Comes right below the verdict. */
+  extra?: Child;
+}
+
 /** How it went: one main sentence, and the facts behind it for who wants them. */
-export function outcomePage(kit: Kit, report: FightReport, again: () => void, other: () => void) {
+export function outcomePage(kit: Kit, report: FightReport, { again, other, otherWord = 'end.other', extra }: OutcomeActions) {
   const { t, texts } = kit;
   const { result, attacks, reactions, fullChains } = report;
   // Who won does not need to hear which blow came through; the list of attacks says so already.
@@ -21,6 +30,7 @@ export function outcomePage(kit: Kit, report: FightReport, again: () => void, ot
         h('p', { class: 'verdict-word', test: 'verdict' }, result.won ? t('end.won') : t('end.lost', { n: percent(Math.min(0.99, result.reached)) })),
         h('p', { class: 'soft' }, t('end.time', { n: Math.ceil(result.ticks / TICKS_PER_TURN) }))),
       h('p', { class: 'main-sentence', test: 'main-sentence' }, texts.headline(report)),
+      extra,
       others.length > 0 && result.why !== 'gaveUp' && h('div', {}, h('h3', { class: 'section' }, t('end.others')),
         h('ul', { class: 'others' }, others.slice(0, 2).map((cause) => h('li', { class: 'lesson' }, texts.cause(cause))))),
       attacks.length > 0 && h('div', {}, h('h3', { class: 'section' }, t('end.attacks')),
@@ -40,7 +50,7 @@ export function outcomePage(kit: Kit, report: FightReport, again: () => void, ot
       h('div', {}, h('h3', { class: 'section' }, t('end.reactions')),
         h('p', {}, [fullChains === 0 ? t('end.chains.none') : fullChains === 1 ? t('end.chains.one') : t('end.chains.many', { n: fullChains }),
           ...reactions.map(({ reaction, times }) => `${times}× ${texts.reactions[reaction]?.name ?? reaction}`)].join(', ')))),
-    h('footer', {}, kit.button(t('end.other'), other, { test: 'other' }), kit.button(t('end.again'), again, { test: 'again', kind: 'main' })));
+    h('footer', {}, kit.button(t(otherWord), other, { test: 'other' }), kit.button(t('end.again'), again, { test: 'again', kind: 'main' })));
 }
 
 /** Damage that no ability did by itself. */
