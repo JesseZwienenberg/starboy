@@ -2,10 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type {
-  AttemptLog, Build, Catalog, ChallengeDef, Effect, ItemDef, Loadout, Orders, PartId, Phase, RuleId, TraitId,
+  AttemptInput, AttemptLog, Build, Catalog, ChallengeDef, Effect, ItemDef, Loadout, Orders, PartId, Phase, RuleId, TraitId,
 } from '../../src/contracts/index.ts';
 import { REGION_IDS } from '../../src/contracts/index.ts';
-import { bigStars, bosses, canBeWon, duoStars, engine, smallKinds, TUNING } from '../../src/engine/index.ts';
+import { bigStars, bosses, canBeWon, duoStars, engine, smallKinds, TUNING, whyWorse } from '../../src/engine/index.ts';
+import { createRng } from '../../src/engine/rng.ts';
+import { createSearch } from '../../src/engine/search.ts';
 import { answer } from '../../src/engine/worker/perform.ts';
 import { bigStarTexts, duoStarTexts, hardeningTexts, smallKindTexts } from '../../src/content/stars.ts';
 import { kitsDigest } from '../../tools/gate/kits.ts';
@@ -243,6 +245,50 @@ describe('explaining', () => {
     expect(engine.explain(after, { input: before, best: 0 }).lesson.lesson).toBe('record');
     expect(engine.explain(after, { input: before, best: 1 }).lesson).toMatchObject({ lesson: 'comparison', change: { changed: 'order-of-parts' } });
     expect(engine.explain(after, { input: after, best: 1 }).lesson.lesson).toBe('question');
+  });
+});
+
+describe('advice', () => {
+  const rng = createRng(5);
+  const search = createSearch(testCatalog);
+  const attempts = Array.from({ length: 80 }, (_, i) => ({ loadout: search.toLoadout(search.randomBuild(rng, 45)), challenge: bosses[i % bosses.length]! }));
+  const score = (input: AttemptInput) => { const { won, reached, reserveLeft } = engine.run(input); return won ? 1 + reserveLeft : reached; };
+
+  it('about a full stock is only given when it works in this attempt', () => {
+    let advised = 0;
+    let silent = 0;
+    for (const input of attempts) {
+      const { main, others } = engine.explain(input);
+      for (const { why } of [main, ...others]) {
+        if (why.cause !== 'stockFull') continue;
+        if (!why.helps.includes('room')) { silent++; continue; }
+        advised++;
+        const room = { source: { from: 'heart' as const }, strength: 1, effect: { kind: 'stat' as const, stat: 'stockCap' as const, op: 'percent' as const, value: 0.2 } };
+        expect(score({ ...input, loadout: { ...input.loadout, effects: [...input.loadout.effects, room] } })).toBeGreaterThan(score(input));
+      }
+    }
+    expect(advised).toBeGreaterThan(0);
+    expect(silent).toBeGreaterThan(0);
+  });
+
+  it('points at the row only when a trade gets further, to someone who is stuck', () => {
+    let pointed = 0;
+    for (const input of attempts.slice(0, 50)) {
+      const { lesson } = engine.explain(input, { input: { ...input, loadout: { ...input.loadout, orders: [] } }, best: 1 });
+      if (lesson.lesson !== 'angle' || lesson.angle !== 'order') continue;
+      pointed++;
+      const { parts } = input.loadout;
+      const trades = parts.flatMap((_, a) => parts.slice(a + 1).map((_, b) => parts.map((one, i) => (i === a ? parts[a + 1 + b]! : i === a + 1 + b ? parts[a]! : one))));
+      expect(Math.max(...trades.map((row) => score({ ...input, loadout: { ...input.loadout, parts: row } })))).toBeGreaterThan(score(input));
+    }
+    expect(pointed).toBeGreaterThan(0);
+  });
+
+  it('says why something is worse, and nothing when it is the same', () => {
+    const input = { loadout: loadout(['smith', 'vibora', 'diesel', 'swimmer']), challenge: bosses[1]! };
+    const tired = { ...input, loadout: { ...input.loadout, effects: [{ source: { from: 'heart' as const }, strength: 1, effect: { kind: 'stat' as const, stat: 'fatigueGain' as const, op: 'percent' as const, value: 1, part: 'diesel' as const } }] } };
+    expect(whyWorse(engine.runWithLog(input), engine.runWithLog(input))).toBeUndefined();
+    expect(whyWorse(engine.runWithLog(input), engine.runWithLog(tired))).toEqual({ worse: 'tires', part: 'diesel' });
   });
 });
 

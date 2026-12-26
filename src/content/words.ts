@@ -27,12 +27,12 @@ export const parts: Texts['parts'] = {
 };
 
 export const links: Texts['links'] = {
-  spin: { name: 'Draai', line: 'Een deel van wat de volgende maakt, verandert in wat nu het hardst nodig is.' },
-  rhythm: { name: 'Ritme', line: 'De volgende wordt veel minder snel moe.' },
-  oxygen: { name: 'Zuurstof', line: 'De volgende levert iets meer en wordt iets minder snel moe.' },
-  heat: { name: 'Hitte', line: 'De volgende levert flink meer, maar wordt sneller moe.' },
-  calm: { name: 'Kalmte', line: 'De volgende herstelt sneller en raakt minder snel moe.' },
-  nourishment: { name: 'Voeding', line: 'Een beetje van je volste voorraad wordt extra opbrengst van de volgende.' },
+  spin: { name: 'Draai', short: 'geeft wat nodig is', line: 'Een deel van wat de volgende maakt, verandert in wat nu het hardst nodig is.' },
+  rhythm: { name: 'Ritme', short: 'minder snel moe', line: 'De volgende wordt veel minder snel moe.' },
+  oxygen: { name: 'Zuurstof', short: 'iets meer, iets minder moe', line: 'De volgende levert iets meer en wordt iets minder snel moe.' },
+  heat: { name: 'Hitte', short: 'veel meer, sneller moe', line: 'De volgende levert flink meer, maar wordt sneller moe.' },
+  calm: { name: 'Kalmte', short: 'sneller weer fris', line: 'De volgende herstelt sneller en raakt minder snel moe.' },
+  nourishment: { name: 'Voeding', short: 'extra uit je voorraad', line: 'Een beetje van je volste voorraad wordt extra opbrengst van de volgende.' },
 };
 
 export const terms: Texts['terms'] = {

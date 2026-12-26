@@ -4,9 +4,9 @@
  */
 import type {
   AttemptInput, AttemptLog, AttemptResult, BuildChange, Cause, EffectSource, Explanation, Finding, Force, Lesson, Loadout,
-  PreviousAttempt, TickLog,
+  Order, Orders, PartId, PreviousAttempt, StockHelp, TickLog,
 } from '../contracts/index.ts';
-import { FORCES } from '../contracts/index.ts';
+import { FORCES, PART_IDS } from '../contracts/index.ts';
 import { parts as partDefs } from './data/parts.ts';
 import { simulate, type WhatIf } from './simulate.ts';
 import { TUNING } from './tuning.ts';
@@ -20,6 +20,9 @@ const scoreOf = (result: AttemptResult): number => (result.won ? 1 + result.rese
 const WEIGHT: Readonly<Record<Cause['cause'], number>> = {
   order: 1.5, link: 1.5, effect: 1, stockFull: 1, partTired: 1.4, trait: 0.5, tooLittleMade: 0.4,
 };
+/** That more is asked is always true and never helps anyone, so it comes last. */
+const weightOf = (why: Cause): number =>
+  WEIGHT[why.cause] * (why.cause === 'trait' && (why.rule.trait === 'demandScale' || why.rule.trait === 'demandGrows') ? 0.2 : 1);
 /** Smaller differences than this explain nothing. */
 const NOTICEABLE = 0.01;
 
@@ -36,7 +39,7 @@ export function explain(input: AttemptInput, previous?: PreviousAttempt): Explan
   const consider = (why: Cause, changed: AttemptInput, whatIf?: WhatIf): void => {
     const without = simulate(changed, false, whatIf);
     const gained = scoreOf(without) - base;
-    if (gained > NOTICEABLE) findings.push({ finding: { phase, force, why, without }, score: gained * WEIGHT[why.cause] });
+    if (gained > NOTICEABLE) findings.push({ finding: { phase, force, why, without }, score: gained * weightOf(why) });
   };
 
   loadout.parts.forEach((id, index) => {
@@ -49,7 +52,7 @@ export function explain(input: AttemptInput, previous?: PreviousAttempt): Explan
       const next = tick.parts[at + 1];
       return next?.received ? [{ receiver: next.part, link: next.received }] : [];
     })[0];
-    if (passed) consider({ cause: 'link', giver: id, ...passed }, input, { noLinkFrom: index });
+    if (passed) consider({ cause: 'link', giver: id, ...passed, elsewhere: betterElsewhere(input, id, passed.receiver, base) }, input, { noLinkFrom: index });
   });
   loadout.orders.forEach((_, order) => {
     if (log.ticks.some((tick) => tick.events.some((event) => event.type === 'orderStarted' && event.order === order))) {
@@ -65,7 +68,7 @@ export function explain(input: AttemptInput, previous?: PreviousAttempt): Explan
     });
   }
   const lostInPhase = mostOverflow(log.ticks, f, phase);
-  if (lostInPhase !== undefined) consider({ cause: 'stockFull', lostInPhase }, input, { endlessStock: true });
+  if (lostInPhase !== undefined) consider({ cause: 'stockFull', lostInPhase, helps: stockHelps(input, lostInPhase, base) }, input, { endlessStock: true });
 
   const makers = loadout.parts.flatMap((id) => {
     // By its own nature: what a link adds now and then does not make it somebody's work.
@@ -82,9 +85,60 @@ export function explain(input: AttemptInput, previous?: PreviousAttempt): Explan
   });
 
   const ranked = findings.sort((a, b) => b.score - a.score).map(({ finding }) => finding);
+  // Somebody who is stuck has read about that rule already: the next cause is just as true.
+  if (previous && ranked.length > 1 && ranked[0]!.why.cause === 'trait' && isStuck(input, log.result, previous)) ranked.push(ranked.shift()!);
   const main = ranked[0]!;
   const others = ranked.slice(1, 5);
   return { main, others, lesson: teach(input, log.result, others[0] ?? main, previous) };
+}
+
+/** Whether somebody else behind the giver gets further. */
+function betterElsewhere({ loadout, challenge }: AttemptInput, giver: PartId, receiver: PartId, base: number): boolean {
+  return PART_IDS.some((other) => other !== giver && other !== receiver
+    && scoreOf(simulate({ loadout: { ...loadout, parts: traded(loadout.parts, receiver, other) }, challenge })) - base > NOTICEABLE);
+}
+
+/** Puts `other` in the place of `part`; when both are in the row they change places. */
+function traded(row: readonly PartId[], part: PartId, other: PartId): PartId[] {
+  return row.map((one) => (one === part ? other : one === other ? part : one));
+}
+
+/** What a player could do about a full stock, tried out here and now. */
+function stockHelps({ loadout, challenge }: AttemptInput, phase: number, base: number): StockHelp[] {
+  const gain = (changed: Partial<Loadout>): number => scoreOf(simulate({ loadout: { ...loadout, ...changed }, challenge })) - base;
+  const { demand } = challenge.phases[phase]!;
+  const calm: Order = {
+    when: phase === 0 ? { if: 'firstPhase' } : { if: 'phaseWants', force: FORCES[demand.indexOf(Math.max(...demand))]! }, then: { do: 'save' },
+  };
+  const room = (value: number): number =>
+    gain({ effects: [...loadout.effects, { source: { from: 'heart' }, strength: 1, effect: { kind: 'stat', stat: 'stockCap', op: 'percent', value } }] });
+  return [
+    ...(gain({ orders: [calm, ...loadout.orders] as unknown as Orders }) > NOTICEABLE ? ['calmer' as const] : []),
+    // One star of it may not hurt, and a few have to help.
+    ...(room(0.065) >= 0 && room(0.2) > NOTICEABLE ? ['room' as const] : []),
+  ];
+}
+
+/** Lost twice at nearly the same place, with the same row. */
+function isStuck({ loadout, challenge }: AttemptInput, now: AttemptResult, previous: PreviousAttempt): boolean {
+  const { loadout: had, challenge: was } = previous.input;
+  if (now.won || was.id !== challenge.id || was.scale !== challenge.scale || was.traits.length !== challenge.traits.length) return false;
+  if (had.parts.join() !== loadout.parts.join()) return false;
+  const before = simulate(previous.input);
+  return !before.won && Math.abs(before.reached - now.reached) < 0.05;
+}
+
+/** Something that was left alone and really gets further here. Which one it is stays a secret. */
+function freshAngle({ loadout, challenge }: AttemptInput, now: AttemptResult): Extract<Lesson, { lesson: 'angle' }>['angle'] | undefined {
+  const helps = (part: PartId, other: PartId): boolean =>
+    scoreOf(simulate({ loadout: { ...loadout, parts: traded(loadout.parts, part, other) }, challenge })) - now.reached > 0.02;
+  const bench = PART_IDS.filter((part) => !loadout.parts.includes(part));
+  const found = [
+    ...(loadout.parts.some((part, i) => loadout.parts.slice(i + 1).some((other) => helps(part, other))) ? ['order' as const] : []),
+    ...(loadout.parts.some((part) => bench.some((other) => helps(part, other))) ? ['part' as const] : []),
+  ];
+  // Not always the same one, without chance: it goes with how far the attempt came.
+  return found[Math.floor(now.reached * 100) % Math.max(1, found.length)];
 }
 
 /** The phase and force that cost most Reserve, or came closest to it. */
@@ -131,6 +185,10 @@ const withoutSource = (loadout: Loadout, source: EffectSource): Loadout =>
   ({ ...loadout, effects: loadout.effects.filter((one) => keyOf(one.source) !== keyOf(source)) });
 
 function teach(input: AttemptInput, now: AttemptResult, open: Finding, previous?: PreviousAttempt): Lesson {
+  if (previous && isStuck(input, now, previous)) {
+    const angle = freshAngle(input, now);
+    if (angle) return { lesson: 'angle', angle };
+  }
   if (previous && now.reached > previous.best) return { lesson: 'record', before: previous.best, now: now.reached };
   if (previous && previous.input.challenge.id === input.challenge.id) {
     const change = whatChanged(previous.input.loadout, input);

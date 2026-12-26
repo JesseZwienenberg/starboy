@@ -2,7 +2,7 @@
  * The shape of everything the player reads. `src/content` fills it in natural
  * Dutch. Other folders never contain Dutch: they ask for a text by id.
  */
-import type { Explanation, Finding, Lesson } from './explanation.ts';
+import type { Explanation, Finding, Lesson, Setback } from './explanation.ts';
 import type { Trait } from './challenge.ts';
 import type { ActivityId } from './day.ts';
 import type { LinkId } from './parts.ts';
@@ -28,7 +28,8 @@ export interface Texts {
   forces: Readonly<Record<Force, Named>>;
   regions: Readonly<Record<RegionId, Named>>;
   parts: Readonly<Record<PartId, Named>>;
-  links: Readonly<Record<LinkId, Named>>;
+  /** `short`: a few words for next to the name. */
+  links: Readonly<Record<LinkId, Named & { short: string }>>;
   terms: Readonly<Record<TermId, Named>>;
   activities: Readonly<Record<ActivityId, string>>;
   momentShapes: Readonly<Record<MomentShape, string>>;
@@ -52,6 +53,8 @@ export interface Texts {
   mainSentence(explanation: Explanation, won: boolean): string;
   finding(finding: Finding): string;
   lesson(lesson: Lesson): string;
+  /** One short sentence about why a change makes things worse. */
+  whyWorse(setback: Setback): string;
   order(order: Order): string;
   reward(earned: EarnedReward): string;
 }

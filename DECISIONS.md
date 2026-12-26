@@ -91,3 +91,6 @@ Wat de briefing openliet, één regel per keuze.
 - Een bewaard spel dat niet open wil wordt nooit overschreven: je ziet een melding en je voortgang blijft staan.
 - Muziek en geluid worden op de telefoon zelf gemaakt; er hoeft geen geluidsbestand te laden.
 - Een gemene regel krijgt zijn naam en uitleg uit de echte getallen (`src/content/rules.ts`): te weinig ruimte heet anders dan extra ruimte. De uitslag noemt nooit een naam die niet bij de uitdaging staat.
+- De uitslag raadt alleen iets aan (rustiger beginnen, meer ruimte, een andere volgorde) als de motor heeft nagerekend dat het in deze poging verder komt. Welke wissel dat is, zegt hij niet.
+- De Ster van de Dag wordt zwaarder als een build die je al hebt, in welke volgorde ook, hem met meer dan 15% Reserve over zou halen. Diezelfde build kan hem dan nog net winnen.
+- De Laatste Trein is lichter dan zijn plek in de rij: het zware stuk zit alleen aan het eind, dus veel pogingen zouden daar op elkaar lijken.

@@ -16,7 +16,8 @@ const ORDINARY_AIM: Readonly<Record<string, { points: number; tries: number }>> 
   'moving-day': { points: 40, tries: 13 },
   'flat-pack': { points: 44, tries: 15 },
   'early-swim': { points: 48, tries: 18 },
-  'last-train': { points: 52, tries: 22 },
+  // The hard part is only at the end, so a long row of tries there all look the same.
+  'last-train': { points: 52, tries: 14 },
 };
 
 const median = (list: number[]): number => list.sort((a, b) => a - b)[Math.floor(list.length / 2)]!;

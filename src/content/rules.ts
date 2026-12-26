@@ -91,7 +91,7 @@ function textOf(rule: Trait): RuleText {
       const more = `${factor > 1.3 ? 'veel ' : ''}${less ? 'minder' : 'meer'}${what && ` ${what}`}`;
       return {
         name: less ? 'Een tandje minder' : 'Een tandje erbij', says: ['elke fase', 'vraagt', `${more} dan anders`],
-        because: `omdat elke fase hier ${more} vraagt dan anders`,
+        because: rule.from !== undefined && rule.from >= 0.65 ? `omdat het eind hier ${more} vraagt dan het begin` : `omdat elke fase hier ${more} vraagt dan anders`,
         asks: (short, phase) => `Hoe kun je extra ${short} klaar hebben liggen voor ${phase}?`,
       };
     }
