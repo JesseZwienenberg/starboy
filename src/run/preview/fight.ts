@@ -60,7 +60,7 @@ function pass(delta: number): void {
   }
 }
 void stage.show(view.scene);
-const begun = view.begin({ opponent, loadout, model: opponent.model, starCount: 60 }).then(() => { fighting = true; });
+const begun = view.begin({ opponent, loadout, model: opponent.model, starCount: 60 }).then(() => { fighting = true; view.update(fight.state, []); });
 const pause = (): void => { paused = !paused; view.setPaused(paused); };
 if (!query.has('manual')) {
   stage.canvas.addEventListener('pointerdown', pause);
