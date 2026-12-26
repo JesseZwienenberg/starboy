@@ -38,11 +38,10 @@ export function player(page: Page) {
       await tap('skip');
       await expect(at('result')).toBeVisible({ timeout: 40_000 });
     },
-    /** Moves the sky to a star, waits until it stands still, and taps it. */
-    async pick(star: StarId) {
-      await page.evaluate((id) => (window as unknown as Eyes).starboy.focus(id), star);
+    /** Where a star is once the sky stands still. */
+    async settled(star: StarId) {
       // Counted in drawn frames, because a machine without a graphics card draws only a few a second.
-      const place = await page.evaluate((id) => new Promise<{ x: number; y: number }>((done) => {
+      return page.evaluate((id) => new Promise<{ x: number; y: number }>((done) => {
         const { where } = (window as unknown as Eyes).starboy;
         let last = where(id);
         let still = 0;
@@ -54,6 +53,11 @@ export function player(page: Page) {
         };
         requestAnimationFrame(look);
       }), star);
+    },
+    /** Moves the sky to a star, waits until it stands still, and taps it. */
+    async pick(star: StarId) {
+      await page.evaluate((id) => (window as unknown as Eyes).starboy.focus(id), star);
+      const place = await me.settled(star);
       await page.touchscreen.tap(place.x, place.y);
       await expect(at('star-name')).toHaveText(nameOf(star));
     },
