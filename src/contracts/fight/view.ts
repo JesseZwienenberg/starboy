@@ -1,6 +1,6 @@
 /** Needs the DOM and Three.js, so not part of `index.ts`. */
-import type { StageScene } from '../view.ts';
-import type { FightLoadout } from './build.ts';
+import type { SkyView, SkyViewState, StageScene } from '../view.ts';
+import type { FightLoadout, FightSkyMap, FightStarDef } from './build.ts';
 import type { OpponentDef } from './boss.ts';
 import type { FightEvent, FightState } from './fight.ts';
 import type { FoeId } from './vocabulary.ts';
@@ -22,4 +22,15 @@ export interface FightView {
   onTapFoe(listener: (foe: FoeId) => void): () => void;
   setInsets(insets: { top: number; bottom: number }): void;
   dispose(): void;
+}
+
+export interface FightSkyState extends Omit<SkyViewState, 'map'> {
+  map: FightSkyMap;
+  /** What the places in the map point at. */
+  stars: readonly FightStarDef[];
+}
+
+/** The large sky. For a chosen star that is not within reach it draws the shortest way there. Owned by `src/sky`. */
+export interface FightSkyView extends Omit<SkyView, 'set'> {
+  set(state: FightSkyState): void;
 }
