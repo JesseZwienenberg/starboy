@@ -15,3 +15,4 @@ export * from './report.ts';
 export * from './engine-api.ts';
 export * from './save.ts';
 export * from './texts.ts';
+export * from './trial.ts';
