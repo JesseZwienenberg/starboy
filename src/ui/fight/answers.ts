@@ -1,9 +1,6 @@
 /** What works against an attack, and when. Only reads: the engine decides what happens. */
 import type { AbilityDef, AttackDef, ComingAttack, FightState, PlayerStep, Ticks } from '../../contracts/fight/index.ts';
 
-/** How long a dodge lasts when the engine does not say so. */
-export const DODGE_TICKS: Ticks = 20;
-
 export type AnswerKind = 'evade' | 'guard' | 'interrupt';
 export const ANSWERS: readonly AnswerKind[] = ['evade', 'guard', 'interrupt'];
 
@@ -32,7 +29,7 @@ export function answerOf(ability: AbilityDef, attack: AttackDef): Answer | undef
   }
   return undefined;
 }
-export const dodgeAnswer = (attack: AttackDef, lasts: Ticks = DODGE_TICKS): Answer | undefined =>
+export const dodgeAnswer = (attack: AttackDef, lasts: Ticks): Answer | undefined =>
   (attack.answers.evade ? { kind: 'evade', after: 0, lasts } : undefined);
 
 export type Timing = 'early' | 'now' | 'late';

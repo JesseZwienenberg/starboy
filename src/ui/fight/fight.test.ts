@@ -59,7 +59,7 @@ describe('answers', () => {
     expect(answerOf(ability('dive'), attack('ace'))?.kind).toBe('evade');
     expect(answerOf(ability('anvil-guard'), attack('stone-fist'))?.kind).toBe('guard');
     expect(answerOf(ability('lullaby'), attack('stack-up'))?.kind).toBe('interrupt');
-    expect(dodgeAnswer(attack('stone-fist'))).toBeUndefined();
+    expect(dodgeAnswer(attack('stone-fist'), 20)).toBeUndefined();
     expect(wantsAnswer(attack('rally'))).toBe(false);
     expect(wantsAnswer(attack('ready-stance'))).toBe(false);
   });

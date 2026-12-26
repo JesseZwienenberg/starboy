@@ -6,7 +6,7 @@ import type { SoundId } from '../../contracts/view.ts';
 import { h, type Child } from '../dom.ts';
 import type { Layer } from '../layers.ts';
 import { PART_REGION, partColor, sign } from '../signs.ts';
-import { answerOf, covered, dodgeAnswer, DODGE_TICKS, kindOf, timing, wantsAnswer, winding, worksAgainst, type Answer } from './answers.ts';
+import { answerOf, covered, dodgeAnswer, kindOf, timing, wantsAnswer, winding, worksAgainst, type Answer } from './answers.ts';
 import { FightClock } from './clock.ts';
 import { minutes, percent, rounded, seconds, ticking } from './describe.ts';
 import type { Kit } from './kit.ts';
@@ -245,7 +245,7 @@ export class Battle implements Layer {
     const coming = winding(this.state);
     if (!coming) return undefined;
     const attack = this.#kit.attack(coming.attack);
-    const answer = command.do === 'dodge' ? dodgeAnswer(attack, this.state.dodgeTicks ?? DODGE_TICKS)
+    const answer = command.do === 'dodge' ? dodgeAnswer(attack, this.state.dodgeTicks)
       : command.do === 'ability' ? answerOf(this.#ability(command.slot.place, command.slot.which), attack) : undefined;
     return answer && { answer, attack: attack.id, lands: coming.lands };
   }
@@ -492,7 +492,7 @@ export class Battle implements Layer {
     const from = this.#windup?.from ?? 1;
     fill(el.left, major && !news ? coming!.lands / from : 0);
     // Where a dodge is in time: the part of the bar that is worth waiting for.
-    fill(el.zone, major && !news && attack.answers.evade ? ((state.dodgeTicks ?? DODGE_TICKS) - 1) / from : 0);
+    fill(el.zone, major && !news && attack.answers.evade ? (state.dodgeTicks - 1) / from : 0);
     const later = state.coming.slice(1, 3).map(({ attack: id }) => this.#kit.attackName(id));
     say(el.then, later.length ? t('fight.then', { list: later.join(', ') }) : '');
   }
@@ -530,8 +530,8 @@ export class Battle implements Layer {
     ]);
   }
 
-  #price(ability: AbilityDef, slot: SlotState) {
-    const cost = slot.cost ?? { breath: ability.cost.breath ?? 0, focus: ability.cost.focus ?? 0 };
+  #price(slot: SlotState) {
+    const { cost } = slot;
     const said = [cost.breath > 0 && this.#kit.t('fight.cost.breath', { n: rounded(cost.breath) }), cost.focus > 0 && this.#kit.t('fight.cost.focus', { n: rounded(cost.focus) })].filter(Boolean);
     return said.length ? said.join(', ') : this.#kit.t('fight.cost.none');
   }
@@ -542,11 +542,11 @@ export class Battle implements Layer {
     const length = this.#columns.length;
     this.#columns.forEach((column, place) => {
       const element = state.elements[place]!;
-      const lit = chain.next === place && chain.ticks > 0;
+      const lit = chain.ticks > 0 && (chain.next === place || chain.also.includes(place as Place));
       mark(column.element, 'lit', lit);
       // The places that already did their part of the chain, just before the lit one.
       const back = chain.next === undefined ? 9 : (chain.next - place + length) % length;
-      mark(column.element, 'did', back > 0 && back <= Math.min(chain.steps, length - 1));
+      mark(column.element, 'did', !lit && back > 0 && back <= Math.min(chain.steps, length - 1));
       fill(column.lit, lit ? chain.ticks / (this.#sheet.chainTime * 10) : 0);
       fill(column.tired, element.fatigue);
       mark(column.element, 'worn', element.fatigue > 0.6);
@@ -568,7 +568,7 @@ export class Battle implements Layer {
         say(note, slot.lockedFor ? t('fight.locked', { n: Math.ceil(slot.lockedFor / 10) })
           : held ? t('fight.held.short') : waiting ? t('fight.waiting')
           : slot.wait > 0 && slot.charges < 1 ? t('fight.wait', { n: slot.wait > 30 ? Math.ceil(slot.wait / 10) : ticking(slot.wait) })
-          : this.#price(ability, slot));
+          : this.#price(slot));
       });
     });
   }
@@ -689,7 +689,7 @@ export class Battle implements Layer {
     const foot = h('p', { class: `still-chosen${defends && when !== 'now' && when !== 'early' ? ' unsure' : ''}` }, when === 'late' ? t('pause.late') : defends && !when ? t('pause.chosen.nothing') : t(when === 'early' ? 'pause.chosen.held' : 'pause.chosen'));
     if (command.do === 'dodge') {
       const max = state.dodges >= this.#sheet.dodgeCharges;
-      return [h('b', { class: 'still-title' }, t('fight.dodge')), h('p', {}, t('pause.dodge.line', { n: seconds(state.dodgeTicks ?? DODGE_TICKS) })),
+      return [h('b', { class: 'still-title' }, t('fight.dodge')), h('p', {}, t('pause.dodge.line', { n: seconds(state.dodgeTicks) })),
         h('p', { class: 'soft small' }, t(max ? 'pause.dodge.full' : 'pause.dodge.back', { n: state.dodges, s: Math.ceil(state.nextDodge / 10) })), state.dodges > 0 && foot];
     }
     if (command.do === 'burst') {
@@ -708,7 +708,7 @@ export class Battle implements Layer {
       h('b', { class: 'still-title' }, this.#kit.abilityName(ability.id), h('small', { style: `color:${partColor(ability.element)}` }, this.#kit.elementName(ability.element))),
       h('p', {}, texts.abilities[ability.id]?.line),
       this.#does(ability),
-      h('p', { class: 'soft small' }, [this.#price(ability, slot), ability.cooldown > 0 && t('pause.cooldown', { n: seconds(ability.cooldown) }), ability.cast && t('pause.cast', { n: seconds(ability.cast) })].filter(Boolean).join(' · ')),
+      h('p', { class: 'soft small' }, [this.#price(slot), ability.cooldown > 0 && t('pause.cooldown', { n: seconds(ability.cooldown) }), ability.cast && t('pause.cast', { n: seconds(ability.cast) })].filter(Boolean).join(' · ')),
       state.chain.next === place && h('p', { class: 'still-link' }, `${t('pause.linked', { link: t(`link.${link}`) })} ${t(`link.${link}.line`)}`),
       slot.notNow ? h('p', { class: 'still-not' }, t(`pause.not.${slot.notNow}`, { n: Math.ceil((slot.lockedFor ?? slot.wait) / 10) })) : foot,
     ];
