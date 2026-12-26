@@ -30,6 +30,10 @@ const LOST = 2.8;
 /** How long one of your blows is on its way to him. */
 const REACH = 0.2;
 const HEIGHT = 64;
+/** Seconds your plain attack is on its way. Slower than an ability, so the eye can follow it. */
+const BOLT = 0.3;
+/** Points of light behind it. */
+const TAIL = 12;
 /** What the engine calls your plain attack. Damage without any ability is a status that keeps working. */
 const BASIC = 'basic';
 /** Seconds in which hits of one kind are added up, and pixels for the numbers. */
@@ -61,6 +65,8 @@ interface Coming {
 }
 /** Something he sent your way. */
 interface Shot { def: AttackDef; type: DamageType; from: Spot; start: number; length: number; bow: number; big: number; met?: boolean }
+/** Your plain attack on its way. */
+interface Bolt { from: Spot; to: Spot; start: number; color: Color }
 interface Ripple { x: number; y: number; start: number; length: number; reach: number; width: number; color: Color; light: number }
 /** `kind`: numbers of one kind that follow each other quickly become one number. */
 interface Count { kind: string; value: number; born: number; lane: number; x: number; y: number; start: number; size: number; color: Color; light: number }
@@ -118,6 +124,7 @@ export function createFightView(stage: Stage): FightView {
 
   let coming: Coming[] = [];
   let shots: Shot[] = [];
+  let bolts: Bolt[] = [];
   let ripples: Ripple[] = [];
   let counts: Count[] = [];
   let later: { at: number; run(): void }[] = [];
@@ -125,6 +132,7 @@ export function createFightView(stage: Stage): FightView {
   const dripping = new Map<DamageType, { amount: number; since: number }>();
   let act: { what: Act; until: number } = { what: 'stand', until: 0 };
   let side: 1 | -1 = 1;
+  let swingSide: 1 | -1 = 1;
   let openFrom = 1;
   let trailAt = 0;
   const feel = { rage: 0, shake: 0, hurt: 0, flinch: 0, push: 0, dome: 0, dodge: 0, shield: 0, hp: 1, flare: 0, turn: 0, ready: 0, open: 0, dim: 0 };
@@ -213,6 +221,45 @@ export function createFightView(stage: Stage): FightView {
     soon(REACH, () => land(to));
   }
 
+  /**
+   * Your plain attack goes by itself, so it has to show that it does: you swing, one bright bolt
+   * flies, and its number always lands in the same place.
+   */
+  function plainAttack(event: Extract<FightEvent, { type: 'damage' }>): void {
+    const color = typeColor(event.damage);
+    if (clock >= act.until) {
+      swingSide = swingSide === 1 ? -1 : 1;
+      doing('swing', 0.24);
+    }
+    const way = swingSide;
+    const from: Spot = [heart()[0] + way * HEIGHT * 0.45, you.y + HEIGHT];
+    const to: Spot = [bossAt.x + way * bossAt.scale * 0.5, bossAt.y + bossAt.scale * 0.9];
+    bolts.push({ from, to, start: clock, color });
+    sparks.burst(from, few(5), 22, clock, 0.25, color, 8);
+    soon(BOLT, () => {
+      ripple(to, 38, 0.3, color, 1.4);
+      sparks.burst(to, few(8), 36, clock, 0.35, color, 9, 1.1);
+      feel.flinch = Math.max(feel.flinch, 0.18);
+      count('plain', event.amount, [bossAt.x + bossAt.scale * 4, bossAt.y - bossAt.scale * 1.2], event.crit ? 32 : 26, color.clone().lerp(WHITE, 0.45), event.crit ? 1.5 : 1.1);
+    });
+  }
+
+  function drawBolts(): void {
+    for (const { from, to, start, color } of bolts) {
+      const t = (clock - start) / BOLT;
+      for (let i = TAIL; i >= 0; i--) {
+        const share = t - i * 0.035;
+        if (share < 0 || share > 1) continue;
+        const [x, y] = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+        const fade = 1 - i / (TAIL + 1);
+        front.glow(x, y, 8 + 20 * fade, color, 0.2 + 0.7 * fade);
+        front.glow(x, y, 4 + 7 * fade, WHITE, 1.3 * fade);
+        if (i === 0) front.star(x, y, 40, WHITE, 1.9);
+      }
+    }
+    bolts = bolts.filter(({ start }) => clock < start + BOLT * 1.4);
+  }
+
   function hitBoss(event: Extract<FightEvent, { type: 'damage' }>, from: number): void {
     const color = typeColor(event.damage);
     const total = fight!.state?.foes.reduce((sum, foe) => sum + foe.maxHp, 0) ?? 20000;
@@ -226,8 +273,7 @@ export function createFightView(stage: Stage): FightView {
       }
       feel.flinch = Math.max(feel.flinch, weight + (event.crit ? 0.35 : 0));
       const hard = event.resisted === 'strong';
-      const small = event.ability === BASIC ? 0.72 : 1;
-      count(event.damage, event.amount, column(), ((hard ? 18 : 22) + 14 * weight + (event.crit ? 8 : 0)) * small, event.crit ? WHITE : color.clone().lerp(WHITE, hard ? 0 : 0.35), hard ? 0.55 : strong ? 1.5 : 1.05);
+      count(event.damage, event.amount, column(), (hard ? 18 : 22) + 14 * weight + (event.crit ? 8 : 0), event.crit ? WHITE : color.clone().lerp(WHITE, hard ? 0 : 0.35), hard ? 0.55 : strong ? 1.5 : 1.05);
       // He stands ready: part of it bounces off his racket.
       if (feel.ready > 0.5) {
         const racket = on('strike');
@@ -282,6 +328,7 @@ export function createFightView(stage: Stage): FightView {
         break;
       }
       case 'damage': {
+        if (event.ability === BASIC) { plainAttack(event); break; }
         if (event.ability) { hitBoss(event, order * 0.055); break; }
         const drip = dripping.get(event.damage) ?? { amount: 0, since: clock };
         drip.amount += event.amount;
@@ -714,6 +761,7 @@ export function createFightView(stage: Stage): FightView {
     if (!ending) for (const one of coming) drawWarning(one);
     drawBossState(state, step);
     drawYou(state, shown, since);
+    drawBolts();
     drawShots(step);
     for (const { value, x, y, start, size: big, color, light } of counts) {
       const t = (clock - start) / 0.95;
@@ -727,7 +775,7 @@ export function createFightView(stage: Stage): FightView {
 
     // You.
     const what: Act = ending ? (ending.won ? (since > 0.4 ? 'cheer' : 'cast') : 'kneel') : dodging ? 'dodge' : guarding ? 'guard' : clock < act.until ? act.what : 'stand';
-    const figure = body.figure(what, side, clock, step);
+    const figure = body.figure(what, what === 'swing' ? swingSide : side, clock, step);
     const light = (0.14 + 0.32 * Math.sqrt(feel.hp) + 0.4 * feel.flare) * shown;
     const x = you.x + feel.dodge * 54;
     walker.show(x, you.y, HEIGHT, figure, light, clamp(feel.hurt), calmTime);
@@ -780,6 +828,7 @@ export function createFightView(stage: Stage): FightView {
     arrived = undefined;
     coming = [];
     shots = [];
+    bolts = [];
     ripples = [];
     counts = [];
     later = [];
@@ -864,6 +913,7 @@ export function createFightView(stage: Stage): FightView {
       ending?.done();
       coming = [];
       shots = [];
+      bolts = [];
       return new Promise((resolve) => {
         let told = false;
         ending = { won, from: clock, salvos: 0, done: () => { if (!told) { told = true; resolve(); } } };
