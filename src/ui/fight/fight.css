@@ -22,7 +22,7 @@
 .mini-chip.bad { border-color: var(--bad); color: #ffc4ba; }
 .mini-chip.building { color: var(--soft); border-style: dashed; }
 .mini-chip.building::before { content: ''; position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--at, 0)); background: #ffffff1c; }
-.coming { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 0; height: 60px; margin-top: 6px; padding: 4px 14px 8px; overflow: hidden; border-radius: 16px; border: 1px solid #ffffff1f; background: #10142ce6; color: var(--soft); }
+.coming { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 0; height: 60px; margin-top: 6px; padding: 4px 14px 8px; overflow: hidden; border-radius: 16px; border: 1px solid #ffffff1f; background: #10142c; color: var(--soft); }
 .coming-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
 .coming-title { font-weight: 600; }
 .coming.major { border-color: var(--gold); color: var(--text); }

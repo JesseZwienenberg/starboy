@@ -266,7 +266,8 @@ export class Battle implements Layer {
     this.#queue = [];
     const { state } = this;
     this.#kit.input.view.update(state, events);
-    for (const event of events) this.#happened(event);
+    // The step that ends it has nothing left to advise about.
+    if (!state.result) for (const event of events) this.#happened(event);
     this.#stopForNew();
     this.#draw();
     if (state.result) void this.#end(state.result);
@@ -290,6 +291,7 @@ export class Battle implements Layer {
     audio.music({ at: 'silence' });
     this.#sound(result.won ? 'won' : 'lost');
     this.element.classList.add('ending');
+    this.#el.callout.replaceChildren();
     const skip = this.#kit.button(this.#kit.t('fight.skip'), () => view.skip(), { test: 'skip' });
     this.#el.pause.replaceWith(skip);
     await view.end(result.won);
