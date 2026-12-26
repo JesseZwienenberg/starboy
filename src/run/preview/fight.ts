@@ -16,7 +16,7 @@ const boss = bosses.find(({ id }) => id === (query.get('boss') ?? 'tennis-player
 const script = query.get('script')?.split(',');
 const opponent: FightBossDef = script ? { ...boss, phases: boss.phases.map((phase) => ({ ...phase, script })) } : boss;
 const fight = fightEngine.start({ loadout, opponent });
-const player = createBot({ loadout, opponent }, { reaction: 3, answers: !query.has('careless'), chains: true });
+const player = createBot({ loadout, opponent }, { answers: !query.has('careless'), chains: true, ahead: true });
 
 const stage = createStage(document.querySelector('canvas')!, { manual: query.has('manual') });
 if (query.has('calm')) stage.setCalm(true);

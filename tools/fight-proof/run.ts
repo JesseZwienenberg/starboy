@@ -1,6 +1,6 @@
 /** Measures whether the rules of docs/GEVECHT.md do what they promise. `node tools/fight-proof/run.ts` prints the tables. */
-import type { BotStyle, ElementId, FightBossDef } from '../../src/contracts/fight/index.ts';
-import { bosses, points } from './data.ts';
+import type { ElementId } from '../../src/contracts/fight/index.ts';
+import { bosses, points, type TimedBoss, type TimedStyle } from './data.ts';
 import { ELEMENTS, mulberry, randomPlan, toFighter, type Plan } from './players.ts';
 import { fight, type Outcome, type Weight } from './sim.ts';
 
@@ -9,19 +9,19 @@ const BUILDS = Number(process.env['BUILDS'] ?? 4000);
 const SAMPLE = 500;
 /** How many random builds should win. */
 const WINS = 0.03;
-const careful: BotStyle = { reaction: 6, answers: true, chains: true };
+const careful: TimedStyle = { reaction: 6, answers: true, chains: true };
 const percent = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const middle = (list: number[]) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / (list.length || 1);
 const plans = (seed: number, count: number) => { const rng = mulberry(seed); return Array.from({ length: count }, () => randomPlan(rng, POINTS)); };
-const play = (plan: Plan, boss: FightBossDef, weight: Weight, style = careful): Outcome => fight(toFighter(plan), boss, weight, style);
+const play = (plan: Plan, boss: TimedBoss, weight: Weight, style = careful): Outcome => fight(toFighter(plan), boss, weight, style);
 
 function search(test: (x: number) => boolean, low: number, high: number): number {
   for (let i = 0; i < 9; i++) { const x = Math.sqrt(low * high); if (test(x)) low = x; else high = x; }
   return low;
 }
 /** Life of the boss for a fight of the wanted length, then his strength for the wanted share of winners. */
-function weigh(boss: FightBossDef): Weight {
+function weigh(boss: TimedBoss): Weight {
   const some = plans(5, 200);
   const hp = search((x) => middle(some.map((p) => play(p, boss, { hp: x, damage: 0 }).ticks)) < 2150, 0.5, 12);
   const many = plans(6, 1500);
@@ -43,7 +43,7 @@ table(['boss', 'life x', 'damage x', 'wins', 'winning fight: middle, 5% to 95%',
 }));
 
 console.log('\n## Timing or fingers: share of the same builds that wins');
-const styles: [string, BotStyle][] = [
+const styles: [string, TimedStyle][] = [
   ['0.2 s', { ...careful, reaction: 2 }], ['0.6 s', careful], ['1.0 s', { ...careful, reaction: 10 }], ['1.5 s', { ...careful, reaction: 15 }],
   ['no chain', { ...careful, chains: false }], ['no answers', { ...careful, answers: false }],
 ];

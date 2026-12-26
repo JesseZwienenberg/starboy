@@ -10,12 +10,12 @@ import { replay, report } from './report.ts';
 import { resolve } from './resolve.ts';
 
 /** Goes up when the same commands no longer give the same fight. */
-export const FIGHT_RULES_VERSION = 1;
+export const FIGHT_RULES_VERSION = 2;
 
 /** Nobody to fight: a sheet is about the player alone. */
 const NOBODY: FightInput['opponent'] = {
   id: 'nobody', kind: 'ordinary', foes: [{ id: 'nobody', hp: 1, armor: 0, resist: {}, balance: 1, brokenFor: 1 }],
-  attacks: [], phases: [{ from: 1, script: [], between: 1 }], rules: [], timeLimit: 1,
+  attacks: [], phases: [{ from: 1, script: [] }], rules: [], timeLimit: 1,
 };
 const sheet: FightEngine['sheet'] = (loadout) => {
   const { stat } = createFight({ loadout, opponent: NOBODY });

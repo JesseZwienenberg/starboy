@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest';
 import type {
   AbilityDef, AttackDef, BotStyle, Command, Effect, FightEvent, FightInput, FightLoadout, FightRule, FoeDef, OpponentDef, PlayerStep, RuleId,
 } from '../../src/contracts/fight/index.ts';
-import { DAMAGE_TYPES, SHORTEST_WARNING, STATUS_IDS } from '../../src/contracts/fight/index.ts';
+import { DAMAGE_TYPES, LONGEST_VOLLEY, STATUS_IDS, TICKS_PER_TURN } from '../../src/contracts/fight/index.ts';
 import { bosses, bursts, fightCatalog, fightEngine, play, trialBuilds } from '../../src/fight/index.ts';
 import { answer } from '../../src/fight/worker/perform.ts';
 
-const careful: BotStyle = { reaction: 6, answers: true, chains: true };
+const careful: BotStyle = { answers: true, chains: true, ahead: true };
+const turns = (count: number): number => count * TICKS_PER_TURN;
 const tennis = bosses[0]!;
 const known = (id: string): AbilityDef => fightCatalog.abilities.find((one) => one.id === id)!;
 const trial = trialBuilds[0]!.loadout;
 
 const ability = (id: string, steps: readonly PlayerStep[], more: Partial<AbilityDef> = {}): AbilityDef =>
-  ({ id, element: 'smith', tags: ['strike'], cost: {}, cooldown: 30, fatigue: 0, steps, ...more });
+  ({ id, element: 'smith', tags: ['strike'], cost: {}, cooldown: turns(1), fatigue: 0, steps, ...more });
 /** Four elements, with own abilities in the first place. */
 function loadout(first: readonly PlayerStep[] = [], effects: readonly Effect[] = [], more: Partial<AbilityDef> = {}): FightLoadout {
   return {
@@ -23,21 +24,23 @@ function loadout(first: readonly PlayerStep[] = [], effects: readonly Effect[] =
     effects: effects.map((effect, i) => ({ source: { from: 'big', id: `test-${i}` }, effect, strength: 1 })),
   };
 }
-const foe: FoeDef = { id: 'body', hp: 1e6, armor: 0, resist: {}, balance: 1e6, brokenFor: 40 };
+const foe: FoeDef = { id: 'body', hp: 1e6, armor: 0, resist: {}, balance: 1e6, brokenFor: turns(1) };
 const hitting: AttackDef = {
-  id: 'blow', weight: 'major', windup: 30, recovery: 10, hits: [{ at: 0, type: 'impact', damage: 200 }], answers: { evade: true, guard: true }, motion: 'swing',
+  id: 'blow', weight: 'major', hits: [{ at: 0, type: 'impact', damage: 200 }], answers: { evade: true, guard: true }, motion: 'swing',
 };
 function opponent(attack: Partial<AttackDef> | undefined, rules: readonly FightRule[] = [], foes: readonly FoeDef[] = [foe]): OpponentDef {
   return {
     id: 'test', kind: 'ordinary', foes, attacks: [{ ...hitting, ...attack }],
-    phases: [{ from: 1, script: ['blow'], between: attack ? 10 : 100000 }], rules, timeLimit: 3000,
+    phases: [{ from: 1, script: attack ? ['blow'] : [] }], rules, timeLimit: turns(75),
   };
 }
-/** Steps through a fight, with commands at some ticks. */
-function run(input: FightInput, ticks: number, commands: Record<number, Command> = {}) {
+/** Plays this many turns, with a move for some of them, counted from 1. The others are for rest. */
+function run(input: FightInput, count: number, moves: Record<number, Command> = {}) {
   const fight = fightEngine.start(input);
   const events: FightEvent[] = [];
-  for (let tick = 0; tick < ticks && !fight.state.result; tick++) events.push(...fight.step([commands[tick] ?? []].flat()));
+  for (let tick = 0; tick < turns(count) && !fight.state.result; tick++) {
+    events.push(...fight.step(fight.state.turn.choosing ? [moves[fight.state.turn.number] ?? []].flat() : []));
+  }
   return { fight, events, state: fight.state, of: <T extends FightEvent['type']>(type: T) => events.filter((event): event is Extract<FightEvent, { type: T }> => event.type === type) };
 }
 const slot = (place: 0 | 1 | 2 | 3, which: 0 | 1 = 0): Command => ({ do: 'ability', slot: { place, which } });
@@ -55,11 +58,53 @@ describe('the data', () => {
     expect(fightCatalog.reactions).toHaveLength(STATUS_IDS.length * (STATUS_IDS.length - 1) / 2);
   });
 
-  it('announces everything that asks for an answer, and plans only what exists', () => {
+  it('fits every attack in one turn, and plans only what exists', () => {
     for (const boss of bosses) {
-      for (const one of boss.attacks) if (one.weight !== 'minor') expect(one.windup, one.id).toBeGreaterThanOrEqual(SHORTEST_WARNING);
+      for (const one of boss.attacks) for (const { at } of one.hits) expect(at, one.id).toBeLessThanOrEqual(LONGEST_VOLLEY);
       for (const id of boss.phases.flatMap(({ script }) => script)) expect(boss.attacks.some((one) => one.id === id), id).toBe(true);
     }
+  });
+  it('counts everything that lasts in whole turns', () => {
+    for (const { id, cooldown, steps } of [...fightCatalog.abilities, ...bursts]) {
+      expect(cooldown % TICKS_PER_TURN, id).toBe(0);
+      for (const step of steps) if ('ticks' in step) expect(step.ticks % TICKS_PER_TURN, id).toBe(0);
+    }
+    for (const { id, ticks } of fightCatalog.statuses) expect(ticks % TICKS_PER_TURN, id).toBe(0);
+  });
+});
+
+describe('a turn', () => {
+  it('is a move, one basic attack, and one attack of the boss, in that order', () => {
+    const { events, state } = run({ loadout: loadout([{ do: 'damage', type: 'impact', amount: { base: 100 } }]), opponent: opponent({}) }, 1, { 1: slot(0) });
+    const shown = events.filter(({ type }) => ['turn', 'windup', 'used', 'damage', 'hurt'].includes(type)).map((event) => (event.type === 'damage' ? event.ability : event.type));
+    expect(shown).toEqual(['turn', 'windup', 'used', 'test', 'basic', 'hurt']);
+    expect(state.turn).toEqual({ number: 2, choosing: true });
+  });
+  it('shows what comes while the player chooses, and the same for later turns', () => {
+    const fight = fightEngine.start({ loadout: trial, opponent: tennis });
+    const plan = fight.state.coming.map(({ attack }) => attack);
+    expect(fight.state.coming.map(({ planned, lands }) => [planned, lands])).toEqual([[false, 20], [true, 60], [true, 100], [true, 140]]);
+    const { of } = run({ loadout: trial, opponent: tennis }, 3, { 2: { do: 'dodge' } });
+    expect(of('windup').map(({ attack }) => attack)).toEqual(plan.slice(0, 3));
+  });
+  it('takes one move, and none in between', () => {
+    const fight = fightEngine.start({ loadout: trial, opponent: tennis });
+    fight.step([slot(0), slot(1)]);
+    for (let i = 0; i < 10; i++) fight.step([slot(1)]);
+    expect(fight.commands).toEqual([{ tick: 0, command: slot(0) }]);
+  });
+  it('does not begin with a move that is not possible', () => {
+    const fight = fightEngine.start({ loadout: loadout([], [], { cost: { focus: 50 } }), opponent: idle });
+    expect(fight.step([slot(0)])).toEqual([{ type: 'refused', slot: { place: 0, which: 0 }, why: 'focus' }]);
+    expect(fight.step([{ do: 'burst' }])).toEqual([]);
+    expect(fight.state).toMatchObject({ tick: 0, turn: { number: 1, choosing: true } });
+    expect(fight.commands).toEqual([]);
+  });
+  it('without a move gives the same rest as asking for it', () => {
+    const own = { loadout: trial, opponent: tennis };
+    const moves = { 1: slot(0), 2: slot(1) };
+    expect(run(own, 5, { ...moves, 3: { do: 'rest' } }).events).toEqual(run(own, 5, moves).events);
+    expect(run(own, 3, moves).of('rested')[0]!.breath).toBeGreaterThan(5);
   });
 });
 
@@ -86,49 +131,61 @@ describe('the same commands', () => {
 
 describe('answers', () => {
   const armored = loadout();
-  it('a dodge in time takes the whole hit', () => {
-    const windup = run({ loadout: armored, opponent: opponent({}) }, 200).of('windup')[0]!;
-    expect(windup.lands).toBe(30);
-    const hurt = run({ loadout: armored, opponent: opponent({}) }, 56);
-    expect(hurt.of('hurt')).toHaveLength(1);
-    const dodged = run({ loadout: armored, opponent: opponent({}) }, 56, { 45: { do: 'dodge' } });
+  it('a dodge takes the whole attack, every hit of it', () => {
+    const volley = { hits: [0, 5, 10].map((at) => ({ at, type: 'impact' as const, damage: 200 })) };
+    expect(run({ loadout: armored, opponent: opponent(volley) }, 1).of('hurt')).toHaveLength(3);
+    const dodged = run({ loadout: armored, opponent: opponent(volley) }, 1, { 1: { do: 'dodge' } });
+    expect(dodged.of('answered')).toHaveLength(3);
     expect(dodged.of('answered')[0]).toMatchObject({ how: 'evaded', stopped: 200 });
     expect(dodged.of('hurt')).toHaveLength(0);
     expect(dodged.state.dodges).toBe(1);
+    expect(run({ loadout: armored, opponent: opponent(volley) }, 2, { 1: { do: 'dodge' } }).of('hurt')).toHaveLength(3);
   });
 
   it('a dodge does nothing against what cannot be dodged', () => {
-    const { of } = run({ loadout: armored, opponent: opponent({ answers: { evade: false, guard: true } }) }, 56, { 45: { do: 'dodge' } });
+    const { of } = run({ loadout: armored, opponent: opponent({ answers: { evade: false, guard: true } }) }, 1, { 1: { do: 'dodge' } });
     expect(of('hurt')).toHaveLength(1);
   });
 
   it('a guard stops its share and hits back once', () => {
-    const guard = loadout([{ do: 'guard', share: 0.8, ticks: 28, riposte: [{ do: 'damage', type: 'impact', amount: { base: 500 } }] }]);
-    const { of } = run({ loadout: guard, opponent: opponent({}) }, 56, { 40: slot(0) });
+    const guard = loadout([{ do: 'guard', share: 0.8, ticks: turns(1), riposte: [{ do: 'damage', type: 'impact', amount: { base: 500 } }] }]);
+    const { of } = run({ loadout: guard, opponent: opponent({}) }, 1, { 1: slot(0) });
     expect(of('answered')[0]).toMatchObject({ how: 'guarded' });
     expect(of('hurt')[0]!.stopped.guard).toBeCloseTo(160);
     expect(of('damage').filter((one) => one.ability === 'test')).toHaveLength(1);
   });
 
   it('an interrupt needs enough strength', () => {
-    const stops = (needed: 2 | 3) => run({ loadout: loadout([{ do: 'interrupt', strength: 2 }]), opponent: opponent({ answers: { evade: false, guard: false, interrupt: needed } }) }, 56, { 35: slot(0) });
+    const stops = (needed: 2 | 3) => run({ loadout: loadout([{ do: 'interrupt', strength: 2 }]), opponent: opponent({ answers: { evade: false, guard: false, interrupt: needed } }) }, 1, { 1: slot(0) });
     expect(stops(2).of('hurt')).toHaveLength(0);
     expect(stops(3).of('hurt')).toHaveLength(1);
   });
 
+  it('out of balance he loses the attack that was next, and lies open for the turn after it', () => {
+    const soft: FoeDef = { ...foe, balance: 10 };
+    const push = loadout([{ do: 'damage', type: 'impact', amount: { base: 1 }, breaks: 5 }]);
+    const { of, fight } = run({ loadout: push, opponent: opponent({}, [], [soft]) }, 1, { 1: slot(0) });
+    expect(of('broken')).toHaveLength(1);
+    expect(of('hurt')).toHaveLength(0);
+    expect(fight.state.foes[0]!.brokenFor).toBe(turns(1));
+    expect(fight.state.coming[0]).toMatchObject({ planned: false });
+  });
+
   it('what he takes while he stands ready comes back, but not from the basic attack', () => {
-    const ready = opponent({ hits: [], answers: { evade: false, guard: false } }, [{ rule: 'returnsWhileReady', params: { attack: 'blow', ticks: 40, share: 0.5 } }]);
-    const quiet = run({ loadout: loadout([{ do: 'damage', type: 'impact', amount: { base: 100 } }]), opponent: ready }, 70);
-    expect(quiet.state.foes[0]).toMatchObject({ stored: 0 });
-    expect(quiet.state.foes[0]!.readyFor).toBeGreaterThan(0);
-    const eager = run({ loadout: loadout([{ do: 'damage', type: 'impact', amount: { base: 100 } }]), opponent: ready }, 70, { 60: slot(0) });
-    expect(eager.state.foes[0]!.stored).toBeCloseTo(50);
+    const ready = opponent({ hits: [], answers: { evade: false, guard: false } }, [{ rule: 'returnsWhileReady', params: { attack: 'blow', ticks: turns(1), share: 0.5 } }]);
+    const own = loadout([{ do: 'damage', type: 'impact', amount: { base: 100 } }]);
+    const quiet = run({ loadout: own, opponent: ready }, 1);
+    expect(quiet.state.foes[0]).toMatchObject({ stored: 0, readyFor: turns(1) });
+    expect(run({ loadout: own, opponent: ready }, 2).state.foes[0]!.stored).toBe(0);
+    expect(run({ loadout: own, opponent: ready }, 2, { 2: slot(0) }).state.foes[0]!.stored).toBeCloseTo(50);
+    // Before he stands ready it is still safe.
+    expect(run({ loadout: own, opponent: ready }, 1, { 1: slot(0) }).state.foes[0]!.stored).toBe(0);
   });
 });
 
 describe('the layers', () => {
   const stat = (id: 'armor' | 'maxShield' | 'delay' | 'resist:fire', value: number): Effect => ({ kind: 'stat', stat: id, op: 'add', value });
-  const once = (effects: Effect[], attack: Partial<AttackDef> = {}) => run({ loadout: loadout([], effects), opponent: opponent(attack) }, 56).of('hurt')[0]!;
+  const once = (effects: Effect[], attack: Partial<AttackDef> = {}) => run({ loadout: loadout([], effects), opponent: opponent(attack) }, 1).of('hurt')[0]!;
   const fire = { hits: [{ at: 0, type: 'fire' as const, damage: 200 }] };
 
   it('armor stops impact and not fire, resistance the other way round', () => {
@@ -146,55 +203,55 @@ describe('the layers', () => {
   });
   it('delayed damage still arrives, unless it is cleared', () => {
     const delayed = loadout([{ do: 'clearDelayed', share: 1 }], [stat('delay', 0.5)]);
-    const after = (commands = {}) => run({ loadout: delayed, opponent: opponent({ recovery: 2000 }) }, 400, commands).fight.state;
-    expect(after({ 57: slot(0) }).hp).toBeGreaterThanOrEqual(after().hp);
-    expect(run({ loadout: delayed, opponent: opponent({}) }, 56).state.delayed).toBeGreaterThan(50);
+    const after = (moves = {}) => run({ loadout: delayed, opponent: opponent({}) }, 2, moves).state;
+    expect(run({ loadout: delayed, opponent: opponent({}) }, 1).state.delayed).toBeGreaterThan(30);
+    expect(after({ 2: slot(0) }).hp).toBeGreaterThan(after().hp);
   });
 });
 
 describe('the chain', () => {
   it('lights the next place, passes something on and gives a burst after three full ones', () => {
-    const own = loadout([{ do: 'damage', type: 'impact', amount: { base: 100 } }]);
-    const round = (from: number): Record<number, Command> => Object.fromEntries([0, 1, 2, 3].map((place) => [from + place * 12, slot(place as 0 | 1 | 2 | 3)]));
-    const { events, state, of } = run({ loadout: own, opponent: idle }, 330, { ...round(1), ...round(121), ...round(241) });
+    const own = loadout([{ do: 'damage', type: 'impact', amount: { base: 100 } }], [{ kind: 'stat', stat: 'breathRegen', op: 'add', value: 20 }]);
+    const moves = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, slot(i % 4 as 0 | 1 | 2 | 3)]));
+    const { state, of } = run({ loadout: own, opponent: idle }, 12, moves);
     expect(of('chainFull')).toHaveLength(3);
     expect(state.burst).toBe(1);
     expect(of('used').map(({ linked }) => linked).slice(0, 4)).toEqual([false, true, true, true]);
-    expect(events.some((event) => event.type === 'chainLost')).toBe(true);
+  });
+
+  it('waits through three turns of dodging or resting, and not longer', () => {
+    const own = { loadout: loadout(), opponent: idle };
+    const linked = (turn: number) => run(own, turn, { 1: slot(0), 2: { do: 'dodge' }, [turn]: slot(1) }).of('used').at(-1)!.linked;
+    expect(linked(4)).toBe(true);
+    expect(linked(5)).toBe(false);
+    expect(run(own, 4, { 1: slot(0) }).of('chainLost')).toHaveLength(1);
   });
 
   it('makes an ability cheaper or stronger, and shows the price', () => {
-    const { state } = run({ loadout: { ...loadout(), row: ['swimmer', 'cook', 'sleeper', 'smith'], abilities: [[known('wave'), known('dive')], [known('pepper'), known('broth')], [known('lullaby'), known('nap')], [known('hammer'), known('anvil-guard')]] }, opponent: idle }, 2, { 0: slot(0) });
+    const { state } = run({ loadout: { ...loadout(), row: ['swimmer', 'cook', 'sleeper', 'smith'], abilities: [[known('wave'), known('dive')], [known('pepper'), known('broth')], [known('lullaby'), known('nap')], [known('hammer'), known('anvil-guard')]] }, opponent: idle }, 1, { 1: slot(0) });
     expect(state.chain.next).toBe(1);
-    expect(state.elements[1]!.slots[0].cost.breath).toBeCloseTo(3);
-    expect(state.elements[2]!.slots[0].cost.breath).toBeCloseTo(16);
+    expect(state.elements[1]!.slots[0].cost.breath).toBeCloseTo(3.6);
+    expect(state.elements[2]!.slots[0].cost.breath).toBeCloseTo(18);
   });
 });
 
 describe('using abilities', () => {
-  it('lets one command wait until it can happen', () => {
-    const own = loadout([{ do: 'damage', type: 'impact', amount: { base: 100 } }]);
-    const { of, state } = run({ loadout: own, opponent: idle }, 40, { 1: slot(0), 5: slot(0) });
-    expect(of('used')).toHaveLength(2);
-    expect(state.waiting).toBeUndefined();
-    expect(run({ loadout: own, opponent: idle }, 10, { 1: slot(0), 5: slot(0) }).state.waiting).toEqual(slot(0));
-  });
-
-  it('refuses what cannot happen soon', () => {
-    const { of } = run({ loadout: loadout([], [], { cost: { focus: 50 } }), opponent: idle }, 5, { 1: slot(0) });
-    expect(of('refused')).toEqual([{ type: 'refused', slot: { place: 0, which: 0 }, why: 'focus' }]);
+  it('makes it wait whole turns', () => {
+    const own = { loadout: loadout([], [], { cooldown: turns(3) }), opponent: idle };
+    const wait = (count: number) => run(own, count, { 1: slot(0) }).state.elements[0]!.slots[0].wait;
+    expect([1, 2, 3].map(wait)).toEqual([turns(2), turns(1), 0]);
   });
 
   it('two statuses react, and use each other up', () => {
     const own = loadout([{ do: 'status', status: 'burning', buildUp: 1e4 }, { do: 'status', status: 'soaked', buildUp: 1e4 }]);
-    const { of, state } = run({ loadout: own, opponent: idle }, 5, { 1: slot(0) });
+    const { of, state } = run({ loadout: own, opponent: idle }, 1, { 1: slot(0) });
     expect(of('reaction')).toMatchObject([{ reaction: 'steam' }]);
     expect(state.foes[0]!.statuses).toEqual([]);
   });
 
   it('the critical meter has no chance in it', () => {
     const own = loadout([], [{ kind: 'stat', stat: 'critChance', op: 'add', value: 0.15 }]);
-    const hits = run({ loadout: own, opponent: idle }, 200).of('damage').filter((one) => one.ability === 'basic').map(({ crit }) => crit);
+    const hits = run({ loadout: own, opponent: idle }, 12).of('damage').filter((one) => one.ability === 'basic').map(({ crit }) => crit);
     expect(hits.slice(0, 10)).toEqual([false, false, false, false, true, false, false, false, true, false]);
   });
 });
@@ -203,20 +260,22 @@ describe('every rule', () => {
   const rules: { [R in RuleId]: Extract<Effect, { kind: 'rule'; rule: R }>['params'] } = {
     onlyShield: { share: 1 }, noShield: { share: 0.01 }, allByHand: { extraTicks: 10 }, armorAgainst: { type: 'venom', share: 0.8 }, critKeeps: { share: 0.4 },
     chainBackwards: {}, chainSkips: { times: 1 }, linkReaches: { element: 'vibora', share: 0.8 }, reactionKeeps: { share: 0.5 }, statusStacks: { status: 'poisoned', extra: 4 },
-    layerHolds: { layer: 'shield' }, lastStand: { ticks: 30 }, burstCharge: { chains: 1 }, onePool: {}, borrowForce: { share: 1, max: 500 },
+    layerHolds: { layer: 'shield' }, lastStand: { ticks: turns(1) }, burstCharge: { chains: 1 }, onePool: {}, borrowForce: { share: 1, max: 500 },
   };
   /** Weaker on purpose, so every rule gets its chance. */
   const own = (effects: Effect[]): FightLoadout => ({
     ...trial, effects: [...trial.effects.filter(({ effect }) => effect.kind !== 'rule'), ...effects.map((effect) => ({ source: { from: 'big' as const, id: 'test' }, effect, strength: 1 }))],
   });
   const passing: OpponentDef = { ...tennis, attacks: tennis.attacks.map((one) => (one.id === 'top-spin' ? { ...one, ignores: ['shield'] } : one)) };
-  const ending = (effects: Effect[]) => JSON.stringify(play({ loadout: own([{ kind: 'stat', stat: 'maxShield', op: 'add', value: 200 }, { kind: 'stat', stat: 'statusPower', op: 'add', value: 4 }, ...effects]), opponent: passing }, { ...careful, answers: false }, true).events);
+  /** Softer blows leave time for a rule to show, but the last stand needs a real one. */
+  const ending = (effects: Effect[], damage = 0.2) => JSON.stringify(play({ loadout: own([{ kind: 'stat', stat: 'maxShield', op: 'add', value: 200 }, { kind: 'stat', stat: 'statusPower', op: 'add', value: 4 }, ...effects]), opponent: { ...passing, rules: [...tennis.rules, { rule: 'bossDamage', params: { factor: damage } }] } }, { ...careful, answers: false }, true).events);
 
   it('of a star changes a fight', () => {
     const plain = ending([]);
     // Reactions use statuses up, so many stacks need a fight of their own.
-    const { statusStacks, ...others } = rules;
-    const stacks = (effects: Effect[]) => run({ loadout: loadout(Array.from({ length: 8 }, () => ({ do: 'status', status: 'poisoned', buildUp: 1e4 })), effects), opponent: idle }, 5, { 1: slot(0) }).state.foes[0]!.statuses[0]!.stacks;
+    const { statusStacks, lastStand, ...others } = rules;
+    expect(ending([{ kind: 'rule', rule: 'lastStand', params: lastStand }], 1)).not.toBe(ending([], 1));
+    const stacks = (effects: Effect[]) => run({ loadout: loadout(Array.from({ length: 8 }, () => ({ do: 'status', status: 'poisoned', buildUp: 1e4 })), effects), opponent: idle }, 1, { 1: slot(0) }).state.foes[0]!.statuses[0]!.stacks;
     expect([stacks([]), stacks([{ kind: 'rule', rule: 'statusStacks', params: statusStacks }])]).toEqual([5, 8]);
     for (const [rule, params] of Object.entries(others)) expect(ending([{ kind: 'rule', rule, params } as Effect]), rule).not.toBe(plain);
   });
@@ -225,7 +284,7 @@ describe('every rule', () => {
     const two: OpponentDef = { ...tennis, foes: [{ ...tennis.foes[0]!, hp: 12000 }, { ...tennis.foes[0]!, id: 'second', hp: 12000 }] };
     const end = (rules: readonly FightRule[]) => JSON.stringify(play({ loadout: trialBuilds[1]!.loadout, opponent: { ...two, rules } }, careful, true).events);
     const list: FightRule[] = [
-      { rule: 'returnsBigHits', params: { above: 0.01, share: 0.3 } }, { rule: 'returnsWhileReady', params: { attack: 'rally', ticks: 30, share: 0.3 } },
+      { rule: 'returnsBigHits', params: { above: 0.01, share: 0.3 } }, { rule: 'returnsWhileReady', params: { attack: 'rally', ticks: turns(1), share: 0.3 } },
       { rule: 'linksOff', params: {} }, { rule: 'rowReversed', params: {} }, { rule: 'tiring', params: { factor: 2 } }, { rule: 'breathRegen', params: { factor: 0.3 } },
       { rule: 'hiddenUntilFocus', params: { amount: 40 } }, { rule: 'healing', params: { factor: 0.1 } }, { rule: 'regrowsArmor', params: { perSecond: 20 } },
       { rule: 'fallenAnger', params: { damage: 0.5, speed: 0.3 } }, { rule: 'fallenReturns', params: { ticks: 100 } }, { rule: 'weather', params: { ailment: 'chilled' } },
@@ -236,8 +295,8 @@ describe('every rule', () => {
     const plain = end([]);
     for (const one of list) expect(end([one]), one.rule).not.toBe(plain);
     const shielded = { ...trialBuilds[2]!.loadout };
-// Time between the hits, or the shield never gets to come back.
-    const calm: OpponentDef = { ...tennis, phases: [{ ...tennis.phases[0]!, between: 80, script: ['top-spin'] }] };
+    // Turns without a hit, or the shield never gets to come back.
+    const calm: OpponentDef = { ...tennis, phases: [{ ...tennis.phases[0]!, script: ['top-spin', 'ready-stance', 'ready-stance', 'ready-stance'] }] };
     const withShield = (rules: readonly FightRule[]) => JSON.stringify(play({ loadout: shielded, opponent: { ...calm, rules } }, { ...careful, answers: false }, true).events);
     expect(withShield([{ rule: 'noShieldRecharge', params: {} }])).not.toBe(withShield([]));
   });
@@ -289,17 +348,22 @@ describe('resolving a build', () => {
 });
 
 describe('the proof against De Tennisser', () => {
-  const ways = [2, 4, 6, 8, 10, 14];
-  it('is won by paying attention, with every build, and within five minutes', () => {
+  /** The same fight, a little harder or easier: one lucky order of moves is no proof. */
+  const ways = [0.9, 1, 1.1].flatMap((damage) => [0.95, 1.05].map((hp): OpponentDef => ({
+    ...tennis, rules: [...tennis.rules, { rule: 'bossDamage', params: { factor: damage } }, { rule: 'bossHp', params: { factor: hp } }],
+  })));
+  it('is won by thinking ahead, with every build, in fifteen to thirty turns', () => {
     for (const { id, loadout: own } of trialBuilds) {
-      const results = ways.map((reaction) => play({ loadout: own, opponent: tennis }, { ...careful, reaction }).result);
+      const results = ways.map((boss) => play({ loadout: own, opponent: boss }, careful).result);
       expect(results.filter(({ won }) => won).length, id).toBeGreaterThanOrEqual(5);
-      for (const { ticks } of results) expect(ticks).toBeLessThanOrEqual(3000);
+      const middle = results.map(({ ticks }) => ticks / TICKS_PER_TURN).sort((a, b) => a - b)[3]!;
+      expect(middle, id).toBeGreaterThan(15);
+      expect(middle, id).toBeLessThan(30);
     }
   });
-  it('is never won without answering', () => {
-    for (const { id, loadout: own } of trialBuilds) for (const reaction of ways) {
-      expect(play({ loadout: own, opponent: tennis }, { ...careful, reaction, answers: false }).result.won, id).toBe(false);
+  it('is never won without defending, nor by just pressing something', () => {
+    for (const { id, loadout: own } of trialBuilds) for (const boss of ways) for (const chains of [true, false]) {
+      expect(play({ loadout: own, opponent: boss }, { answers: false, chains, ahead: chains }).result.won, id).toBe(false);
     }
   });
 });

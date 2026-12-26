@@ -17,14 +17,14 @@ const build = (id: string, row: readonly [ElementId, AbilityId, AbilityId][], ..
 export const trialBuilds: readonly TrialBuild[] = [
   // Evading pays: what misses comes back in the next hit.
   build('trial-dodger', [['vibora', 'sting', 'smash-return'], ['swimmer', 'wave', 'dive'], ['diesel', 'steady-burn', 'overtake'], ['cook', 'pepper', 'broth']],
-    points({ evasion: 0.36, power: 49, statusPower: 0.6, critChance: 0.1, critDamage: 0.1, focusGain: 0.16, dodgeRecharge: -2, maxHp: 130 }),
+    points({ evasion: 0.36, power: 49, statusPower: 0.6, critChance: 0.1, critDamage: 0.1, focusGain: 0.16, dodgeRecharge: -4, maxHp: 130 }),
     star('trial-borrowed-force', { kind: 'rule', rule: 'borrowForce', params: { share: 0.8, max: 400 } })),
   // Stands still and hits back.
   build('trial-smith', [['smith', 'hammer', 'anvil-guard'], ['sleeper', 'lullaby', 'nap'], ['vibora', 'sting', 'smash-return'], ['cook', 'pepper', 'broth']],
-    points({ armor: 224, power: 49, maxHp: 260, regen: 3, breathRegen: 1.2, armorPierce: 0.15 }),
+    points({ armor: 224, power: 49, maxHp: 260, regen: 3, breathRegen: 0.5, armorPierce: 0.15 }),
     star('trial-body-as-anvil', { kind: 'convert', from: 'armor', to: 'power', share: 0.2, rate: 0.8 })),
   // Shield between the blows, and spells.
   build('trial-dreamer', [['sleeper', 'lullaby', 'dream-veil'], ['swimmer', 'wave', 'dive'], ['cook', 'pepper', 'clear-the-table'], ['diesel', 'steady-burn', 'overtake']],
-    points({ maxShield: 420, shieldRecharge: 0.16, shieldWait: -1.5, abilityPower: 90, statusPower: 0.36, haste: 0.16, breathRegen: 2.4 }),
+    points({ maxShield: 340, shieldRecharge: 0.05, shieldWait: -4, abilityPower: 125, statusPower: 0.36, haste: 0.16, breathRegen: 0.6 }),
     star('trial-starlight', { kind: 'trigger', moment: { on: 'chainFull' }, steps: [{ do: 'shield', amount: { ofMaxShield: 0.25 } }] })),
 ];

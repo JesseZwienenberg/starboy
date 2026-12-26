@@ -2,7 +2,7 @@
 import type {
   AbilityDef, AttackReport, DefenceLayer, Fight, FightCause, FightInput, FightReport, FightResult, FightState, ReactionId, TimedCommand,
 } from '../contracts/fight/index.ts';
-import { DAMAGE_TYPES } from '../contracts/fight/index.ts';
+import { DAMAGE_TYPES, TICKS_PER_SECOND, TICKS_PER_TURN } from '../contracts/fight/index.ts';
 import { createFight, type WhatIf } from './fight.ts';
 
 export function replay(input: FightInput, commands: readonly TimedCommand[]): Fight {
@@ -22,8 +22,6 @@ function repeat(fight: Fight, commands: readonly TimedCommand[], each?: (events:
   }
 }
 
-/** An answer has to be ready this long before the hit to call it a missed chance. */
-const IN_TIME = 12;
 type Counted = { -readonly [K in keyof AttackReport]: AttackReport[K] } & { stopped: Partial<Record<DefenceLayer, number>>; openings: number; missed: number };
 
 export function report(input: FightInput, commands: readonly TimedCommand[]): FightReport {
@@ -45,14 +43,27 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
   /** Attacks on their way: whether an answer was ready, and whether it came. */
   const open = new Map<string, { ready: boolean; answered: boolean }>();
   let opening: { attack: string; dealt: number; before: number } | undefined;
-  let dealt = 0; let ticks = 0; let lastAttack = '';
+  let dealt = 0; let ticks = 0; let turns = 0; let lastAttack = '';
+  /** Attacks for which the player could have chosen an answer this turn. */
+  let answerable = false;
 
   const fight = createFight(input);
+  /** What the player saw while choosing. */
+  const consider = (state: FightState): void => {
+    if (!state.turn.choosing) return;
+    const coming = state.coming.find(({ planned }) => !planned);
+    answerable = coming !== undefined && canAnswer(state, attackById.get(coming.attack)!.answers, loadout.abilities);
+    turns++;
+    const all = state.elements.flatMap(({ slots }) => slots);
+    if (all.some((slot) => slot.notNow === 'breath') && all.every((slot) => slot.notNow !== undefined)) noBreath += TICKS_PER_TURN;
+    state.elements.forEach(({ fatigue }, i) => { tired[i]! += fatigue; });
+  };
+  consider(fight.state);
   repeat(fight, commands, (events) => {
     const { state } = fight;
     ticks++;
     for (const event of events) switch (event.type) {
-      case 'windup': count(event.attack).times++; open.set(event.attack, { ready: false, answered: false }); break;
+      case 'windup': count(event.attack).times++; open.set(event.attack, { ready: answerable, answered: false }); break;
       case 'answered': {
         const one = count(event.attack); const now = open.get(event.attack);
         if (event.how === 'evaded') one.stopped.evasion = (one.stopped.evasion ?? 0) + (event.stopped ?? 0);
@@ -69,7 +80,7 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
         lastAttack = event.attack;
         break;
       }
-      case 'opening': count(lastAttack).openings++; opening = { attack: lastAttack, dealt: 0, before: event.ticks }; break;
+      case 'opening': count(lastAttack).openings++; opening = { attack: lastAttack, dealt: 0, before: event.ticks + TICKS_PER_TURN - state.tick % TICKS_PER_TURN }; break;
       case 'damage': {
         const id = event.ability ?? 'basic';
         const one = damage.get(id) ?? { amount: 0, uses: 0 };
@@ -85,24 +96,16 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
         if (event.slot !== 'burst') { used++; if (event.linked) linked++; }
         break;
       }
-      case 'refused': if (event.why === 'breath') noBreath += 10; break;
       case 'reaction': reactions.set(event.reaction, (reactions.get(event.reaction) ?? 0) + 1); break;
       case 'chainFull': fullChains++; break;
       default:
     }
-    for (const coming of state.coming) {
-      const now = coming.planned ? undefined : open.get(coming.attack);
-      if (now && coming.lands >= IN_TIME && coming.lands <= IN_TIME + 8 && canAnswer(state, attackById.get(coming.attack)!.answers, loadout.abilities)) now.ready = true;
-    }
     if (opening && --opening.before <= 0) {
       // Less than an ordinary stretch of this length: nothing was saved for it.
-      if (opening.dealt < dealt / ticks * 40) count(opening.attack).missed++;
+      if (opening.dealt < dealt / turns) count(opening.attack).missed++;
       opening = undefined;
     }
-    if (state.busyFor === 0 && state.elements.flatMap(({ slots }) => slots).every((slot) => slot.notNow === 'breath' || slot.notNow === 'cooldown')
-      && state.elements.some(({ slots }) => slots.some((slot) => slot.notNow === 'breath'))) noBreath++;
-    state.elements.forEach(({ fatigue }, i) => { tired[i]! += fatigue; });
-    if (state.tick % 10 === 0 || state.result) {
+    if (state.tick % TICKS_PER_SECOND === 0 || state.result) {
       line.push({ hp: state.hp / state.maxHp, shield: state.maxShield > 0 ? Math.min(1, state.shield / state.maxShield) : 0, boss: state.foes.reduce((sum, foe) => sum + foe.hp, 0) / allLife });
     }
   });
@@ -123,7 +126,7 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
   if (resisted > resistable * 0.3) suspects.push({ cause: { cause: 'resisted', type, share: resisted / resistable }, whatIf: { unresisted: type } });
   if (noBreath > ticks * 0.15) suspects.push({ cause: { cause: 'outOfBreath', ticks: noBreath }, whatIf: { endlessBreath: true } });
   const worn = tired.reduce((most, value, i) => (value > tired[most]! ? i : most), 0);
-  if (tired[worn]! / ticks > 0.4) suspects.push({ cause: { cause: 'tired', element: loadout.row[worn]!, fatigue: tired[worn]! / ticks }, whatIf: { tireless: worn } });
+  if (tired[worn]! / turns > 0.4) suspects.push({ cause: { cause: 'tired', element: loadout.row[worn]!, fatigue: tired[worn]! / turns }, whatIf: { tireless: worn } });
   if (used > 5 && linked / used < 0.4) suspects.push({ cause: { cause: 'chainRarely', share: linked / used } });
   for (const one of list) if (one.missed >= 2) suspects.push({ cause: { cause: 'openingMissed', attack: one.attack, times: one.missed } });
   if (result.why === 'timeUp') suspects.push({ cause: { cause: 'tooSlow', reached: result.reached } });

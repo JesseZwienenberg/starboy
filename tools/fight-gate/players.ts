@@ -14,10 +14,14 @@ export const pointsOf = (layer: Layer): number[] => points.flatMap((point, i) =>
 /** The same number always gives the same build. */
 export const planOf = (index: number, spend: number): Plan => randomPlan(mulberry(index * 2654435761 + 17), spend);
 
+/** The points are from before the turns. What comes back over time is worth another amount since then. */
+const IN_TURNS: Readonly<Record<string, number>> = { breathRegen: 0.4, shieldRecharge: 0.5, shieldWait: 5, dodgeRecharge: 2, regen: 0.8 };
+
 export function loadoutOf(plan: Plan): FightLoadout {
   const sum = new Map<StatId, number>();
   const add = (stat: StatId, value: number): void => { sum.set(stat, (sum.get(stat) ?? 0) + value); };
-  for (const spent of plan.spent) for (const [stat, value] of Object.entries(points[spent]!.gives)) {
+  for (const spent of plan.spent) for (const [stat, given] of Object.entries(points[spent]!.gives)) {
+    const value = given * (IN_TURNS[stat] ?? 1);
     if (stat === 'resistAll') { for (const type of DAMAGE_TYPES) if (type !== 'impact') add(`resist:${type}`, value); } else add(stat as StatId, value);
   }
   const get = (id: string) => abilities.find((one) => one.id === id)!;

@@ -1,8 +1,9 @@
 /** Bosses are data only. For now the one of the playable proof; the others follow from `tools/fight-proof/data.ts`. */
 import type { AttackDef, DamageType, FightBossDef, FightHardeningDef } from '../../contracts/fight/index.ts';
+import { turns } from './steps.ts';
 
-const attack = (id: string, weight: AttackDef['weight'], windup: number, type: DamageType, damage: number, answers: AttackDef['answers'], more: Partial<AttackDef> = {}): AttackDef =>
-  ({ id, weight, windup, recovery: 10, hits: [{ at: 0, type, damage }], answers, motion: 'swing', ...more });
+const attack = (id: string, weight: AttackDef['weight'], type: DamageType, damage: number, answers: AttackDef['answers'], more: Partial<AttackDef> = {}): AttackDef =>
+  ({ id, weight, hits: [{ at: 0, type, damage }], answers, motion: 'swing', ...more });
 const both = { evade: true, guard: true };
 const evadeOnly = { evade: true, guard: false };
 const none = { evade: false, guard: false };
@@ -11,21 +12,22 @@ const hardening = (id: string, ...rules: FightHardeningDef['rules']): FightHarde
 
 export const bosses: readonly FightBossDef[] = [
   {
-    id: 'tennis-player', kind: 'boss', model: 'tennis-player', theme: 'tennis-player', timeLimit: 2900,
-    foes: [{ id: 'body', hp: 96000, armor: 40, resist: { venom: -0.25, impact: 0.1, dream: 0.2 }, balance: 130, brokenFor: 40 }],
+    id: 'tennis-player', kind: 'boss', model: 'tennis-player', theme: 'tennis-player', timeLimit: turns(40),
+    foes: [{ id: 'body', hp: 30000, armor: 40, resist: { venom: -0.25, impact: 0.1, dream: 0.2 }, balance: 100, brokenFor: turns(1) }],
     attacks: [
-      attack('rally', 'minor', 8, 'impact', 115, both, { hits: volley('impact', 115, 5, 5), motion: 'swing' }),
-      attack('ace', 'deadly', 26, 'impact', 780, evadeOnly, { motion: 'smash', opening: { ticks: 40, bonus: 0.6 } }),
-      attack('top-spin', 'major', 22, 'venom', 450, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: 60 }] }),
-      attack('ready-stance', 'major', 20, 'impact', 0, none, { hits: [], motion: 'still', recovery: 30 }),
+      attack('rally', 'minor', 'impact', 45, both, { hits: volley('impact', 45, 5, 2), motion: 'swing' }),
+      attack('ace', 'deadly', 'impact', 780, evadeOnly, { motion: 'smash', opening: { ticks: turns(1), bonus: 0.5 } }),
+      attack('top-spin', 'major', 'venom', 450, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: turns(1) }] }),
+      attack('ready-stance', 'major', 'impact', 0, none, { hits: [], motion: 'still' }),
     ],
+    // From one chance to hit hard to the next one to hold back: the order is what a player learns.
     phases: [
-      { from: 1, script: ['rally', 'top-spin', 'ace', 'rally', 'top-spin', 'ready-stance'], between: 6 },
-      { from: 0.5, script: ['top-spin', 'ace', 'rally', 'top-spin', 'ace', 'ready-stance'], between: 4 },
+      { from: 1, script: ['rally', 'top-spin', 'rally', 'ace', 'rally', 'ready-stance'] },
+      { from: 0.5, script: ['top-spin', 'rally', 'ace', 'top-spin', 'rally', 'ready-stance'] },
     ],
-    rules: [{ rule: 'returnsWhileReady', params: { attack: 'ready-stance', ticks: 30, share: 0.3 } }],
+    rules: [{ rule: 'returnsWhileReady', params: { attack: 'ready-stance', ticks: turns(1), share: 0.5 } }],
     hardenings: [
-      hardening('fifth-set', { rule: 'bossSpeed', params: { factor: 1.3 }, after: 120 }),
+      hardening('fifth-set', { rule: 'bossSpeed', params: { factor: 1.3 }, after: 48 }),
       hardening('left-handed', { rule: 'rowReversed', params: {} }),
       hardening('no-coaching', { rule: 'oneAbilityEach', params: {} }),
     ],

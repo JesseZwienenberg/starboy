@@ -1,100 +1,159 @@
 /**
  * A player made of rules: for measuring, and to check that a fight can be won. It sees only
- * what the screens see and gives only the commands a player can give.
+ * what the screens see, gives only the commands a player can give, and thinks in rough numbers.
  */
 import type {
   AbilityDef, AttackDef, BotStyle, Command, Fight, FightEvent, FightInput, FightResult, FightState, PlayerStep, Slot,
 } from '../contracts/fight/index.ts';
+import { TICKS_PER_TURN } from '../contracts/fight/index.ts';
+import { elements, links } from './data/elements.ts';
+import { TUNING } from './data/tuning.ts';
 import { createFight } from './fight.ts';
 
-/** Ticks it waits for the next element of the chain. */
-const PATIENCE = 30;
-/** Breath a second it counts on. */
-const BREATH = 6;
+/** How many turns it thinks through. */
+const DEPTH = 4;
 const PLACES = [0, 1, 2, 3] as const;
-const has = (ability: AbilityDef, what: PlayerStep['do']): boolean => ability.steps.some((step) => step.do === what);
-const isAnswer = (ability: AbilityDef): boolean => has(ability, 'evade') || has(ability, 'guard');
+/** What a point of power, a point of life and what is left over are worth to it, in damage. */
+const WORTH = { power: 110, life: 2.2, breath: 5, focus: 5, dodge: 160, steps: 110, burst: 900 };
+/** Rough: what comes back each turn, and what the layers let through. */
+const EACH_TURN = { breath: 5, focus: 4 };
+const THROUGH = 0.8;
+
+interface Own {
+  ability: AbilityDef; slot: Slot; index: number; hurts: number;
+  shields: number; heals: number; breath: number; focus: number; waits: number; saved: number;
+}
+/** What it expects of a turn: his attack, and whether he lies open or stands ready. */
+interface Expected { attack?: AttackDef; damage: number; open: boolean; ready: boolean }
+/** The part of the fight it keeps in mind while planning. */
+interface Mind {
+  waits: readonly number[]; tired: readonly number[]; breath: number; focus: number; dodges: number;
+  next: number; steps: number; lit: number; burst: number; life: number; shield: number;
+}
 
 export function createBot({ loadout, opponent }: FightInput, style: BotStyle): (state: FightState) => readonly Command[] {
   const attacks = new Map(opponent.attacks.map((attack) => [attack.id, attack]));
-  const own = loadout.abilities.flatMap((pair, place) => pair.map((ability, which) =>
-    ({ ability, slot: { place: PLACES[place]!, which: which as 0 | 1 } satisfies Slot })));
-  const canInterrupt = opponent.attacks.some((attack) => attack.answers.interrupt !== undefined);
-  let seen: { attack: AttackDef; since: number; lands: number; done: boolean } | undefined;
-  let noticedReady = -1;
-
-  /** Someone who reacts slowly is also less exact. The same tick always gives the same mistake. */
-  const wobble = (tick: number): number => (((tick * 7919 + 13) % 97) / 97 - 0.5) * style.reaction;
-  const free = (state: FightState, { slot }: { slot: Slot }): boolean => state.elements[slot.place]!.slots[slot.which].notNow === undefined;
-
-  return (state) => {
-    const { tick } = state;
-    const now = state.coming.find((one) => !one.planned && attacks.get(one.attack)!.weight !== 'minor');
-    const lands = now ? tick + now.lands : -1;
-    if (!now) seen = undefined;
-    else if (!seen || seen.attack.id !== now.attack || Math.abs(seen.lands - lands) > 3) seen = { attack: attacks.get(now.attack)!, since: tick, lands, done: false };
-
-    if (style.answers && seen && now && !seen.done && tick - seen.since >= style.reaction) {
-      const { answers } = seen.attack;
-      const interrupt = answers.interrupt;
-      if (interrupt !== undefined) {
-        const how = own.find((one) => free(state, one) && one.ability.steps.some((step) => step.do === 'interrupt' && step.strength >= interrupt));
-        if (how && state.busyFor === 0) { seen.done = true; return [{ do: 'ability', slot: how.slot }]; }
-      }
-      if (answers.evade || answers.guard) {
-        const how = own.find((one) => free(state, one) && ((answers.guard && has(one.ability, 'guard')) || (answers.evade && has(one.ability, 'evade'))));
-        const press = 11 + wobble(seen.since);
-        if (now.lands <= press) {
-          if (how && state.busyFor === 0) { seen.done = true; return [{ do: 'ability', slot: how.slot }]; }
-          if (answers.evade && state.dodges > 0 && (!how || now.lands <= 6) && !saveForLater(state, seen.attack)) { seen.done = true; return [{ do: 'dodge' }]; }
-        } else if (how && now.lands - press < 9) return NOTHING;
-      }
+  const count = loadout.row.length;
+  const sum = (ability: AbilityDef, read: (step: PlayerStep) => number): number => ability.steps.reduce((total, step) => total + read(step), 0);
+  const scale = (amount: { base?: number; power?: number; abilityPower?: number }): number => (amount.base ?? 0) + ((amount.power ?? 0) + (amount.abilityPower ?? 0)) * WORTH.power;
+  const own: Own[] = loadout.abilities.flatMap((pair, place) => pair.map((ability, which): Own => ({
+    ability, slot: { place: PLACES[place]!, which: which as 0 | 1 }, index: place * 2 + which,
+    hurts: sum(ability, (step) => (step.do === 'damage' ? scale(step.amount) * (step.hits ?? 1) : step.do === 'guard' ? 200 : 0)),
+    shields: sum(ability, (step) => (step.do === 'shield' ? scale(step.amount) : 0)),
+    heals: sum(ability, (step) => (step.do === 'heal' ? scale(step.amount) : step.do === 'buff' ? 120 : 0)),
+    breath: (ability.cost.breath ?? 0) - sum(ability, (step) => (step.do === 'gain' && step.resource === 'breath' ? step.amount : 0)),
+    focus: (ability.cost.focus ?? 0) - sum(ability, (step) => (step.do === 'gain' && step.resource === 'focus' ? step.amount : 0)),
+    waits: Math.max(1, ability.cooldown / TICKS_PER_TURN),
+    saved: sum(ability, (step) => (step.do === 'damage' ? step.whenOpen ?? 0 : 0)),
+  })));
+  const gifts = loadout.row.map((element) => links.find(({ id }) => id === elements.find((one) => one.id === element)!.link)!.gives);
+  const answers = (one: Own, attack: AttackDef): 'stops' | 'softens' | undefined => {
+    for (const step of one.ability.steps) {
+      if (step.do === 'evade' && attack.answers.evade) return 'stops';
+      if (step.do === 'interrupt' && step.strength >= (attack.answers.interrupt ?? Infinity)) return 'stops';
+      if (step.do === 'guard' && attack.answers.guard) return 'softens';
     }
-    if (state.busyFor > 0) return NOTHING;
-
-    const ready = state.foes.some((foe) => foe.readyFor > 0);
-    if (!ready) noticedReady = -1; else if (noticedReady < 0) noticedReady = tick;
-    const holdBack = style.answers && ready && tick - noticedReady >= style.reaction;
-    if (state.burst >= 1 && !holdBack) return [{ do: 'burst' }];
-
-    const aim = style.answers && tick % 10 === 0 ? bestTarget(state) : undefined;
-    // A chain is worth a short wait, for as long as the next place stays lit.
-    if (style.chains && style.answers && state.chain.next !== undefined && state.chain.steps > 0) {
-      const soon = state.elements[state.chain.next]!.slots.some((slot, which) =>
-        !isAnswer(loadout.abilities[state.chain.next!]![which]!) && (slot.notNow === 'cooldown' || slot.notNow === 'breath')
-        && Math.max(slot.wait, (slot.cost.breath - state.breath) / BREATH * 10) <= Math.min(PATIENCE, state.chain.ticks - 1) && slot.cost.focus <= state.focus);
-      const ready = own.some((one) => one.slot.place === state.chain.next && !isAnswer(one.ability) && free(state, one));
-      if (soon && !ready) return NOTHING;
-    }
-    let choice: (typeof own)[number] | undefined; let best = 0;
-    const thirsty = state.breath / state.maxBreath < 0.4;
-    own.forEach((one, i) => {
-      if (!free(state, one)) return;
-      const { ability, slot } = one;
-      const hurts = has(ability, 'damage');
-      let score = ability.tags.includes('heavy') ? 3 : ability.tags.includes('support') ? 2.5 : 2;
-      if (style.answers) {
-        if (isAnswer(ability) || (holdBack && hurts)) return;
-        if (canInterrupt && has(ability, 'interrupt')) score -= 1.5;
-        if (ability.tags.includes('heal') || has(ability, 'shield')) {
-          const clears = has(ability, 'clearDelayed') && state.delayed > state.maxHp * 0.15;
-          const shields = has(ability, 'shield') && state.shield < state.maxHp * 0.1;
-          score = state.hp < state.maxHp * 0.65 || clears ? 6 : shields ? 2.5 : has(ability, 'rest') && state.elements.some((element) => element.fatigue > 0.7) ? 3 : -3;
-        }
-        if (thirsty && ability.steps.some((step) => step.do === 'gain' && step.resource === 'breath')) score += 3;
-        if (state.elements[slot.place]!.fatigue > 0.75) score -= 2;
-      } else score = 1 + ((i * 31 + tick * 17) % 97) / 97;
-      // Something it does not need still keeps the chain going.
-      if (style.chains && (state.chain.next === slot.place || state.chain.also.includes(slot.place))) score += 5;
-      if (score > best) { best = score; choice = one; }
-    });
-    return [...(aim ? [aim] : []), ...(choice ? [{ do: 'ability', slot: choice.slot } as const] : [])];
+    return undefined;
   };
 
-  /** The last dodge is for a deadly attack, when one comes before the next dodge does. */
-  function saveForLater(state: FightState, attack: AttackDef): boolean {
-    return attack.weight !== 'deadly' && state.dodges < 2
-      && state.coming.some((one) => one.planned && attacks.get(one.attack)!.weight === 'deadly' && attacks.get(one.attack)!.answers.evade && one.lands < state.nextDodge);
+  /** The announced turns. Whatever opens him, does so for the turn after it. */
+  function expect(state: FightState): Expected[] {
+    const foe = state.foes.find((one) => one.id === state.target)!;
+    const turns: Expected[] = Array.from({ length: DEPTH }, (_, i) => ({
+      damage: 0, open: i * TICKS_PER_TURN < Math.max(foe.openFor, foe.brokenFor), ready: i === 0 && foe.readyFor > 0,
+    }));
+    for (const one of state.coming) {
+      const at = Math.floor(one.lands / TICKS_PER_TURN);
+      const attack = attacks.get(one.attack)!;
+      if (at >= DEPTH) continue;
+      const turn = turns[at]!;
+      turn.attack = attack;
+      turn.damage = attack.hits.reduce((total, hit) => total + hit.damage, 0) * THROUGH + (attack.onLand ? 100 : 0) + (attack.always ? 200 : 0);
+      if (attack.opening && turns[at + 1]) turns[at + 1]!.open = true;
+      if (attack.hits.length === 0 && !attack.answers.interrupt && turns[at + 1]) turns[at + 1]!.ready = true;
+    }
+    return turns;
+  }
+
+  function best(mind: Mind, turns: readonly Expected[], at: number, depth: number): { value: number; move: Command } {
+    if (at >= depth) {
+      return {
+        value: mind.breath * WORTH.breath + mind.focus * WORTH.focus + mind.dodges * WORTH.dodge + mind.burst * WORTH.burst
+          + (style.chains && mind.lit > 0 ? mind.steps * WORTH.steps : 0), move: REST,
+      };
+    }
+    const turn = turns[at]!;
+    let found = { value: -Infinity, move: REST };
+    const after = (move: Command, gain: number, next: Mind, stops: number): void => {
+      const lands = turn.attack && style.answers ? turn.damage * (1 - stops) : 0;
+      const held = Math.min(next.shield, lands);
+      const life = next.life - (lands - held);
+      const left = best({ ...next, shield: next.shield - held, life }, turns, at + 1, depth).value;
+      const value = gain - (lands - held) * WORTH.life - held * 0.5 - (life <= 0 && style.answers ? 1e5 / (at + 1) : 0) + left;
+      if (value > found.value) found = { value, move };
+    };
+    const later = (use?: Own, waits = 0, tires = 0): Mind => ({
+      ...mind,
+      waits: mind.waits.map((wait, i) => Math.max(0, (use?.index === i ? waits : wait) - 1)),
+      tired: mind.tired.map((tired, i) => Math.max(0, tired + (use?.slot.place === i ? tires : 0) - 0.06)),
+      breath: Math.min(100, mind.breath + EACH_TURN.breath), focus: Math.min(100, mind.focus + EACH_TURN.focus), lit: mind.lit - 1,
+    });
+
+    { const next = later(); after(REST, 0, { ...next, breath: Math.min(100, next.breath + TUNING.rest.breath) }, 0); }
+    if (style.answers && mind.dodges >= 1 && turn.attack?.answers.evade) { const next = later(); after(DODGE, 0, { ...next, dodges: next.dodges - 1 }, 1); }
+    if (mind.burst >= 1 - 1e-9) after(BURST, turn.ready && style.answers ? -300 : WORTH.burst * (turn.open ? 2.2 : 1.4), { ...later(), burst: 0 }, 0);
+    for (const one of own) {
+      const { place } = one.slot;
+      if (mind.waits[one.index]! > 0) continue;
+      const linked = mind.lit > 0 && mind.next === place;
+      const gift = linked && style.chains ? gifts[(place + count - 1) % count]! : undefined;
+      const breath = one.breath > 0 ? one.breath * (1 + (gift?.cost ?? 0)) : one.breath;
+      if (mind.breath < breath || mind.focus < one.focus) continue;
+      const stops = turn.attack ? answers(one, turn.attack) : undefined;
+      if (!style.answers && (stops || one.ability.tags.includes('defence'))) continue;
+      const steps = linked ? mind.steps + 1 : 1;
+      const full = steps >= TUNING.chain.steps;
+      const strength = (1 + (style.chains ? (gift?.strength ?? 0) + TUNING.chain.strength[steps - 1]! : 0)) * (1 - TUNING.tiredDrag * mind.tired[place]!);
+      const gain = one.hurts * strength * (turn.open ? (1.5) * (1 + one.saved) : 1) * (turn.ready && style.answers ? 0.35 : 1)
+        + Math.min(one.heals * strength, (1 - mind.life / full0) * full0) * WORTH.life * 0.8;
+      const next = later(one, one.waits * (1 + (gift?.cooldown ?? 0)), one.ability.fatigue);
+      after({ do: 'ability', slot: one.slot }, gain, {
+        ...next, breath: Math.min(100, next.breath - breath), focus: Math.min(100, next.focus - one.focus + (full ? TUNING.chain.focus : 0)),
+        next: (place + 1) % count, steps: full ? 0 : steps, lit: 3, burst: Math.min(1, mind.burst + (full ? TUNING.chain.burst : 0)),
+        shield: Math.min(500, mind.shield + one.shields * strength), life: mind.life + one.heals * strength,
+      }, stops === 'stops' ? 1 : stops === 'softens' ? 0.8 : 0);
+    }
+    return found;
+  }
+  let full0 = 1;
+
+  return (state) => {
+    if (!state.turn.choosing) return NOTHING;
+    const aim = style.answers ? bestTarget(state) : undefined;
+    return [...(aim ? [aim] : []), choose(state)];
+  };
+
+  function choose(state: FightState): Command {
+    const slots = own.map(({ slot }) => state.elements[slot.place]!.slots[slot.which]);
+    // Whoever just presses something.
+    if (!style.answers && !style.chains) {
+      const moves: Command[] = own.filter((_, i) => slots[i]!.notNow === undefined).map(({ slot }) => ({ do: 'ability', slot }));
+      if (state.dodges > 0) moves.push(DODGE);
+      if (state.burst >= 1) moves.push(BURST);
+      return moves[(state.turn.number * 7919 + 13) % 97 % Math.max(1, moves.length)] ?? REST;
+    }
+    full0 = state.maxHp;
+    const { move } = best({
+      waits: slots.map((slot) => (slot.notNow === 'out' ? 99 : Math.max(slot.wait, slot.lockedFor ?? 0) / TICKS_PER_TURN)),
+      tired: state.elements.map(({ fatigue }) => fatigue), breath: state.breath, focus: state.focus, dodges: state.dodges,
+      next: state.chain.next ?? -1, steps: state.chain.steps, lit: state.chain.ticks / TICKS_PER_TURN, burst: state.burst, life: state.hp, shield: state.shield,
+    }, expect(state), 0, style.ahead ? DEPTH : 1);
+    // It reckons roughly, and may think it can do what it cannot.
+    if (move.do === 'ability' && slots[move.slot.place * 2 + move.slot.which]!.notNow !== undefined) {
+      const other = own.find((one, i) => slots[i]!.notNow === undefined && !one.ability.tags.includes('defence'));
+      return other ? { do: 'ability', slot: other.slot } : REST;
+    }
+    return move;
   }
 
   /** The one closest to falling, counting what he resists. */
@@ -109,14 +168,17 @@ export function createBot({ loadout, opponent }: FightInput, style: BotStyle): (
   }
 }
 const NOTHING: readonly Command[] = [];
+const REST: Command = { do: 'rest' };
+const DODGE: Command = { do: 'dodge' };
+const BURST: Command = { do: 'burst' };
 
 /** Plays a whole fight. */
 export function play(input: FightInput, style: BotStyle, keepEvents = false): { fight: Fight; result: FightResult; events: readonly FightEvent[] } {
   const fight = createFight(input);
   const bot = createBot(input, style);
   const events: FightEvent[] = [];
-  for (;;) {
-    const now = fight.step(bot(fight.state));
+  for (let tick = 0; ; tick++) {
+    const now = fight.step(tick % TICKS_PER_TURN === 0 ? bot(fight.state) : NOTHING);
     if (keepEvents) events.push(...now);
     const last = now.at(-1);
     if (last?.type === 'end') return { fight, result: last.result, events };
