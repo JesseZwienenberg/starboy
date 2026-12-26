@@ -10,7 +10,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 |---|---|
 | `npm run dev` | ontwikkelserver |
 | `npm run check` | typecheck, unittests en build; draai dit vóór elke push |
-| `/src/sky/preview/?lit=60` in de ontwikkelserver | de hemel los bekijken, met voorbeelddata |
+| `/src/sky/preview/?lit=60` in de ontwikkelserver | de hemel los bekijken, met voorbeelddata; met `&fight` de grote hemel van het nieuwe gevecht |
 | `/gevecht/` in de ontwikkelserver | de proef van het nieuwe gevecht (`src/app/fight.ts`), live op `/starboy/gevecht/` |
 | `node tools/balance/tune.ts` | stelt de zwaarte van de acht gewone uitdagingen af |
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |

@@ -2,8 +2,9 @@ import {
   REGION_IDS, type BigStarDef, type ChallengeId, type DuoStarDef, type RegionId, type SkyMap,
   type SkyStar, type SmallStarKindDef, type SmallStarKindId, type StarId,
 } from '../../contracts/index.ts';
+import { bossPlaces, closest, HEART, ids, letter, regionAngle, round, type Spot } from './common.ts';
 import { hash } from './hash.ts';
-import { ANY_BOSS, BOSS_FIGURES, MOTIFS, type BossFigure } from './shapes.ts';
+import { MOTIFS } from './shapes.ts';
 
 export interface SkyInput {
   smallKinds: readonly SmallStarKindDef[];
@@ -16,7 +17,6 @@ export interface SkyInput {
   rings?: number;
 }
 
-export const HEART: StarId = 'heart';
 export const DEFAULT_RINGS = 4;
 
 /** Part of its sixth of the circle that a region fills; the rest is the border. */
@@ -34,30 +34,8 @@ const ringRadius = (ring: number) => (ring === 1 ? 1.55 : 3.8 + (ring - 2) * 2.2
 const isBossPlace = (ring: number, index: number) =>
   ring >= BOSS_RING && (ring - BOSS_RING) % BOSS_RING_STEP === 0 && index === (ring - 1) / 2;
 
-export const regionAngle = (region: RegionId) =>
-  Math.PI / 2 + (REGION_IDS.indexOf(region) * Math.PI * 2) / REGION_IDS.length;
-
-interface Spot { id: StarId; x: number; y: number }
 interface Cluster extends Spot { ring: number; index: number; stars: Spot[] }
 
-const distance = (a: Spot, b: Spot) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
-/** Sine and cosine may differ in the last digit between devices. */
-const round = (value: number) => Math.round(value * 1000) / 1000 || 0;
-
-/** The closest pair. Of pairs that are as good as equal the first wins, on every device. */
-function closest(from: readonly Spot[], to: readonly Spot[]): [Spot, Spot] {
-  let best: [Spot, Spot] | undefined;
-  let shortest = Infinity;
-  for (const a of from) for (const b of to) {
-    const d = distance(a, b);
-    if (d < shortest - 0.002) {
-      shortest = d;
-      best = [a, b];
-    }
-  }
-  if (!best) throw new Error('No stars to connect');
-  return best;
-}
 
 /** Makes the map of the sky. The same input always gives the same map. */
 export function generateSky(input: SkyInput): SkyMap {
@@ -160,7 +138,7 @@ export function generateSky(input: SkyInput): SkyMap {
     connect(duo.id, to.id);
   }
 
-  for (const { boss, figure, ring } of bossPlaces(input.bosses)) {
+  for (const { boss, figure, ring } of bossPlaces(input.bosses, BOSS_RING, BOSS_RING_STEP)) {
     const { region } = figure;
     const middle = place(region, ring, (ring - 1) / 2);
     const used = new Set<SmallStarKindId>();
@@ -183,27 +161,6 @@ export function generateSky(input: SkyInput): SkyMap {
   return { stars, paths };
 }
 
-const ids = ([a, b]: [Spot, Spot]): [StarId, StarId] => [a.id, b.id];
-const letter = (index: number) => String.fromCharCode(97 + index);
-
-/** Known bosses have a fixed region; others get one that is still free, in the order they are given. */
-function bossPlaces(bosses: readonly ChallengeId[]) {
-  const taken = new Map<RegionId, number>();
-  const known = bosses.flatMap((boss) => (BOSS_FIGURES[boss] ? [BOSS_FIGURES[boss].region] : []));
-  return bosses.map((boss) => {
-    let figure: BossFigure | undefined = BOSS_FIGURES[boss];
-    if (!figure) {
-      const load = (region: RegionId) => Math.max(taken.get(region) ?? 0, known.includes(region) ? 1 : 0);
-      const region = REGION_IDS.reduce((best, next) => (load(next) < load(best) ? next : best));
-      figure = { ...ANY_BOSS, region };
-    }
-    const before = taken.get(figure.region) ?? 0;
-    // Room next to a fixed figure that comes later in the list.
-    const fixedLater = !BOSS_FIGURES[boss] && before === 0 && known.includes(figure.region) ? 1 : 0;
-    taken.set(figure.region, before + 1 + fixedLater);
-    return { boss, figure, ring: BOSS_RING + (before + fixedLater) * BOSS_RING_STEP };
-  });
-}
 
 /**
  * Half of the stars get a kind that belongs to their region, the rest one that

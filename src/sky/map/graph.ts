@@ -1,12 +1,18 @@
-import type { ChallengeId, SkyMap, SkyStar, StarId } from '../../contracts/index.ts';
-import { HEART } from './generate.ts';
+import type { ChallengeId, SkyStar, StarId } from '../../contracts/index.ts';
+import { HEART } from './common.ts';
 
 /** Which stars are lit: the keys of `Build.stars`, or any set of ids. The Heart may be left out. */
 export type LitStars = ReadonlySet<StarId>;
 
+/** Any map: the old one, and the large one of the fight, where the Heart is not in the list. */
+export interface AnyMap<S extends { id: StarId }> {
+  stars: readonly S[];
+  paths: readonly (readonly [StarId, StarId])[];
+}
+
 /** Questions about paths. Make one per map and keep it. */
-export interface SkyGraph {
-  star(id: StarId): SkyStar | undefined;
+export interface SkyGraph<S extends { id: StarId } = SkyStar> {
+  star(id: StarId): S | undefined;
   neighbours(id: StarId): readonly StarId[];
   /** Unlit stars that are tied to a lit one or to the Heart. */
   choosable(lit: LitStars): Set<StarId>;
@@ -22,9 +28,9 @@ export interface SkyGraph {
   depth(id: StarId): number;
 }
 
-export function createGraph(map: SkyMap): SkyGraph {
+export function createGraph<S extends { id: StarId } = SkyStar>(map: AnyMap<S>): SkyGraph<S> {
   const stars = new Map(map.stars.map((star) => [star.id, star]));
-  const ties = new Map<StarId, StarId[]>(map.stars.map((star) => [star.id, []]));
+  const ties = new Map<StarId, StarId[]>([HEART, ...map.stars.map((star) => star.id)].map((id) => [id, []]));
   for (const [a, b] of map.paths) {
     ties.get(a)?.push(b);
     ties.get(b)?.push(a);
@@ -88,8 +94,11 @@ export function createGraph(map: SkyMap): SkyGraph {
 }
 
 /** The sky as it is now: without what unbeaten bosses still hold. */
-export function visibleSky(map: SkyMap, beaten: readonly ChallengeId[]): SkyMap {
-  const stars = map.stars.filter((star) => star.kind === 'heart' || !star.fromBoss || beaten.includes(star.fromBoss));
-  const present = new Set(stars.map((star) => star.id));
+export function visibleSky<S extends { id: StarId }>(map: AnyMap<S>, beaten: readonly ChallengeId[]): { stars: S[]; paths: AnyMap<S>['paths'] } {
+  const stars = map.stars.filter((star) => {
+    const { fromBoss } = star as { fromBoss?: ChallengeId };
+    return !fromBoss || beaten.includes(fromBoss);
+  });
+  const present = new Set([HEART, ...stars.map((star) => star.id)]);
   return { stars, paths: map.paths.filter(([a, b]) => present.has(a) && present.has(b)) };
 }

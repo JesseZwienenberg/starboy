@@ -58,11 +58,11 @@ const DRAWINGS: Readonly<Record<RegionId, () => Path[]>> = {
   ],
 };
 
-export function drawingLines(region: RegionId, middle: Point, size: number, color: Color): Line[] {
+export function drawingLines(region: RegionId, middle: Point, size: number, color: Color, width: number): Line[] {
   return DRAWINGS[region]().map((path) => ({
     // Curves come from a few points each; straight parts stay straight.
     points: path.getPoints(26).map(({ x, y }): Point => [middle[0] + x * size, middle[1] + y * size]),
     color,
-    width: 0.05,
+    width,
   }));
 }
