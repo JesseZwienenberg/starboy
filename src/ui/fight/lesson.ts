@@ -41,23 +41,23 @@ export function lessonLevels(loadout: FightLoadout): readonly Level[] {
   const against = (attack: AttackId) => (state: FightState) => state.coming[0]?.attack === attack;
   const open = (state: FightState) => state.foes[0]!.openFor > 0;
   return [
-    { id: 'strike', hp: 6200, script: ['rally', 'top-spin'], abilities: ['hammer', 'sting'], shows: [], cards: [
+    { id: 'strike', hp: 3900, script: ['rally', 'top-spin'], abilities: ['hammer', 'sting'], shows: [], cards: [
       { id: 'hit', when: turn(1), must: use('hammer') },
       { id: 'dodge', when: (state) => against('top-spin')(state) && state.dodges > 0, must: { do: 'dodge' } },
       { id: 'basic', when: turn(3) },
     ] },
-    { id: 'guard', hp: 9500, script: ['rally', 'top-spin', 'top-spin'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth'], shows: [], cards: [
+    { id: 'guard', hp: 6000, script: ['rally', 'top-spin', 'top-spin'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth'], shows: [], cards: [
       { id: 'breath', when: turn(1) },
       { id: 'guard', when: (state) => against('top-spin')(state) && ready(state, 'anvil-guard'), must: use('anvil-guard') },
       { id: 'plan', when: turn(3) },
     ] },
-    { id: 'chain', hp: 15000, script: ['rally', 'rally', 'top-spin', 'rally'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth', 'pepper', 'nap'], shows: ['chain', 'status'], cards: [
+    { id: 'chain', hp: 8000, script: ['rally', 'rally', 'top-spin', 'rally'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth', 'pepper', 'nap'], shows: ['chain', 'status'], cards: [
       { id: 'chain', when: (state) => turn(1)(state) && ready(state, 'hammer'), must: use('hammer') },
       { id: 'chain2', when: (state) => state.chain.next === slotOf(loadout, 'lullaby').place && ready(state, 'lullaby'), must: use('lullaby') },
       { id: 'chain3', when: (state) => state.chain.steps >= 2 },
       { id: 'status', when: (state) => state.foes[0]!.statuses.length > 0 && state.turn.number > 4 },
     ] },
-    { id: 'moment', hp: 22000, script: ['rally', 'top-spin', 'ace', 'rally', 'ready-stance', 'top-spin'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth', 'pepper', 'nap', 'smash-return'], shows: ['chain', 'status', 'focus', 'burst'], cards: [
+    { id: 'moment', hp: 12000, script: ['rally', 'top-spin', 'ace', 'rally', 'ready-stance', 'top-spin'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth', 'pepper', 'nap', 'smash-return'], shows: ['chain', 'status', 'focus', 'burst'], cards: [
       { id: 'focus', when: turn(1) },
       { id: 'ace', when: (state) => against('ace')(state) && state.dodges > 0, must: { do: 'dodge' } },
       { id: 'open', when: open },
@@ -94,7 +94,7 @@ export const sameMove = (a: Command | undefined, b: Command): boolean => !!a && 
   ? a.slot.place === b.slot.place && a.slot.which === b.slot.which : a.do === b.do);
 
 /** Share of his usual damage: enough to notice, too little to lose by at once. */
-const GENTLE: Readonly<Record<AttackDef['weight'], number>> = { minor: 0.4, major: 0.45, deadly: 0.45 };
+const GENTLE: Readonly<Record<AttackDef['weight'], number>> = { minor: 1, major: 0.45, deadly: 0.45 };
 
 /** The same boss warming up, for one level. */
 export function practiceOf(boss: FightBossDef, level: Level): FightBossDef {

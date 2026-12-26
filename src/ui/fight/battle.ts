@@ -149,6 +149,8 @@ export class Battle implements Layer {
     };
     this.#frame = requestAnimationFrame(loop);
     document.addEventListener('visibilitychange', this.#hidden);
+    // So he already stands as he will strike.
+    this.#kit.input.view.update(this.state, []);
     this.#choose();
   }
 
