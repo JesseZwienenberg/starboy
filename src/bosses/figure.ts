@@ -1,13 +1,19 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, LineSegments, Mesh, PerspectiveCamera,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, LineSegments, Matrix4, Mesh, PerspectiveCamera,
   Points, ShaderMaterial, Vector2, Vector3, type WebGLRenderer,
 } from 'three';
 import { REGION_COLORS } from '../sky/palette.ts';
 import { lookOf, type BossLook } from './looks.ts';
 import type { BossModel } from './model-format.ts';
+import type { Doing, Rig } from './moves.ts';
+import { skinOf } from './rig.ts';
 import {
   bodyFragment, bodyVertex, constellationVertex, eyesFragment, eyesVertex, linesFragment, starsFragment,
 } from './shaders.ts';
+import { tennisRig } from './tennis-moves.ts';
+
+/** Bosses with joints. The others move as a whole. */
+const RIGS: Readonly<Record<string, Rig>> = { 'tennis-player': tennisRig };
 
 const COLORS = ['padel', 'running', 'swimming', 'crossfit', 'sleep', 'food'] as const;
 
@@ -29,12 +35,26 @@ export interface BossFigure {
   setActivePart(part: number | undefined): void;
   /** Where blow number `turn` leaves from, in his own space. */
   strikePoint(turn: number, target: Vector3): Vector3;
+  /** Moves him towards what he is doing. `delta` 0 changes nothing. */
+  act(doing: Doing, time: number, delta: number): void;
+  /** Where his weapon or his free hand is now, in his own space. Nothing for a boss without joints. */
+  spot(name: 'strike' | 'free', target: Vector3): Vector3 | undefined;
   dispose(): void;
 }
 
 export function createBossFigure(name: string, model: BossModel): BossFigure {
   const look = lookOf(name);
+  const rig = RIGS[name];
+  const matrices = rig?.joints.map(() => new Matrix4()) ?? [];
+  const defines = rig ? { JOINTS: rig.joints.length } : {};
+  const follow = (geometry: BufferGeometry): void => {
+    if (!rig) return;
+    const skin = skinOf(rig.joints, geometry.getAttribute('position').array);
+    geometry.setAttribute('joints', new BufferAttribute(skin.joints, 4));
+    geometry.setAttribute('weights', new BufferAttribute(skin.weights, 4, true));
+  };
   const shared = {
+    ...(rig && { uJoints: { value: matrices } }),
     uTime: { value: 0 },
     uSway: { value: look.sway },
     uBodyParts: { value: look.bodyParts },
@@ -54,10 +74,11 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
   geometry.setAttribute('sway', new BufferAttribute(model.sway, 1, true));
   geometry.setAttribute('mark', new BufferAttribute(model.mark, 1, true));
   geometry.computeVertexNormals();
+  follow(geometry);
 
   const face = model.face;
   const body = new Mesh(geometry, new ShaderMaterial({
-    side: DoubleSide,
+    side: DoubleSide, defines,
     vertexShader: bodyVertex,
     fragmentShader: bodyFragment,
     uniforms: {
@@ -81,7 +102,7 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
 
   const glowing = (vertexShader: string, fragmentShader: string, extra: ShaderMaterial['uniforms'] = {}): ShaderMaterial =>
     new ShaderMaterial({
-      vertexShader, fragmentShader, uniforms: { ...shared, ...extra },
+      vertexShader, fragmentShader, defines, uniforms: { ...shared, ...extra },
       transparent: true, depthWrite: false, blending: AdditiveBlending,
     });
 
@@ -95,6 +116,7 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
     Array.from(model.stars, (v) => [0, 1, 2].map((k) => normals.getComponent(v, k))).flat()), 3));
   sky.setAttribute('part', new BufferAttribute(Uint8Array.from(model.stars, (v) => model.part[v]!), 1));
   sky.setAttribute('sway', new BufferAttribute(Uint8Array.from(model.stars, (v) => model.sway[v]!), 1, true));
+  follow(sky);
   const stars = new Points(sky, glowing(`#define POINTS\n${constellationVertex}`, starsFragment));
   const web = sky.clone().setIndex(new BufferAttribute(model.links, 1));
   const lines = new LineSegments(web, glowing(constellationVertex, linesFragment));
@@ -103,6 +125,7 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
   eyeGeometry.setAttribute('position', new BufferAttribute(Float32Array.from(model.eyes.flatMap(([x, y, z]) => [x, y, z])), 3));
   eyeGeometry.setAttribute('part', new BufferAttribute(Float32Array.from(model.eyes, (eye) => eye[3]), 1));
   eyeGeometry.setAttribute('sway', new BufferAttribute(Float32Array.from(model.eyes, (eye) => eye[4]), 1));
+  follow(eyeGeometry);
   const eyes = new Points(eyeGeometry, glowing(eyesVertex, eyesFragment, {
     uEyeSize: { value: look.eyeSize }, uEyeColor: { value: new Color('#ffd48a') },
   }));
@@ -131,6 +154,7 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
     eyes.visible = shared.uOpen.value > 0;
   };
   open();
+  let pose: readonly number[] | undefined;
   return {
     group,
     look,
@@ -145,6 +169,18 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
       const eyes = own.length > 0 ? own : model.eyes;
       const [x, y, z] = eyes[turn % eyes.length]!;
       return target.set(x, y, z);
+    },
+    act(doing, time, delta) {
+      if (!rig) return;
+      const goal = rig.pose(doing, time);
+      // Follows fast enough for a blow to stay a blow, and slow enough to never jump from one pose to another.
+      const share = 1 - Math.exp(-(doing.acting ? 26 : 9) * delta);
+      pose = pose?.map((value, i) => value + (goal[i]! - value) * share) ?? goal;
+      rig.place(pose, matrices);
+    },
+    spot(name, target) {
+      const spot = rig?.spots[name];
+      return spot && target.set(...spot.at).applyMatrix4(matrices[spot.joint]!);
     },
     dispose() {
       for (const object of drawn) { object.geometry.dispose(); object.material.dispose(); }

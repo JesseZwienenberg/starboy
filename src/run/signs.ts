@@ -30,3 +30,13 @@ export const PART_SIGNS: Readonly<Record<PartId, string>> = {
   /** A pan with steam. */
   cook: 'M3 12h18M4.7 12l.9 6.3c.2 1.5 1 2.2 2.5 2.2h7.8c1.5 0 2.3-.7 2.5-2.2l.9-6.3M8.5 8.7c-1.2-1.6 1.2-2.7 0-4.7M12 8.7c-1.2-1.6 1.2-2.7 0-4.7M15.5 8.7c-1.2-1.6 1.2-2.7 0-4.7',
 };
+
+/** What works against an attack: get out of the way, hold it off, or stop it before it comes. */
+export const ANSWER_SIGNS: Readonly<Record<'evade' | 'guard' | 'interrupt', string>> = {
+  /** An arrow that bends aside. */
+  evade: 'M19 19c.4-7.4-3.8-11-13-11M10.5 3.5L5.5 8l5 4.5',
+  /** A shield. */
+  guard: 'M12 3l7.5 2.8v5.4c0 4.6-3 7.8-7.5 9.8-4.5-2-7.5-5.2-7.5-9.8V5.8z',
+  /** A bolt. */
+  interrupt: 'M13.5 3L6 13.5h5.5L10.5 21 18 10.5h-5.5z',
+};

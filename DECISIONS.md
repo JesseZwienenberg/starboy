@@ -106,3 +106,11 @@ Wat de briefing openliet, één regel per keuze.
 - Orders vervallen: jij beslist nu zelf tijdens het gevecht.
 - Een ster laat zien wat hij met je eigenschappen doet en nooit hoeveel hij tegen een baas scheelt; `compare` in het contract krijgt daarom geen tegenstander mee.
 - Het nieuwe gevecht wordt naast het oude spel gebouwd en vervangt het pas als alles klopt.
+
+### Het gevecht in beeld
+
+- Elke zware aanval sluit een ring om je heen, die je raakt op het moment van de klap. Links daarvan staat het teken voor ontwijken, rechts dat voor opvangen, altijd op dezelfde plek.
+- De Tennisser heeft gewrichten en slaat echt: forehand en backhand in een rally, van onder naar boven voor topspin, en voor de Ace gooit hij eerst de bal op. Andere bazen leunen voorlopig in hun geheel naar achteren en naar voren.
+- De baas houdt zijn aanloop even stil vlak voor de klap, zodat je ziet dat hij zo komt.
+- Getallen staan naast de baas, niet op hem, zodat je zijn beweging blijft zien.
+- Staat hij open, dan loopt er een gouden cirkel om hem leeg. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
