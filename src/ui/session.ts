@@ -1,9 +1,10 @@
 import type {
-  AttemptInput, AttemptResult, BossDef, Build, ChallengeDef, ChallengeId, HardeningId, Loadout, OwnedThings, PointColor,
+  AttemptInput, BossDef, Build, ChallengeDef, ChallengeId, HardeningId, Loadout, OwnedThings, PointColor,
   RegionId, SaveState, Share, SkyMap, SkyStar, StarId,
 } from '../contracts/index.ts';
 import type { ScreensInput } from '../contracts/view.ts';
 import { withStars } from '../save/upkeep.ts';
+import { direction, forecast, type Forecast, type Mood } from './forecast.ts';
 import { createGraph, visibleSky, type SkyGraph } from '../sky/map/index.ts';
 
 export const isBoss = (challenge: ChallengeDef): challenge is BossDef => challenge.kind === 'boss';
@@ -128,8 +129,14 @@ export class Session {
     const loadout = this.loadout(build);
     return { challenge, loadout: { ...loadout, parts: loadout.parts.slice(0, challenge.partCount ?? 4) } };
   }
-  outcome(build: Build = this.build): AttemptResult {
-    return this.input.engine.run(this.attempt(build));
+  /** What another build would do against the target. Gives the win away only once it was won. */
+  forecast(next: Build): Forecast {
+    const { target } = this;
+    const won = target.challenge.kind === 'daily' ? !!this.#state.daily?.won : this.bestOf(target) >= 1;
+    return forecast(this.input.engine, this.attempt(), this.attempt(next), won);
+  }
+  direction(next: Build): Mood {
+    return direction(this.input.engine, this.attempt(), this.attempt(next));
   }
 
   points() { return this.rules.pointsLeft(this.#state); }

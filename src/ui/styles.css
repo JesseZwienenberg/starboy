@@ -111,6 +111,7 @@
 .panel > footer .button { flex: 1; }
 .panel > footer .button.plain { flex: 0 1 auto; }
 .section { margin-top: 12px; font: 600 22px/1.1 var(--title); color: var(--gold); }
+.jump { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; color: var(--gold); }
 .lead { color: var(--soft); }
 .empty { padding: 18px 0; color: var(--soft); }
 .big-line { font-size: 18px; line-height: 1.4; }
@@ -126,10 +127,18 @@
 .entry-sign { color: var(--gold); }
 .field { display: flex; flex-direction: column; gap: 6px; color: var(--gold); font-size: 14px; }
 .field input { width: 100%; min-height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); color: var(--text); font-size: 17px; user-select: text; -webkit-user-select: text; color-scheme: dark; }
+.dated { position: relative; display: block; }
+.dated input { color: transparent; }
+.dated input:focus { border-color: var(--gold); }
+.dated input::-webkit-datetime-edit { opacity: 0; }
+.said { position: absolute; inset: 0 48px 0 17px; display: flex; align-items: center; color: var(--text); font-size: 17px; pointer-events: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 15px; border-radius: 24px; border: 1px solid #ffffff2b; background: var(--raised); }
 .chip.on { border-color: var(--gold); background: #3a3148; box-shadow: 0 0 14px rgb(238 191 120 / .2); }
 .chip.shape { width: 52px; height: 52px; padding: 0; justify-content: center; }
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; align-content: flex-start; }
+.stack > .away { visibility: hidden; }
 .chips.deeper { padding-left: 14px; border-left: 2px solid var(--line); }
 .option { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 15px; border-radius: 16px; background: var(--raised); border: 1px solid #ffffff1f; }
 .option.on { border-color: var(--gold); background: #3a3148; }
@@ -155,9 +164,11 @@ details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .made, .wants { display: inline-flex; align-items: center; gap: 5px; }
 .swaps { display: flex; gap: 10px; }
 .swap { border-radius: 50%; }
+.swap.on { outline: 2px solid var(--gold); outline-offset: 3px; }
 .orders { display: flex; flex-direction: column; gap: 8px; counter-reset: order; }
 .orders li { display: flex; align-items: center; gap: 2px; counter-increment: order; }
 .order { flex: 1; min-height: 56px; padding: 10px 14px 10px 44px; position: relative; border-radius: 16px; background: var(--raised); }
+.order .idle { display: block; margin-top: 3px; font-size: 14px; color: var(--bad); }
 .order::before { content: counter(order); position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font: 600 24px/1 var(--title); color: var(--gold); }
 .sentence { padding: 16px; border-radius: 18px; background: var(--raised); font: 600 23px/1.2 var(--title); text-align: center; text-wrap: balance; }
 .carried { display: flex; flex-direction: column; gap: 6px; }
@@ -264,7 +275,8 @@ details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .actions .button { flex: 1; }
 
 /* Search */
-.find { position: absolute; top: 0; left: 0; right: 0; padding: calc(var(--top) + 8px) 0 18px; pointer-events: auto; background: linear-gradient(#0a0c18f5 72%, transparent); }
+.find { position: absolute; top: 0; left: 0; right: 0; padding: calc(var(--top) + 8px) 0 18px; pointer-events: none; background: linear-gradient(#0a0c18f5 72%, transparent); }
+.find-bar, .find > .chips { pointer-events: auto; }
 .find-bar { display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding-left: 16px; border-radius: 26px; background: var(--raised); border: 1px solid var(--line); }
 .find-bar input { flex: 1; min-width: 0; height: 50px; border: 0; background: none; outline: 0; font-size: 17px; user-select: text; -webkit-user-select: text; }
 .find-bar input::-webkit-search-cancel-button { display: none; }

@@ -2,7 +2,7 @@ import {
   FORCES, PART_IDS, type ItemId, type Order, type OrderAction, type OrderCondition, type Orders, type PartId, type PartRow, type Share,
 } from '../contracts/index.ts';
 import { swapped } from '../save/upkeep.ts';
-import type { App } from './app.ts';
+import { put, type App } from './app.ts';
 import { h, type Child } from './dom.ts';
 import { itemPicker, itemSign, itemText } from './items.ts';
 import { forceSign, partColor, partSign, sign } from './signs.ts';
@@ -22,15 +22,31 @@ export function exchange(row: PartRow, part: PartId, other: PartId): PartRow {
 export function motorPanel(app: App) {
   const { session, words, t } = app;
   let chosen: PartId | undefined;
+  /** The part that `chosen` might change places with. */
+  let candidate: PartId | undefined;
+  const lead = h('p', { class: 'lead', test: 'motor-lead' });
   const choose = (part: PartId | undefined) => {
     chosen = part;
+    candidate = undefined;
     layer.render();
   };
   const trade = (part: PartId, other: PartId) => {
     const next = exchange(session.build.parts, part, other);
     if (next === session.build.parts) return;
     app.sound('link');
+    candidate = undefined;
     session.setBuild({ parts: next });
+  };
+  /** Which way a trade would go. How far, only an attempt tells. */
+  const outlook = (part: PartId, with_: PartId): Child => {
+    const mood = session.direction({ ...session.build, parts: exchange(session.build.parts, part, with_) });
+    return h('span', { class: `preview ${mood}`, test: 'trade-preview' }, sign(mood === 'better' ? 'up' : mood === 'worse' ? 'back' : 'minus', 18),
+      h('span', {}, h('b', {}, t(`trade.${mood}`)), h('small', {}, t('preview.against', { name: words.challenge(session.target.challenge.id) }))));
+  };
+  /** While a part is dragged over another, the line on top says what letting go would do. */
+  const hover = (part: PartId, over?: PartId) => {
+    const real = over && exchange(session.build.parts, part, over) !== session.build.parts;
+    put(lead, real ? outlook(part, over) : t('motor.lead'));
   };
 
   const tile = (part: PartId) => {
@@ -38,7 +54,7 @@ export function motorPanel(app: App) {
       class: `tile${chosen === part ? ' chosen' : ''}`, test: `part-${part}`, 'data-part': part, 'aria-pressed': chosen === part,
       on: { click: () => { app.sound('tap'); choose(chosen === part ? undefined : part); } },
     }, app.token(part, { size: 62 }), h('span', { class: 'tile-name' }, words.part(part)));
-    makeDraggable(element, part, trade);
+    makeDraggable(element, part, trade, hover);
     return element;
   };
 
@@ -57,20 +73,25 @@ export function motorPanel(app: App) {
       h('p', { class: 'soft' }, h('b', {}, passes.name), ' ', words.rich(passes.line),
         inRow && !next && ` ${t('motor.lastPassesNothing')}`),
       h('p', { class: 'label' }, t('motor.swapWith')),
-      h('div', { class: 'swaps' }, PART_IDS.filter((other) => other !== part && (inRow || row.includes(other))).map((other) =>
-        h('button', { class: 'swap', test: `swap-${other}`, 'aria-label': words.part(other), on: { click: () => trade(part, other) } }, app.token(other, { size: 48 })))),
+      h('div', { class: 'swaps' }, PART_IDS.filter((one) => one !== part && (inRow || row.includes(one))).map((one) =>
+        h('button', {
+          class: `swap${candidate === one ? ' on' : ''}`, test: `swap-${one}`, 'aria-label': words.part(one), 'aria-pressed': candidate === one,
+          on: { click: () => { app.sound('tap'); candidate = candidate === one ? undefined : one; layer.render(); } },
+        }, app.token(one, { size: 48 })))),
+      candidate && [outlook(part, candidate), app.button([sign('swap', 18), t('trade.do', { name: words.part(candidate).replace(/^De /, 'de ') })], () => trade(part, candidate!), { test: 'trade', kind: 'main' })],
     );
   };
 
   const layer = app.panel({
     title: t('motor.title'), test: 'motor',
     body: () => {
+      put(lead, t('motor.lead'));
       const row = session.build.parts;
       const bench = PART_IDS.filter((part) => !row.includes(part));
       const showOrders = session.opened('orders');
       const showItems = session.opened('items');
       return [
-        h('p', { class: 'lead' }, t('motor.lead')),
+        lead,
         h('div', { class: 'row', test: 'row' }, row.flatMap((part, i): Child[] => [
           i > 0 && h('span', { class: 'passes', style: `--own:${partColor(row[i - 1]!)}` }, sign('arrow', 18)), tile(part)])),
         h('div', { class: 'links' }, row.slice(0, 3).map((part) => h('span', { style: `color:${partColor(part)}` }, words.texts.links[partDef(app, part).link].name))),
@@ -95,7 +116,7 @@ export function motorPanel(app: App) {
 }
 
 /** Drag one part onto another. A tap still counts as a tap. */
-function makeDraggable(element: HTMLElement, part: PartId, trade: (part: PartId, other: PartId) => void) {
+function makeDraggable(element: HTMLElement, part: PartId, trade: (part: PartId, other: PartId) => void, hover: (part: PartId, over?: PartId) => void) {
   element.addEventListener('pointerdown', (down) => {
     if (!down.isPrimary) return;
     let moving = false;
@@ -115,6 +136,7 @@ function makeDraggable(element: HTMLElement, part: PartId, trade: (part: PartId,
         over?.classList.remove('over');
         under?.classList.add('over');
         over = under;
+        hover(part, under?.dataset.part as PartId | undefined);
       }
     };
     const stop = (event: PointerEvent) => {
@@ -125,6 +147,7 @@ function makeDraggable(element: HTMLElement, part: PartId, trade: (part: PartId,
       element.classList.remove('dragging');
       element.style.transform = '';
       if (!moving) return;
+      hover(part);
       const eat = (click: Event) => { click.stopImmediatePropagation(); click.preventDefault(); };
       element.addEventListener('click', eat, { capture: true, once: true });
       // The click comes right after this, or not at all.
@@ -139,6 +162,11 @@ function makeDraggable(element: HTMLElement, part: PartId, trade: (part: PartId,
   });
 }
 
+/** A part this order needs that is not in the row: then the order does nothing. */
+export function benched({ when, then }: Order, row: PartRow): PartId | undefined {
+  return [when.if === 'partTired' ? when.part : undefined, then.do === 'rest' ? then.part : undefined].find((part) => part && !row.includes(part));
+}
+
 function ordersSection(app: App): Child {
   const { session, words, t } = app;
   const { orders } = session.build;
@@ -147,7 +175,8 @@ function ordersSection(app: App): Child {
     h('h3', { class: 'section' }, t('orders.title')),
     h('p', { class: 'soft' }, t('orders.lead')),
     h('ol', { class: 'orders' }, orders.map((order, i) => h('li', {},
-      h('button', { class: 'order', test: `order-${i}`, on: { click: () => app.open(orderPanel(app, i)) } }, words.texts.order(order)),
+      h('button', { class: 'order', test: `order-${i}`, on: { click: () => app.open(orderPanel(app, i)) } }, words.texts.order(order),
+        benched(order, session.build.parts) && h('small', { class: 'idle', test: `order-idle-${i}` }, t('orders.benched', { name: words.part(benched(order, session.build.parts)!) }))),
       i > 0 && h('button', {
         class: 'icon', test: `order-up-${i}`, 'aria-label': t('orders.up'),
         on: { click: () => { const next = [...orders]; [next[i - 1], next[i]] = [next[i]!, next[i - 1]!]; set(next); } },
@@ -175,8 +204,9 @@ function orderPanel(app: App, index: number) {
   const actions: readonly OrderAction[] = [
     { do: 'deliver', force: 'breath' }, { do: 'save' }, { do: 'rest', part: parts[0] }, { do: 'allOut' }, { do: 'keepStock' },
   ];
-  const forces = (now: string, pick: (force: (typeof FORCES)[number]) => void, test: string) =>
-    h('div', { class: 'chips deeper' }, FORCES.map((force) => chip([forceSign(force, 18), words.force(force)], now === force, () => pick(force), `${test}-${force}`)));
+  const finer = (on: boolean, choices: Child) => h('div', { class: `chips deeper${on ? '' : ' away'}`, inert: !on }, choices);
+  const forces = (now: string | undefined, pick: (force: (typeof FORCES)[number]) => void, test: string): Child =>
+    FORCES.map((force) => chip([forceSign(force, 18), words.force(force)], now === force, () => pick(force), `${test}-${force}`));
 
   const layer = app.panel({
     title: existing ? t('orders.change') : t('orders.new'), test: 'order',
@@ -184,18 +214,20 @@ function orderPanel(app: App, index: number) {
       h('p', { class: 'sentence', test: 'order-sentence' }, words.texts.order({ when, then })),
       h('h3', { class: 'section' }, t('orders.if')),
       h('div', { class: 'chips' }, conditions.map((one) => chip(t(`orders.if.${one.if}`), when.if === one.if, () => { if (when.if !== one.if) when = one; }, `if-${one.if}`))),
-      when.if === 'reserveBelow' && h('div', { class: 'chips deeper' }, SHARES.map((share) =>
-        chip(words.percent(share), when.if === 'reserveBelow' && when.share === share, () => { when = { if: 'reserveBelow', share }; }, `share-${share * 100}`))),
-      when.if === 'partTired' && h('div', { class: 'chips deeper' },
-        chip(t('orders.anyPart'), when.part === undefined, () => { when = { if: 'partTired' }; }, 'tired-any'),
-        parts.map((part) => chip([partSign(part, 18), words.part(part)], when.if === 'partTired' && when.part === part, () => { when = { if: 'partTired', part }; }, `tired-${part}`))),
-      (when.if === 'phaseWants' || when.if === 'stockFull') && forces(when.force, (force) => {
-        if (when.if === 'phaseWants' || when.if === 'stockFull') when = { if: when.if, force };
-      }, 'if-force'),
-      h('h3', { class: 'section' }, t('orders.then')),
+      // All the finer choices share one place, so that nothing below them moves.
+      h('div', { class: 'stack' },
+        finer(when.if === 'reserveBelow', SHARES.map((share) =>
+          chip(words.percent(share), when.if === 'reserveBelow' && when.share === share, () => { when = { if: 'reserveBelow', share }; }, `share-${share * 100}`))),
+        finer(when.if === 'partTired', [
+          chip(t('orders.anyPart'), when.if === 'partTired' && when.part === undefined, () => { when = { if: 'partTired' }; }, 'tired-any'),
+          parts.map((part) => chip([partSign(part, 18), words.part(part)], when.if === 'partTired' && when.part === part, () => { when = { if: 'partTired', part }; }, `tired-${part}`))]),
+        finer(when.if === 'phaseWants' || when.if === 'stockFull', forces('force' in when ? when.force : undefined, (force) => {
+          if (when.if === 'phaseWants' || when.if === 'stockFull') when = { if: when.if, force };
+        }, 'if-force'))),
+      h('h3', { class: 'section', test: 'order-then' }, t('orders.then')),
       h('div', { class: 'chips' }, actions.map((one) => chip(t(`orders.do.${one.do}`), then.do === one.do, () => { if (then.do !== one.do) then = one; }, `do-${one.do}`))),
-      then.do === 'deliver' && forces(then.force, (force) => { then = { do: 'deliver', force }; }, 'do-force'),
-      then.do === 'rest' && h('div', { class: 'chips deeper' }, parts.map((part) =>
+      then.do === 'deliver' && finer(true, forces(then.force, (force) => { then = { do: 'deliver', force }; }, 'do-force')),
+      then.do === 'rest' && finer(true, parts.map((part) =>
         chip([partSign(part, 18), words.part(part)], then.do === 'rest' && then.part === part, () => { then = { do: 'rest', part }; }, `rest-${part}`))),
     ],
     foot: () => [

@@ -11,6 +11,9 @@ const progressOf = (app: App, id: string) => app.session.state.challenges[id];
 const distance = (best: Share, won: boolean) => h('span', { class: `distance${won ? ' won' : ''}` },
   h('i', { style: `width:${(won ? 1 : best) * 100}%` }), !won && [0.25, 0.5, 0.75].map((at) => h('b', { class: best >= at ? 'got' : '', style: `left:${at * 100}%` })));
 
+/** Brings the ordinary challenges into view: they stand below the bosses. */
+export const showOrdinary = (panel: Element) => panel.querySelector('[data-testid=ordinary]')?.scrollIntoView({ block: 'start' });
+
 export function opponentsPanel(app: App, start: () => void) {
   const { session, words, t } = app;
   const card = (challenge: ChallengeDef) => {
@@ -32,17 +35,19 @@ export function opponentsPanel(app: App, start: () => void) {
     !daily && (best > 0 || won) && distance(best, won),
     won && h('span', { class: 'won-mark' }, sign('star', 20)));
   };
-  return app.panel({
+  const layer = app.panel({
     title: t('opponents.title'), test: 'opponents',
     body: () => [
+      h('button', { class: 'jump', test: 'to-ordinary', on: { click: () => { app.sound('tap'); showOrdinary(layer.element); } } }, t('opponents.ordinaryJump'), sign('down', 18)),
       session.daily && h('div', { class: 'list' }, card(session.daily)),
       h('h3', { class: 'section' }, t('opponents.bosses')),
       h('div', { class: 'list' }, session.data.bosses.map(card)),
-      h('h3', { class: 'section' }, t('opponents.ordinary')),
+      h('h3', { class: 'section', test: 'ordinary' }, t('opponents.ordinary')),
       h('p', { class: 'soft' }, t('opponents.ordinaryLead')),
       h('div', { class: 'list' }, session.data.ordinary.map(card)),
     ],
   });
+  return layer;
 }
 
 function opponentPanel(app: App, challenge: ChallengeDef, start: () => void) {

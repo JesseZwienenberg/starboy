@@ -62,6 +62,7 @@ export function player(page: Page) {
         await tap('open-motor');
         await tap(`part-${change.part}`);
         await tap(`swap-${change.with}`);
+        await tap('trade');
         await page.goBack();
         await expect(at('motor')).toBeHidden();
         return;

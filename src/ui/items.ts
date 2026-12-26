@@ -176,7 +176,13 @@ function momentPanel(app: App, existing?: MomentItem) {
     title = field.value;
     keep.disabled = !title.trim();
   });
-  date.addEventListener('change', () => { if (date.value) day = date.value; });
+  // The browser writes a date the way its own language does, so ours lies on top.
+  const said = h('span', { class: 'said', 'aria-hidden': 'true' }, words.date(day));
+  date.addEventListener('change', () => {
+    if (date.value) day = date.value;
+    said.textContent = words.date(day);
+  });
+  date.addEventListener('click', () => { try { date.showPicker(); } catch { /* It opens by itself, or can be typed. */ } });
   const keep = app.button(t('moments.keep'), () => {
     if (!title.trim()) return;
     const moment: MomentItem = { id: existing?.id ?? `moment-${session.input.clock.now().toString(36)}`, title: title.trim(), day, shape, effectOf };
@@ -189,7 +195,7 @@ function momentPanel(app: App, existing?: MomentItem) {
     body: () => [
       h('p', { class: 'soft' }, t('moments.private')),
       h('label', { class: 'field' }, t('moments.what'), field),
-      h('label', { class: 'field' }, t('moments.when'), date),
+      h('label', { class: 'field' }, t('moments.when'), h('span', { class: 'dated' }, date, said)),
       h('p', { class: 'label' }, t('moments.shape')),
       h('div', { class: 'chips' }, SHAPES.map((one) => h('button', {
         class: `chip shape${shape === one ? ' on' : ''}`, 'aria-pressed': shape === one, 'aria-label': words.texts.momentShapes[one], test: `shape-${one}`,
