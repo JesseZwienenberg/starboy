@@ -11,6 +11,7 @@ import { chestPanel } from './items.ts';
 import type { Layer } from './layers.ts';
 import { morePanel } from './more.ts';
 import { motorPanel } from './motor.ts';
+import { pointsPanel } from './points.ts';
 import { opponentsPanel, showOrdinary } from './opponents.ts';
 import { resultPanel } from './result.ts';
 import { isBoss, strengthOf, type Target } from './session.ts';
@@ -102,7 +103,7 @@ export class Home {
     const colored = (Object.entries(left) as [PointColor, number][]).filter(([color, n]) => n > 0 && color !== 'plain');
     const waiting = this.#session.rules.waitingDays(this.#session.state, this.#session.input.clock.today()).length > 0;
     return [
-      h('span', { class: 'pill', test: 'points', 'aria-label': words.count('points', count) }, sign('star', 18), h('b', {}, count),
+      h('button', { class: 'pill', test: 'points', 'aria-label': words.count('points', count), on: { click: () => app.open(pointsPanel(app)) } }, sign('star', 18), h('b', {}, count),
         colored.slice(0, 5).map(([color]) => h('i', { class: 'dot', style: `--own:${colorOfPoint(color)}` }))),
       waiting && h('button', { class: 'pill glow', test: 'open-day', on: { click: () => { this.#session.introduce('day'); app.open(dayPanel(app, () => this.#dayTaken())); } } }, sign('sun', 20), t('day.open')),
       h('span', { class: 'grow' }),

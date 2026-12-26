@@ -1,4 +1,4 @@
-import type { ChallengeDef, HardeningId, Share } from '../contracts/index.ts';
+import type { ChallengeDef, HardeningId, Share, Trait } from '../contracts/index.ts';
 import type { App } from './app.ts';
 import { h, type Child } from './dom.ts';
 import { profile } from './profile.ts';
@@ -10,6 +10,23 @@ const progressOf = (app: App, id: string) => app.session.state.challenges[id];
 /** How far, as a line of light. The number is only in the detail. */
 const distance = (best: Share, won: boolean) => h('span', { class: `distance${won ? ' won' : ''}` },
   h('i', { style: `width:${(won ? 1 : best) * 100}%` }), !won && [0.25, 0.5, 0.75].map((at) => h('b', { class: best >= at ? 'got' : '', style: `left:${at * 100}%` })));
+
+/** The tick at which the motor starts or ends a rule. */
+const tickAt = (share: Share, total: number) => Math.ceil(share * total - 1e-9);
+
+/** The phase in which a rule starts or ends, when it does not hold all the way. Phases count from 1. */
+export function spanOf({ phases }: ChallengeDef, { from, until }: Trait): { when: 'from' | 'during' | 'through' | 'into'; phase: number } | undefined {
+  const total = phases.reduce((sum, { ticks }) => sum + ticks, 0);
+  const turn = from !== undefined ? tickAt(from, total) : until !== undefined ? tickAt(until, total) : undefined;
+  if (turn === undefined) return undefined;
+  let begun = 0;
+  for (const [i, { ticks }] of phases.entries()) {
+    if (from !== undefined && turn < begun + ticks) return { when: turn === begun ? 'from' : 'during', phase: i + 1 };
+    if (from === undefined && turn <= begun + ticks) return { when: turn === begun + ticks ? 'through' : 'into', phase: i + 1 };
+    begun += ticks;
+  }
+  return undefined;
+}
 
 /** Brings the ordinary challenges into view: they stand below the bosses. */
 export const showOrdinary = (panel: Element) => panel.querySelector('[data-testid=ordinary]')?.scrollIntoView({ block: 'start' });
@@ -73,10 +90,11 @@ function opponentPanel(app: App, challenge: ChallengeDef, start: () => void) {
         h('p', { class: 'big-line' }, won ? text.beaten : text.line),
         h('div', { class: 'bleed' }, profile({ challenge: played, height: 170 })),
         best > 0 && best < 1 && h('p', { class: 'soft center' }, t('opponents.best', { n: words.reached(best) })),
-        !daily && traits.length > 0 && h('div', { class: 'traits' }, h('p', { class: 'label' }, t('opponents.rules')),
+        traits.length > 0 && h('div', { class: 'traits', test: 'rules' }, h('p', { class: 'label' }, t(isBoss(challenge) ? 'opponents.rules' : 'opponents.rulesHere')),
           traits.map((one) => {
             const { name, line } = words.texts.rule(one);
-            return h('p', {}, h('b', {}, `${name}. `), words.rich(line));
+            const span = spanOf(challenge, one);
+            return h('p', {}, h('b', {}, `${name}. `), words.rich(line), span && h('small', { class: 'soft' }, ` ${t(`span.${span.when}`, { n: span.phase })}`));
           })),
         isBoss(challenge) && won && [
           h('h3', { class: 'section' }, t('hardenings.title')),

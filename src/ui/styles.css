@@ -111,6 +111,8 @@
 .panel > footer .button { flex: 1; }
 .panel > footer .button.plain { flex: 0 1 auto; }
 .section { margin-top: 12px; font: 600 22px/1.1 var(--title); color: var(--gold); }
+.point-line { display: flex; align-items: baseline; gap: 12px; }
+.traits small { font-size: 14px; }
 .jump { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; color: var(--gold); }
 .lead { color: var(--soft); }
 .empty { padding: 18px 0; color: var(--soft); }

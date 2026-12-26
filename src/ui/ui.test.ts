@@ -2,11 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { texts } from '../content/index.ts';
 import { rules } from '../app/rules.ts';
-import { PART_IDS, type AttemptInput, type AttemptLog, type LoadoutEffect, type SaveState } from '../contracts/index.ts';
+import { PART_IDS, type AttemptInput, type AttemptLog, type LoadoutEffect, type SaveState, type Trait } from '../contracts/index.ts';
 import type { ScreensInput } from '../contracts/view.ts';
 import { TIPS } from './home.ts';
 import { forecast, type Forecast } from './forecast.ts';
 import { benched, exchange } from './motor.ts';
+import { spanOf } from './opponents.ts';
 import { phaseDemands, wantsMost } from './profile.ts';
 import { Session } from './session.ts';
 import { Words } from './words.ts';
@@ -33,6 +34,7 @@ describe('texts of the screens', () => {
       'opening.': PART_IDS,
       'stat.': ['output', 'fatigueGain', 'recovery', 'restGain', 'linkStrength', 'stockCap', 'startStock', 'reserveMax', 'shortageCost', 'demand'],
       'tip.': TIPS,
+      'span.': ['from', 'during', 'through', 'into'],
       'trade.': ['better', 'worse', 'same'],
       'preview.': ['wins', 'loses', 'near', 'far', 'quiet', 'none', 'later', 'shortage.better', 'shortage.worse', 'halt.more', 'halt.less', 'reserve.same',
         ...['better', 'worse', 'same'].map((mood) => `nearly.${mood}`), ...['reach', 'reserve'].flatMap((what) => ['more', 'less', 'bitMore', 'bitLess'].map((how) => `${what}.${how}`))],
@@ -124,6 +126,16 @@ it('draws a hardening in the profile', () => {
   const sum = (demand: readonly number[]) => demand.reduce((total, one) => total + one, 0);
   expect(sum(phaseDemands(heavier).at(-1)!)).toBeCloseTo(sum(phaseDemands(tennis).at(-1)!) * 1.4);
   expect(wantsMost([0, 1, 3, 2])).toBe('breath');
+});
+
+it('says from which phase a rule holds', () => {
+  const [tennis, wall] = bosses;
+  expect(spanOf(tennis!, tennis!.traits[0]!)).toBeUndefined();
+  expect(spanOf(wall!, wall!.traits[0]!)).toEqual({ when: 'during', phase: 6 });
+  const { params, trait } = wall!.traits[0]! as Extract<Trait, { trait: 'linksOff' }>;
+  expect(spanOf(wall!, { trait, params, from: 0.75 })).toEqual({ when: 'from', phase: 7 });
+  expect(spanOf(wall!, { trait, params, until: 0.5 })).toEqual({ when: 'through', phase: 4 });
+  expect(spanOf(wall!, { trait, params, until: 0.45 })).toEqual({ when: 'into', phase: 4 });
 });
 
 describe('orders and items', () => {
