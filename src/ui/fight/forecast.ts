@@ -2,7 +2,7 @@
 import type { Command, FightEngine, FightEvent, FightInput, FightState, FigureId, TimedCommand } from '../../contracts/fight/index.ts';
 import { sumTurn } from './story.ts';
 
-export interface Forecast { foe: number; you: number; healed: number; shield: number; after: FightState; /** Figures this turn makes. */ figures: readonly FigureId[] }
+export interface Forecast { foe: number; you: number; healed: number; shield: number; after: FightState; /** Figures this turn makes. */ figures: readonly FigureId[]; /** What he shakes off of the move itself. */ absorbed: number; /** The player does not live through this turn. */ deadly: boolean }
 
 export function forecast(engine: FightEngine, input: FightInput, commands: readonly TimedCommand[], now: number, command: Command): Forecast {
   const fight = engine.start(input);
@@ -14,5 +14,6 @@ export function forecast(engine: FightEngine, input: FightInput, commands: reado
   }
   const events: FightEvent[] = [...fight.step([command])];
   while (!fight.state.turn.choosing && !fight.state.result) events.push(...fight.step());
-  return { ...sumTurn(events), after: fight.state, figures: events.flatMap((event) => (event.type === 'figure' ? [event.figure] : [])) };
+  return { ...sumTurn(events), after: fight.state, figures: events.flatMap((event) => (event.type === 'figure' ? [event.figure] : [])),
+    absorbed: events.reduce((sum, event) => sum + (event.type === 'damage' && event.ability !== 'basic' ? event.absorbed ?? 0 : 0), 0), deadly: fight.state.result?.why === 'fell' };
 }

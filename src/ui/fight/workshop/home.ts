@@ -35,6 +35,7 @@ export function homePage(desk: Desk, bosses: readonly string[], levels: number, 
       h('span', { class: 'soft small' }, best >= 1 ? t('choose.beaten') : best > 0 ? t('shop.best', { n: percent(Math.min(0.99, best)) }) : t('shop.never')));
   };
   const nextStep = (): Child => {
+    if (bosses.every((id) => shop.bestOf(id) >= 1)) return h('p', { class: 'soft small', test: 'all-beaten' }, t('shop.done'));
     const step = shop.steps(shop.save.boss!).find((one) => !shop.has(one));
     return step && h('p', { class: 'soft small', test: 'next-step' }, t(`shop.next.${step.at * 100}`, { what: gives(desk, step.gives) }));
   };
