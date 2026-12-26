@@ -20,7 +20,8 @@ const SIGNS: readonly string[] = [...FORCES, ...PART_IDS, ...Object.keys(ANSWER_
 const CELL = 96;
 const MOST = 220;
 
-const KIND = { sign: 0, part: 1, ring: 2, arc: 3, glow: 4, star: 5 } as const;
+const KIND = { sign: 0, part: 1, ring: 2, arc: 3, glow: 4, star: 5, shade: 6 } as const;
+const BLACK = new Color(0);
 
 function drawAtlas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -98,6 +99,7 @@ void main(){
     o=vec4(c*g*(mix(.10,.95,full)+near*1.4),g*.5);
   }
   else if(vLook.x<4.5){float g=exp(-r*r*5.)*(1.-r);o=vec4(c*max(g,0.),0.);}
+  else if(vLook.x>5.5)o=vec4(0.,0.,0.,smoothstep(1.,.3,r));
   else{float g=exp(-r*r*60.)*2.4+exp(-r*r*9.)*.35*(1.-r)+(exp(-abs(at.x)*60.)*exp(-abs(at.y)*5.)+exp(-abs(at.y)*60.)*exp(-abs(at.x)*5.))*(1.-r);o=vec4(c*max(g,0.),0.);}
   gl_FragColor=o*strength;
 }`,
@@ -142,6 +144,10 @@ void main(){
   }
   glow(x: number, y: number, radius: number, color: Color, strength: number): void {
     this.add(KIND.glow, x, y, radius, color, strength);
+  }
+  /** Darkens what is behind it, so a number can be read there. */
+  shade(x: number, y: number, radius: number, strength: number): void {
+    this.add(KIND.shade, x, y, radius, BLACK, strength);
   }
   star(x: number, y: number, radius: number, color: Color, strength: number): void {
     this.add(KIND.star, x, y, radius, color, strength);
