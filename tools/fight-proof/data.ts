@@ -117,7 +117,7 @@ export const bosses: readonly FightBossDef[] = [
       { from: 1, script: ['rally', 'top-spin', 'rally', 'ready-stance', 'rally', 'ace'], between: 12 },
       { from: 0.5, script: ['rally', 'top-spin', 'ready-stance', 'rally', 'ace', 'rally', 'ace'], between: 8 },
     ],
-    rules: [{ rule: 'returnsWhileReady', params: { ticks: 30, every: 0, share: 0.3 } }],
+    rules: [{ rule: 'returnsWhileReady', params: { attack: 'ready-stance', ticks: 30, share: 0.3 } }],
     hardenings: [
       hardening('fifth-set', { rule: 'bossSpeed', params: { factor: 1.3 }, after: 120 }),
       hardening('left-handed', { rule: 'rowReversed', params: {} }),
