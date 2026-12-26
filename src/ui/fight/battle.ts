@@ -63,6 +63,8 @@ export class Battle implements Layer {
   #chosen: Command | undefined;
   #reading: Reading = { about: 'coming' };
   #paused = true;
+  /** He is still coming on stage: nothing runs and nothing can be pressed. */
+  #arriving = true;
   #over = false;
   #closed = false;
   #frame = 0;
@@ -84,7 +86,7 @@ export class Battle implements Layer {
     middle: h('div', { class: 'standstill', test: 'standstill' }),
     chips: h('div', { class: 'own-chips' }),
     dodge: h('button', { class: 'button quiet dodge', test: 'dodge', on: { click: () => this.#press({ do: 'dodge' }) } }),
-    pause: h('button', { class: 'button quiet pause', test: 'pause', on: { click: () => (this.#paused ? this.#resume() : this.#pause()) } }),
+    pause: h('button', { class: 'button quiet pause', test: 'pause', on: { click: () => (this.#still ? this.#resume() : this.#pause()) } }),
     burst: h('button', { class: 'button quiet burst', test: 'burst', on: { click: () => this.#press({ do: 'burst' }) } }),
   };
   readonly #bars: Readonly<Record<'hp' | 'shield' | 'breath' | 'focus', Bar>>;
@@ -144,12 +146,18 @@ export class Battle implements Layer {
   }
 
   get state(): FightState { return this.#fight.state; }
-  get paused() { return this.#paused; }
+  /** Standing still because someone wants to read or choose. */
+  get #still() { return this.#paused && !this.#arriving && !this.#over; }
 
-  /** Call once the element is in the page and the view has begun. */
-  begin() {
+  /** Call once the element is in the page, so the view knows its room before he arrives. */
+  place() {
     this.#insets();
     addEventListener('resize', this.#insets);
+  }
+
+  /** Call when he has arrived: the fight starts at once. */
+  begin() {
+    this.#arriving = false;
     document.addEventListener('visibilitychange', this.#hidden);
     const loop = (now: number) => {
       if (this.#closed) return;
@@ -293,7 +301,7 @@ export class Battle implements Layer {
   #ability(place: number, which: number): AbilityDef { return this.#input.loadout.abilities[place]![which as Which]; }
 
   #press(command: Command) {
-    if (this.#over) return;
+    if (this.#over || this.#arriving) return;
     void this.#kit.input.audio.unlock();
     if (this.#paused) {
       const same = sameMove(this.#chosen, command);
@@ -418,9 +426,10 @@ export class Battle implements Layer {
     this.#drawSelf(state);
     this.#drawAbilities(state);
     this.#drawButtons(state);
-    mark(this.element, 'still', this.#paused && !this.#over);
-    this.#el.middle.hidden = !this.#paused || this.#over;
-    if (this.#paused && !this.#over) this.#drawMiddle();
+    mark(this.element, 'arriving', this.#arriving);
+    mark(this.element, 'still', this.#still);
+    this.#el.middle.hidden = !this.#still;
+    if (this.#still) this.#drawMiddle();
   }
 
   #drawFoe(state: FightState) {
@@ -587,11 +596,11 @@ export class Battle implements Layer {
     mark(dodge, 'timely', state.dodges > 0 && this.#inTime(dodging));
     mark(dodge, 'waiting', sameMove(state.waiting, dodging) || sameMove(this.#held?.command, dodging));
     mark(dodge, 'chosen', this.#paused && sameMove(this.#chosen, dodging));
-    const still = String(this.#paused);
+    const still = String(this.#still);
     if (pause.dataset.still !== still) {
       pause.dataset.still = still;
-      pause.className = `button ${this.#paused ? 'main' : 'quiet'} pause`;
-      pause.replaceChildren(this.#paused ? sign('play', 20) : pauseSign(), h('span', {}, t(this.#paused ? 'fight.resume' : 'fight.pause')));
+      pause.className = `button ${this.#still ? 'main' : 'quiet'} pause`;
+      pause.replaceChildren(this.#still ? sign('play', 20) : pauseSign(), h('span', {}, t(this.#still ? 'fight.resume' : 'fight.pause')));
     }
     fill(burst, state.burst);
     const ready = state.burst >= 0.999;
@@ -628,7 +637,7 @@ export class Battle implements Layer {
   /** Every status, bar and meter explains itself. A tap on one stands still first. */
   #explain(event: Event) {
     const key = (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset.key;
-    if (!key || this.#over) return;
+    if (!key || this.#over || this.#arriving) return;
     const { texts, t } = this.#kit;
     const words: Readonly<Record<string, Named | undefined>> = {
       ...texts.stats, ...texts.abilities, ...texts.statuses, ...texts.ailments,

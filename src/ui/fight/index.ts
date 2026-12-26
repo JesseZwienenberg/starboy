@@ -63,7 +63,6 @@ export function createFightTrial(input: FightTrialInput): FightTrial {
     try {
       void audio.unlock();
       const now = loadout();
-      await view.begin({ opponent: boss, loadout: now, model: boss.model, starCount: 40 });
       const next = new Battle(kit, { loadout: now, seen, told, assist: choice.assist, done: (result, commands) => ended(next, result, commands) });
       const closed = next.closed.bind(next);
       next.closed = () => {
@@ -76,7 +75,10 @@ export function createFightTrial(input: FightTrialInput): FightTrial {
       battle = next;
       home.hidden = true;
       audio.music({ at: 'boss', theme: boss.theme });
-      await stage.show(view.scene);
+      next.place();
+      // He arrives on stage, so the scene has to be there before `begin` can be done.
+      const arrived = view.begin({ opponent: boss, loadout: now, model: boss.model, starCount: 40 });
+      await Promise.all([arrived, stage.show(view.scene)]);
       if (battle !== next) return;
       next.manual = manual;
       next.begin();

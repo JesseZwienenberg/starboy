@@ -124,9 +124,9 @@
 .ability.poor .ability-note { color: var(--bad); }
 .ability.struck::after { content: ''; position: absolute; left: 8%; right: 8%; top: 44%; height: 2px; background: var(--bad); transform: rotate(-7deg); }
 .column.lit .ability:not(.off) { border-color: var(--own); box-shadow: 0 0 14px color-mix(in srgb, var(--own) 60%, transparent); }
-.starboy .timely.ability, .starboy .fight-buttons .button.quiet.timely { border-color: #ffe2b0; box-shadow: 0 0 0 1px #ffe2b0, 0 0 20px rgb(255 214 140 / .75); }
-.starboy .waiting.ability, .starboy .fight-buttons .button.quiet.waiting { border: 1.5px dashed #ffe2b0; }
-.starboy .chosen.ability, .starboy .fight-buttons .button.quiet.chosen { border: 2px solid var(--good); box-shadow: 0 0 16px rgb(185 232 106 / .5); }
+.starboy .column .ability.timely.timely, .starboy .fight-buttons .button.quiet.timely { border-color: #ffe2b0; box-shadow: 0 0 0 1px #ffe2b0, 0 0 20px rgb(255 214 140 / .75); }
+.starboy .column .ability.waiting.waiting, .starboy .fight-buttons .button.quiet.waiting { border: 1.5px dashed #ffe2b0; }
+.starboy .column .ability.chosen.chosen, .starboy .fight-buttons .button.quiet.chosen { border: 2px solid var(--good); box-shadow: 0 0 16px rgb(185 232 106 / .5); }
 .fight-buttons { display: grid; grid-template-columns: 1.12fr 1fr 1fr; gap: 6px; margin-top: 8px; }
 .starboy .fight-buttons .button { position: relative; min-height: 54px; padding: 4px 8px; overflow: hidden; gap: 7px; font-size: 15px; }
 .starboy .fight-buttons .button.quiet { background: #12162e; border: 1.5px solid #ffffff30; }
@@ -141,6 +141,8 @@
 .fight-buttons .burst::before { background: linear-gradient(90deg, #6d4f1e, #a87a32); }
 .starboy .fight-buttons .burst.ready { border-color: var(--gold); box-shadow: 0 0 20px rgb(238 191 120 / .6); }
 .starboy .fight-buttons .pause.main { background: linear-gradient(#ffdc9f, #e6ae5c); }
+.fight-bottom { transition: opacity .4s; }
+.fight.arriving .fight-bottom { opacity: .35; }
 .fight.ending .fight-top, .fight.ending .fight-bottom > :not(.fight-buttons), .fight.ending .dodge, .fight.ending .burst { opacity: 0; transition: opacity .5s; }
 .fight.ending .dodge, .fight.ending .burst { pointer-events: none; }
 
