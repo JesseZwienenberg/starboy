@@ -167,6 +167,8 @@ export const fightTexts: FightTexts = {
     switch (rule.rule) {
       case 'returnsBigHits': return named('Terugkaatsen', `Een klap van meer dan ${percent(rule.params.above)} van zijn leven komt voor een deel terug.`);
       case 'returnsWhileReady': return named('Teruggeslagen', 'Staat hij klaar, dan zit alles wat je hem aandoet voor een deel in zijn volgende klap.');
+      case 'readsRepeats': return named('Hij leest je', `Gebruik je dezelfde ability binnen ${rule.params.turns} beurten nog eens, dan doet die minder en slaat hij een deel terug.`);
+      case 'absorbsEachMove': return named('Massief', 'Van elke zet kaatst een vast deel af. Kleine klappen voelt hij niet.');
       case 'linksOff': return named('Ieder voor zich', 'Je elementen geven niets meer aan elkaar door.');
       case 'rowReversed': return named('Omgekeerd', 'Je keten loopt van rechts naar links.');
       case 'tiring': return named('Slopend', 'Je elementen worden sneller moe.');

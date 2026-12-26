@@ -31,9 +31,17 @@ export type DefenceLayer = (typeof DEFENCE_LAYERS)[number];
 /** Breath comes back by itself. Focus only comes from doing things well. */
 export type Resource = 'breath' | 'focus';
 
+/**
+ * What kind of move something is: Uithaal, List, Dekking, Rust. Every move has exactly one, dodging (`guard`) and
+ * resting (`breathe`) too. The burst counts as whichever is needed. Figures are written in these.
+ */
+export const SIGNS = ['strike', 'craft', 'guard', 'breathe'] as const;
+export type Sign = (typeof SIGNS)[number];
+
 /** Ids in data files. They end up in saved games: never rename or reuse one. */
 export type AbilityId = string;
 export type TwistId = string;
 export type ReactionId = string;
+export type FigureId = string;
 export type AttackId = string;
 export type FoeId = string;

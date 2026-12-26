@@ -84,6 +84,7 @@ export class Describer {
       case 'gain': return [say(`step.gain.${step.resource}`, { n: step.amount })];
       case 'rest': return [say('step.rest', { who: this.#which(step.element), n: percent(step.share) })];
       case 'speedUp': return [say('step.speedUp', { who: this.#which(step.element), n: turns(say, step.ticks) })];
+      case 'relight': return [say('step.relight')];
       case 'buff': return step.effects.flatMap((effect) => this.#effect(effect)).map((line) => say('step.buff', { line, n: turns(say, step.ticks) }));
     }
   }

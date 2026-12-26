@@ -1,8 +1,8 @@
 import type { EffectSource as OldSource, PointColor } from '../build.ts';
 import type { ChallengeId, ItemId, RegionId, StarId, StarterBuildId } from '../vocabulary.ts';
-import type { AbilityDef } from './abilities.ts';
+import type { AbilityDef, FigureDef } from './abilities.ts';
 import type { Effect } from './effects.ts';
-import type { AbilityId, ElementId, TwistId } from './vocabulary.ts';
+import type { AbilityId, ElementId, FigureId, TwistId } from './vocabulary.ts';
 
 /** Four different elements from left to right. */
 export type Row = readonly [ElementId, ElementId, ElementId, ElementId];
@@ -17,6 +17,8 @@ export interface FightBuild {
   row: Row;
   /** Two per element, also remembered for elements that are not in the row now. */
   abilities: Readonly<Partial<Record<ElementId, readonly [AbilityId, AbilityId]>>>;
+  /** At most `FIGURES_CARRIED`. */
+  figures?: readonly FigureId[];
   elementItems: Readonly<Partial<Record<ElementId, ItemId>>>;
   selfItems: Readonly<Partial<Record<SelfSlot, ItemId>>>;
 }
@@ -59,6 +61,11 @@ export interface FightLoadout {
   /** In the order of the row. */
   abilities: readonly (readonly [AbilityDef, AbilityDef])[];
   effects: readonly SourcedEffect[];
+  /**
+   * With figures, also an empty list, the fight goes by signs and figures: they charge the burst, and a chain gives only
+   * what an element passes on. Left out: the rules of the first proof, where a full chain does all that.
+   */
+  figures?: readonly FigureDef[];
 }
 
 /** Stars of the new sky. Small, big and duo stars keep their shape, with the new effects. */
@@ -69,6 +76,8 @@ export interface FightStarDef {
   kind: 'small' | 'big' | 'duo' | 'ability' | 'twist';
   /** `ability`: teaches it. `twist`: changes it, and at most two twists of one ability count. */
   ability?: AbilityId;
+  /** For `ability` too: it teaches a figure instead. */
+  figure?: FigureId;
   effects: readonly Effect[];
 }
 

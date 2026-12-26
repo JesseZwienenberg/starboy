@@ -20,29 +20,93 @@ De invulling hieronder is een ontwerpkeuze en mag veranderen als meten of spelen
 
 ## Een gevecht
 
-Een gevecht gaat in **beurten**. De eerste proef liep door terwijl je koos, en dat was te chaotisch om te volgen.
+Een gevecht gaat in **beurten**. De eerste proef liep door terwijl je koos, en dat was te chaotisch om te volgen. In beurten is het te volgen, maar nog saai. Dit hoofdstuk zegt hoe het diep wordt zonder weer druk te worden.
 
-1. **Hij laat zien wat hij gaat doen.** Je ziet de naam, wat het je kost als je niets doet en wat ertegen werkt. Ook de twee aanvallen daarna staan er al. Ze komen in een vaste volgorde, dus je kunt vooruit plannen.
-2. **Jij kiest één zet.** Een ability, ontwijken, uitrusten of je Sterrenslag. Alles staat stil, zo lang je wilt. Tik je iets aan, dan lees je wat het doet en zie je precies wat jullie allebei verliezen.
+1. **Hij laat zien wat hij gaat doen.** Je ziet de naam, wat het je kost als je niets doet en wat ertegen werkt. Je ziet ook wat daarna komt, en waar dat van afhangt.
+2. **Jij kiest één zet.** Een ability, ontwijken, uitrusten of je Sterrenslag. Alles staat stil, zo lang je wilt. Tik je iets aan, dan zie je precies wat jullie allebei verliezen, welk sterrenbeeld het verder brengt en wat zijn volgende zet dan wordt.
 3. **De beurt speelt zich af.** Eerst jouw zet, dan een gewone aanval die vanzelf gaat, dan zijn klap. Daarna lees je wat er gebeurde en waardoor.
 
-### Zo blijft het strategisch
+### Waarom het nu nog saai is
 
-- **Verdedigen kost je beurt.** De vraag is dus steeds welke aanval je laat komen.
-- **Een zet geldt de hele beurt.** Binnen een beurt valt er niets te timen. Timing gaat over welke beurt.
-- **De keten loopt over beurten.** Ontwijken en uitrusten breken hem niet. Zo leg je je rij langs zijn vaste volgorde.
-- **Openingen en wachttijden** tellen in hele beurten.
+- **Je kunt het op de automatische piloot.** Een rekenprogramma herhaalde steeds dezelfde zes zetten zonder naar de baas te kijken. Na lang zoeken naar het beste rijtje won het zo met alle drie de proefbuilds van de Tennisser, één keer op het nippertje (`tools/fight-depth/loops.ts`).
+- **De keten is één vaste volgorde.** Van links naar rechts is altijd het beste, dus er valt weinig te bedenken.
+- **Verdedigen is een beurt niets doen.** In een goed gespeeld gevecht gaat 30 tot 40% van je beurten op aan ontwijken en opvangen, en dat bouwt nergens naartoe.
+- **De baas trekt zich niets van je aan.** Hij doet zijn rijtje, wat jij ook doet.
+
+### Elke beurt drie vragen
+
+1. **Wat doe ik tegen deze klap?** Beantwoorden, verzachten of laten komen.
+2. **Welk sterrenbeeld maak ik af?** Elke zet telt mee, ook ontwijken en uitrusten.
+3. **Wat laat ik hem hierna doen?** Zijn volgende zet hangt vaak af van die van jou.
+
+Zelden is één zet het beste antwoord op alle drie. Daar zit het spel.
+
+### Sterrenbeelden
+
+Elke zet heeft een van vier **tekens**. Het teken staat groot op de knop.
+
+| Teken | Welke zetten |
+|---|---|
+| Uithaal | Steek, Smash, Doorbranden, Golfslag, Hamerslag, Gloeiende Klap |
+| List | Peper, Slaaplied, Inhalen, Tafel Afruimen |
+| Dekking | Ontwijken, Zijstap, Duik, Aambeeld, Droomsluier |
+| Rust | Uitrusten, Dutje, Soep, Duurloop, Diepe Teug |
+
+Een **sterrenbeeld** is een reeks van twee tot vier tekens. Je kiest er vóór het gevecht **drie** en ze staan altijd in beeld. Maken je laatste zetten de reeks af, dan krijgt de laatste zet een sterk extraatje en verschijnt het sterrenbeeld aan de hemel achter de baas.
+
+De eerste twaalf, met getallen als vertrekpunt:
+
+| Sterrenbeeld | Reeks | Wat de laatste zet krijgt |
+|---|---|---|
+| Tegenstoot | Dekking, Uithaal | 60% sterker |
+| Voorzet | List, Uithaal | 50% sterker |
+| Frisse Start | Rust, Uithaal | 45% sterker en kost geen Adem |
+| Schijnbeweging | Uithaal, List | 20% sterker, en zijn volgende klap is 40% zwakker |
+| Nagenieten | Uithaal, Rust | Je geneest |
+| Drieklapper | Uithaal, Uithaal, Uithaal | Ruim twee keer zo sterk |
+| Dubbele Bodem | List, List, Uithaal | Bijna drie keer zo sterk, en zijn statussen knallen |
+| Valstrik | Dekking, List, Uithaal | Bijna drie keer zo sterk |
+| Golfbreker | Uithaal, Dekking, Uithaal | Twee keer zo sterk en breekt zijn balans |
+| Stille Kracht | Rust, List, Uithaal | Bijna drie keer zo sterk, en je elementen rusten uit |
+| Vesting | Dekking, Rust, Dekking | Een dik schild |
+| Meesterstuk | List, Dekking, Rust, Uithaal | Ruim vier keer zo sterk |
+
+- **Je bouwt een combo dus zelf op.** Er hoeft niets toevallig langs te komen.
+- **Een gemaakt sterrenbeeld dooft.** Het licht pas weer op als je een ander afmaakt, of na vijf beurten. Dezelfde combo herhalen kan dus niet.
+- **Ze mogen overlappen.** Het einde van het ene kan het begin van het volgende zijn. Goede spelers rijgen ze aan elkaar.
+- **Ze laden je Sterrenslag.** Een lange reeks laadt meer dan een korte. De Sterrenslag zelf telt als elk teken en kan dus een reeks afmaken.
+- **De baas zit ertussen.** Moet je ontwijken terwijl je een List nodig hebt, dan kies je: de klap nemen, of een ander sterrenbeeld afmaken waar Dekking wel in past.
+
+### Een baas die op je let
+
+- **Tweesprongen.** Op vaste plekken in zijn rijtje staat een *als*: "Heb je 40 Focus, dan slaat hij een Ace. Anders een Rally." Je ziet dat vooraf en kunt het sturen. Een Ace is gevaarlijk, maar daarna staat hij open. Soms wil je hem dus uitlokken.
+- **Alleen wat jij ziet.** Hij kijkt naar je laatste teken, je Focus, je Adem, je leven, je schild, een status op hem of een net gemaakt sterrenbeeld. Er is geen toeval en geen verborgen regel.
+- **Kantelpunt.** Halverwege verandert hij één regel. Dat wordt aangekondigd in één zin, en het gevecht staat er even bij stil.
+
+### Zo blijft het rustig
+
+- **Nooit meer regels tegelijk dan nodig.** Boven staat één dreiging met één regel over wat daarna komt. Onder staan drie sterrenbeelden en je knoppen. Al het andere zit een tik dieper.
+- **Er gaat ook iets weg.** De keten geeft voortaan alleen door wat een element zijn buurman geeft. De oplopende bonus en de volle keten vervallen; sterrenbeelden nemen dat over.
+- **Complex vóór het gevecht, helder erin.** Tree en items mogen ingewikkeld zijn. In het gevecht zie je alleen het gevolg: een ander teken, een ander sterrenbeeld, een ander getal.
+- **Stap voor stap leren.** Tekens komen met één sterrenbeeld binnen, tweesprongen pas in het gevecht daarna.
 - **Geen toeval.** Dezelfde build met dezelfde zetten geeft altijd hetzelfde gevecht. Daarom kan het spel een zet eerlijk voorspellen.
-- **Op het scherm vraagt één ding tegelijk aandacht.** Vier korte oefengevechten beginnen met twee abilities en voegen er steeds een paar toe.
 
 Waar dit document verder over seconden spreekt, is vier seconden één beurt.
+
+### Waarom geen kaarten
+
+Jesse dacht aan een mix met Hearthstone en zag zelf het probleem: een sterke combo van drie kaarten wordt wachten tot je ze trekt. Trek je ze meteen, dan is het gevecht voorbij. Trek je ze als laatste, dan verlies je zonder dat je iets fout deed.
+
+Wat kaarten leuk maakt, houden we wel: een beperkte set die je zelf samenstelt, combo's ontdekken en elke beurt één duidelijke keuze. Alleen het trekken valt weg. Je abilities heb je altijd, met een prijs en een wachttijd.
+
+Dit is een advies, nog geen besluit van Jesse. Wil Jesse toch kaarten, dan blijft bijna alles staan: een kaart is een ability met een teken, en sterrenbeelden en tweesprongen werken hetzelfde.
 
 ### Middelen
 
 | Middel | Hoe het werkt | De keuze |
 |---|---|---|
 | Adem | Komt vanzelf terug, de meeste abilities kosten het | Nu slaan, of genoeg houden voor je verdediging |
-| Focus | Begint op nul en komt van raken, ontwijken en een volle keten | Direct uitgeven, of sparen tot hij open is |
+| Focus | Begint op nul en komt van raken, ontwijken en een sterrenbeeld | Direct uitgeven, of sparen tot hij open is |
 | Vermoeidheid | Elk gebruik maakt dat element moeër en dus zwakker | Leunen op je beste element, of afwisselen |
 | Ontwijkingen | Twee ladingen, elke 14 seconden komt er één terug | Welke aanval is er één waard |
 
@@ -59,12 +123,10 @@ Waar dit document verder over seconden spreekt, is vier seconden één beurt.
 
 De volgorde telt op vier manieren:
 
-- **De keten.** Gebruik je een ability, dan licht het element rechts ervan zes seconden op. Gebruik je dat op tijd, dan krijgt het mee wat zijn buurman doorgeeft. Na de vierde plek begint het weer vooraan.
-- **Een volle keten** van vier geeft Focus en een derde van je Sterrenslag.
+- **Doorgeven.** Gebruik je een ability, dan licht het element rechts ervan twee beurten op. Gebruik je dat op tijd, dan krijgt het mee wat zijn buurman doorgeeft. Na de vierde plek begint het weer vooraan.
+- **Tekens.** Welke tekens je hebt en waar ze staan, bepaalt welke sterrenbeelden je kunt maken terwijl je ook doorgeeft. Het mooiste is een zet die allebei doet.
 - **De eerste plek** bepaalt je gewone aanval en wat elke gewone treffer oplevert.
 - **De laatste plek** bepaalt je Sterrenslag.
-
-Een verdedigende ability hoort ook bij een plek. Je kunt de keten dus zo laten lopen dat je Aambeeld net oplicht als de vuist komt, of je breekt hem omdat het moet. Dat is de kern van het gevecht.
 
 **Reacties.** Twee verschillende statussen op dezelfde baas reageren met elkaar. Er zijn vijftien paren en elk paar doet iets eigens. Brand met Doorweekt geeft Stoom, waarin je even niet te raken bent. Barst met Slaperig is een Knock-out die hem uit balans slaat.
 
@@ -89,7 +151,7 @@ Het Hart geeft de beginwaarden. Sterren en items veranderen ze. Een eigen blad t
 
 Daaronder zit je leven, met herstel per seconde, sterkere genezing en leven stelen.
 
-**Middelen:** hoeveel Adem en Focus je hebt en krijgt, hoe snel elementen moe worden en herstellen, hoe sterk ze doorgeven, hoe lang de keten blijft liggen, en je ontwijkingen.
+**Middelen:** hoeveel Adem en Focus je hebt en krijgt, hoe snel elementen moe worden en herstellen, hoe sterk ze doorgeven, hoe lang het volgende element oplicht, en je ontwijkingen.
 
 **Kritiek zonder toeval.** Elke treffer vult een meter met je kans. Is hij vol, dan is de volgende treffer kritiek. Je ziet dat aankomen en kunt er je grootste klap in leggen.
 
@@ -104,12 +166,25 @@ Daaronder zit je leven, met herstel per seconde, sterkere genezing en leven stel
 | Zwak voor | Gif | Water | Vuur | Per kop anders |
 | Kantelpunt | Onder de helft komen de Aces sneller | Onder 30% geven elementen niets meer door en word je sneller moe | Hij is pas te raken als jij 50 Focus hebt verzameld | Elke gevallen kop maakt de rest kwader |
 
+### De eerste twee bazen in beurten
+
+Ze zijn met opzet elkaars tegenpool.
+
+| | De Tennisser | De Muur |
+|---|---|---|
+| Straft | Herhaling en gulzigheid | Kleine klappen en ongeduld |
+| Vaste regel | **Hij leest je.** Dezelfde ability binnen drie beurten doet half zoveel, en een deel komt terug. | **Massief.** Van elke zet kaatst een vast deel af. Barst maakt dat kleiner, en schade die doorwerkt gaat eromheen. |
+| Ook | Eén te grote klap kaatst voor een deel terug | Zijn zwaarste aanval bouwt hij drie beurten op, vol in beeld |
+| Tweesprong | Sloeg je net uit? Dan Topspin, anders een Dropshot die Adem kost. Heb je 40 Focus? Dan een Ace. | Rustte je net uit? Dan een Stenen Vuist, anders stapelt hij pantser. |
+| Kantelpunt | Onder de helft kijkt hij naar je Dekking, en staat vaker klaar om terug te slaan | Onder 40% geven je elementen niets meer door |
+| Vraagt om | Afwisselen, korte sterrenbeelden, een Ace uitlokken | Lange sterrenbeelden, Barst, sparen, hem uit balans slaan terwijl hij opbouwt |
+
 - Een baas bestaat volledig uit data. De verzwaringen, de klim en de Ster van de Dag gebruiken dezelfde bouwstenen, zodat er nog veel bazen bij kunnen.
 - Per baas komt er een **dossier**. Een aanval die je hebt meegemaakt staat erin, met zijn schadesoort en wat ertegen werkt. Wat je build ertegen moet doen bedenk je zelf.
 - Een gevecht duurt meestal drie tot vier minuten. De harde grens is vijf minuten; is de tijd om, dan stopt de poging.
 - Verliezen kost nog steeds niets. Hoe ver je kwam is hoeveel leven hij kwijt is, en een kwart, de helft en driekwart leveren punten op.
 
-De acht gewone uitdagingen worden korte gevechten van 30 tot 60 seconden die elk één idee leren: aankondiging en ontwijken, de keten, Adem sparen, een reactie maken, opvangen, onderbreken, opbouwen voor een opening, en je voorbereiden op een schadesoort.
+De acht gewone uitdagingen worden korte gevechten van 30 tot 60 seconden die elk één idee leren: aankondiging en ontwijken, doorgeven, Adem sparen, je eerste sterrenbeeld, een reactie maken, opvangen, onderbreken, opbouwen voor een opening, en je voorbereiden op een schadesoort.
 
 ## De boom
 
@@ -123,12 +198,41 @@ Doel: ongeveer **1.000 sterren**, van de 412 nu. De hemel is al getest met 3.000
 | Grote ster | 72 | Verandert een regel, met een voordeel en een prijs |
 | Duo-ster | 12 | Verbindt twee gebieden, zoals Focus uit elke reactie van Gif met Droom |
 
-Voorbeelden van grote sterren die een build dragen:
+### Sterren en items veranderen regels
 
-- **Alleen Sterren:** je leven wordt 1, en alles wat leven gaf geeft schild. Sterk tegen De Muur, kansloos tegen Twijfel.
-- **Geleende Kracht:** wat je ontwijkt gaat deels mee in je volgende klap.
-- **Heen en Weer:** je keten mag ook van rechts naar links.
-- **Lichaam als Aambeeld:** een deel van je pantser telt mee als kracht.
+Een grote ster of een item moet je anders laten spelen, niet alleen harder laten slaan. De toets: kun je in één zin zeggen welke zet je nu wél doet die je anders niet zou doen? Zo niet, dan is het een gewone ster.
+
+Twaalf voor de tweede proef. Ze zijn allemaal uit te drukken in `src/contracts/fight`:
+
+| Ster | Wat er verandert | De prijs |
+|---|---|---|
+| Vrije Hand | Uitrusten telt als elk teken | Uitrusten geeft veel minder Adem |
+| Pokerface | Hij kijkt naar je voorlaatste zet, niet naar je laatste | Je begint zonder Focus en krijgt er minder |
+| Eén Meesterwerk | Je eerste sterrenbeeld dooft nooit | De andere twee tellen niet |
+| Vuur met Vuur | Brand op hem gaat nooit uit | Het kost jou ook elke beurt leven |
+| Geleende Kracht | Wat je ontwijkt, zit deels in je volgende uithaal | Je hebt minder leven |
+| Alleen Sterren | Al je leven wordt schild | Je leven is 1 |
+| Lichaam als Aambeeld | Een deel van je pantser telt als kracht | Je ontwijkmeter staat stil |
+| Heen en Weer | Je elementen geven ook naar links door | Ze geven minder door |
+| Lange Arm | De Smid geeft zijn Hitte ook door aan het element daarna | De Smid wordt sneller moe |
+| Eén Adem | Adem en Focus zijn één voorraad | Zware klappen eten je Adem op |
+| Later is Later | De helft van elke klap komt pas later | Je schild vangt minder op |
+| Nagloeien | Een reactie laat beide statussen half staan | Je bouwt statussen langzamer op |
+
+Acht items:
+
+| Item | Wat het doet |
+|---|---|
+| De Losse Veter | Na een geslaagde ontwijking kost je volgende uithaal niets |
+| De Kookwekker | Elke vierde beurt kost alles de helft |
+| Het Racket met het Oude Gripje | Zetten van de Víbora tellen ook als List |
+| De Losse Steen | Vang je een klap op, dan krijg je schild |
+| Het Halve Bekertje | Onder 30 Adem sla je veel harder |
+| Het Stille Fluitje | Valt hij uit balans, dan lichten al je sterrenbeelden weer op |
+| De Waaier van Karton | Brand stapelt hoger |
+| De Reservesleutel | Eén keer per gevecht blijf je op 1 leven staan |
+
+Wat zo'n ster in het gevecht doet, staat op de plek waar het gebeurt. Met Vrije Hand krijgt de knop Uitrusten bijvoorbeeld een teken dat alles kan zijn.
 
 Tik je een ster aan, dan zie je per eigenschap *was* en *wordt*, plus de zin die uitlegt wat er verandert. Er staat nooit een oordeel of een percentage tegen een baas.
 
@@ -145,7 +249,7 @@ Je begint met 30 punten en hebt er na 60 dagen ongeveer 150, net als nu. Dat is 
 
 - Eén hoofdzin noemt de oorzaak, nagerekend door dezelfde zetten opnieuw te spelen met één ding anders.
 - Per aanval: hoe vaak hij kwam, hoe vaak je hem beantwoordde, en welke laag wat tegenhield.
-- Je schade per ability, je reacties en je volle ketens.
+- Je schade per ability, je reacties en je sterrenbeelden.
 - Terugkijken kan, want een gevecht is je build plus je zetten.
 
 ## Wat vervalt, wat blijft
@@ -162,69 +266,79 @@ Bestaande spellen gaan mee. Alle punten komen terug, en verdiende items, dagen e
 
 ## Zo meten we de balans
 
-De oude poort draaide duizenden builds zonder speler. Nu speelt er een **rekenspeler** mee, een vaste set regels met een instelbare reactietijd. Hij is er alleen voor het meten en voor de controle van de Ster van de Dag, en nooit te zien in het spel.
+Er speelt een **rekenspeler** mee, een vaste set regels. Hij is er alleen voor het meten en voor de controle van de Ster van de Dag, en is nooit te zien in het spel. Vereist, per baas, met de sterkte die je daar ongeveer hebt:
 
-Vereist, per baas, met de sterkte die je daar ongeveer hebt:
-
-1. **Duur.** De middelste gewonnen poging duurt 2,5 tot 4 minuten, en geen enkele langer dan 5.
-2. **Timing telt.** Wie nooit op een aankondiging reageert, wint met hooguit 5% van de builds waarmee een oplettende speler wint.
-3. **Vingers tellen niet.** Met een reactietijd van 1 seconde win je met minstens 80% van het aantal builds waarmee je met 0,2 seconde wint, ook zonder stil te zetten.
-4. **Voorbereiding telt.** Van de builds die één baas verslaan, verslaat hooguit 25% een bepaalde andere baas.
-5. **Verdediging verschilt.** Geen laag hoort bij alle vier de bazen tot de beste twee, en elke laag is bij minstens één baas de moeite waard.
-6. **De keten telt.** Wie de keten negeert, wint met hooguit 60% van de builds.
+1. **Duur.** De middelste gewonnen poging duurt 15 tot 24 beurten. Geen enkele duurt langer dan 40, en met rustig kiezen blijft dat meestal binnen vijf minuten.
+2. **Antwoorden telt.** Wie nooit op een aankondiging let, wint met hooguit 5% van de builds waarmee een oplettende speler wint.
+3. **Geen automatische piloot.** Van de winnende builds wint hooguit 10% ook door een reeks van vier tot acht zetten te herhalen, zelfs als een zoekprogramma de beste reeks uitkiest.
+4. **Vooruitdenken telt.** Wie alleen naar deze beurt kijkt, wint met hooguit 40% van de builds.
+5. **Echte keuzes.** In minstens een derde van de beurten kiest wie vooruitdenkt iets anders dan wie alleen naar deze beurt kijkt. Hooguit een derde van de beurten is Dekking.
+6. **Sterrenbeelden tellen.** Zonder sterrenbeelden wint hooguit de helft van de builds die er anders mee wint.
 7. **Volgorde telt.** Bij vier van de vijf winnaars verandert de uitslag of minstens 10% leven als je twee plekken omwisselt.
-8. **Verscheidenheid.** Minstens vier verschillende viertallen elk goed voor 8% van de winnaars. Geen element bij meer dan één baas in meer dan 90%. Geen grote ster in meer dan 70%.
-9. **Alles is ergens goed.** Elke ability, wending, grote ster en reactie zit bij minstens één baas in 5% van de winnaars.
-10. **Geen build voor alles.** Met 45 punten vindt gericht zoeken in 200 pogingen er geen een.
+8. **Voorbereiding telt.** Van de builds die één baas verslaan, verslaat hooguit 25% een bepaalde andere baas.
+9. **Verdediging verschilt.** Geen laag hoort bij alle bazen tot de beste twee, en elke laag is bij minstens één baas de moeite waard.
+10. **Verscheidenheid.** Minstens vier verschillende viertallen elk goed voor 8% van de winnaars. Geen element bij meer dan één baas in meer dan 90%. Geen grote ster en geen sterrenbeeld in meer dan 70%.
+11. **Alles is ergens goed.** Elke ability, wending, grote ster, reactie en elk sterrenbeeld zit bij minstens één baas in 5% van de winnaars.
+12. **Geen build voor alles.** Met 45 punten vindt gericht zoeken in 200 pogingen er geen een.
 
-Haal je een eis niet, verander dan de regels en niet de eis.
+Haal je een eis niet, verander dan de regels en niet de eis. En de cijfers bewijzen niet dat het leuk is: dat zegt alleen Jesse.
 
-## Wat het proefgevecht al laat zien
+## Wat er al is nagerekend
 
-`tools/fight-proof` is een klein werkend gevecht met 18 abilities, 15 reacties en alle vier de bazen in ruwe vorm, zonder boom of items. Per baas zijn 4.000 willekeurige builds met 40 punten gespeeld. Het leven en de schade van elke baas zijn zo gezet dat ongeveer 3% wint. Dit zegt iets over de regels, nog niets over hoe leuk het speelt.
+`tools/fight-depth` is een klein model van een gevecht in beurten, zonder sterren, items en de meeste statussen. Het speelt 120 willekeurige builds die vijf beurten vooruitdenken, tegen bazen die op ongeveer dezelfde zwaarte zijn gezet. De getallen zijn ruw; alleen de vergelijking zegt iets.
 
-| Eis | Tennisser | Muur | Lege Pagina | Achtkoppige | Oordeel |
-|---|---|---|---|---|---|
-| 1. Middelste winst duurt | 200 s | 219 s | 203 s | 209 s | gehaald |
-| 2. Wint zonder te reageren | 0% | 0% | 0% | 0% | gehaald |
-| 3. Wint met 0,2 s en met 1 s reactietijd | 3,4% en 3% | 3% en 3,1% | 3,6% en 3,8% | 3,7% en 1,8% | niet bij de Achtkoppige |
-| 4. Meeste overlap met een andere baas | 20% | 25% | 17% | 31% | niet bij de Achtkoppige |
-| 6. Wint zonder keten, tegen 0,6 s met keten | 2,4% van 2,8% | 2,8% van 3,4% | 3% van 3,8% | 2,1% van 2,5% | **niet gehaald**: de keten is nog te weinig waard |
-| 7. Omwisselen telt | 80% | 93% | 81% | 94% | gehaald |
-| 8. Viertallen boven 8% | 5 | 7 | 6 | 6 | gehaald |
-| 8. Vaakst gebruikte element | Diesel 84% | Smid 97% | Diesel 93% | Smid 94% | niet: de Smid bij twee bazen |
+| | Regels van de eerste proef | Tennisser, nieuw | De Muur, nieuw |
+|---|---|---|---|
+| Builds die winnen | 43% | 48% | 32% |
+| Middelste winst | 13 beurten | 19 beurten | 18 beurten |
+| Wint ook door te herhalen | 13% | 0% | 5% |
+| Wint ook met alleen deze beurt | 10% | 11% | 5% |
+| Vooruitdenken kiest anders | 36% van de beurten | 44% | 44% |
+| Beurten met Dekking | 47% | **44%, te veel** | 27% |
+| Wint zonder sterrenbeelden | | 42%, krap | 5% |
+| Verslaat ook de ander | | **39%, te veel** | **58%, te veel** |
 
-Eis 10: 4 van 16 gerichte zoektochten vonden een build die alles verslaat. **Niet gehaald**, al kende dat zoeken alle vier de bazen en waren ze allemaal op dezelfde 40 punten afgesteld.
+Wat dit leert:
 
-Eis 9 is nog niet te meten zonder boom.
+- **De nieuwe regels werken in de goede richting, maar geen enkele regel doet het alleen.** Laat je bij de Tennisser de tweesprongen, het lezen of het doven weg, dan wint herhalen nog steeds hooguit 3%, zolang de baas op dezelfde zwaarte staat.
+- **Zwaarte telt minstens zo hard.** Ook met de oude regels wint herhalen in het model maar met 13%. In de echte proef lukte het met alle drie de builds, omdat de Tennisser daar ruimte voor laat.
+- **Bij De Muur dragen de sterrenbeelden het gevecht. Bij de Tennisser nog niet genoeg.** Zijn regel tegen grote klappen maakt de beste sterrenbeelden daar minder waard.
+- **De bazen vragen nog niet genoeg een andere build.** Dat moet van sterren en items komen, en die kent het model niet.
+- **Golfbreker is te sterk en Drieklapper te zwak.**
 
-Eis 5, verdediging. Seconden die je langer blijft staan met twaalf punten in één laag:
-
-| | Ontwijken | Pantser | Sterrenschild | Uitstel | Leven | Weerstand |
-|---|---|---|---|---|---|---|
-| De Tennisser | **+140** | +49 | **+129** | +37 | +49 | +1 |
-| De Muur | 0 | +5 | **+72** | **+72** | +44 | +24 |
-| De Lege Pagina | +14 | 0 | +16 | +52 | **+97** | **+218** |
-| De Achtkoppige | +56 | +31 | **+94** | +38 | **+73** | +34 |
-
-Elke baas vraagt dus een andere verdediging, en het Sterrenschild doet tegen De Lege Pagina bijna niets. Pantser is nog nergens de beste keuze en het schild is tegen de Tennisser sterker dan bedoeld.
-
-**Voor de Motor om op te lossen:** de keten meer waard maken, de Smid minder onmisbaar maken, pantser een baas geven waar het echt loont, De Achtkoppige rustiger maken voor wie langzaam reageert, en één build voor alles uitsluiten.
+`tools/fight-proof` is het oudere model van vóór de beurten. Daarvan geldt nog dat elke baas een andere verdediging vraagt en dat het Sterrenschild tegen De Lege Pagina bijna niets doet.
 
 ## Zo bouwen we het
 
-Het oude spel blijft live. Het nieuwe gevecht groeit ernaast, met zo snel mogelijk een **speelbare proef op een eigen adres** (`/starboy/gevecht/`): de Tennisser, met drie vaste builds. Of het vechten zelf leuk is, blijkt daar, vóór er duizend sterren gemaakt zijn.
+Het oude spel en de eerste proef op `/starboy/gevecht/` blijven zoals ze zijn. De motor kent beide regels: een build mét sterrenbeelden volgt de nieuwe, een build zonder de oude.
 
-| Ronde | Thread | Werk | Kan beginnen |
-|---|---|---|---|
-| 1 | Motor | `src/fight`: het gevecht per stap, alle bouwstenen, data van de elementen, 36 abilities en vier bazen, de rekenspeler | nu; levert eerst een motor die met de proefdata werkt |
-| 1 | Bazen | `src/run`: per baas de bewegingen bij zijn aanvallen, aankondiging, treffers, koppen aantikken | nu, met een nagemaakt verloop |
-| 1 | Schermen | Het gevechtsscherm uit de schets, stilzetten, geluid per aankondiging | nu, met een nagemaakt verloop; daarna met de motor |
-| 1 | Geheel | De proef op `/starboy/gevecht/` samenvoegen en blind laten spelen | zodra de drie hierboven een eerste versie hebben |
-| 2 | Hemel | De kaart met 1.000 sterren, abilitysterren en wendingen | nu al, staat los van ronde 1 |
-| 2 | Inhoud | Sterren, wendingen, 48 items, teksten, acht korte gevechten, Ster van de Dag, ontdekkingen | als de motor de bouwstenen kent |
-| 2 | Motor | De nieuwe poort met boom en items | tegelijk met Inhoud |
-| 2 | Schermen | Eigenschappenblad, *was en wordt*, abilities kiezen, dossier, uitslag, migratie van de opslag | na de proef |
-| 3 | Geheel | Oud spel vervangen, eerste kwartier opnieuw, 60 dagen simuleren, twee blinde speeltesten | als de poort gehaald is |
+### Tweede proef
 
-Ronde 2 begint pas echt als het gevecht in de proef leuk is. Is het dat niet, dan verandert eerst dit document.
+Eigen adres: `/starboy/gevecht2/`. De vraag voor Jesse: *is het leuk om hier een uur aan te sleutelen?*
+
+- **Twee bazen:** de Tennisser en De Muur.
+- **De 18 abilities die er al zijn**, vrij te kiezen, met vier elementen in elke volgorde.
+- **12 sterrenbeelden:** je kent er vier (Tegenstoot, Voorzet, Frisse Start en Nagenieten) en verdient de rest.
+- **Een stukje tree van 48 sterren:** de twaalf grote van hierboven en 36 gewone, vast getekend en niet uit de generator.
+- **8 items,** waarvan je er drie draagt. Zonder niveaus.
+- **Een kleine boog:** je begint met 12 punten. Een kwart, de helft, driekwart en de winst leveren per baas punten, een sterrenbeeld of een item op. Alles bij elkaar hooguit 28 punten.
+- **Drie beginbuilds,** voor wie meteen wil vechten.
+- **Eén extra oefengevecht** voor tekens en sterrenbeelden.
+- Je voortgang blijft op de telefoon staan, los van het echte spel.
+
+Nog niet: niveaus van items, wendingen, de andere twee bazen, verzwaringen, dagpunten, het dossier en de migratie.
+
+| Thread | Doet voor de tweede proef | Wacht op |
+|---|---|---|
+| **Motor** | Tekens, sterrenbeelden, tweesprongen, opbouwen over beurten, `readsRepeats`, `absorbsEachMove`, de vier nieuwe regels en `relight`. Data van beide bazen, de sterrenbeelden, sterren en items. De rekenspeler leert sterrenbeelden en tweesprongen. Meet eis 1 tot en met 8 en 10. Uitkomsten van de eerste proef blijven gelijk, met een test. | niets; levert eerst de regels, dan het afstellen |
+| **Schermen** | Tekens op de knoppen, drie sterrenbeelden, de regel over de tweesprong, en in de voorspelling wat hij hierna doet. Een bouwscherm: rij, abilities, sterrenbeelden, items, eigenschappen met *was* en *wordt*. Opslag van de proef onder een eigen naam. Het extra oefengevecht. | eerste levering van Motor; het bouwscherm kan meteen |
+| **Bazen** | De Muur met eigen bewegingen: vuist, opbouwen over drie beurten, stapelen, uit balans. Het sterrenbeeld dat achter de baas verschijnt. Een duidelijk kantelpunt bij allebei. | niets |
+| **Hemel** | Het kleine stukje tree van 48 sterren in de bestaande hemelweergave, met de weg erheen. | de lijst sterren van Motor |
+| **Inhoud** | Namen en zinnen voor tekens, sterrenbeelden, sterren, items, tweesprongen en de nieuwe aanvallen. Punten en beloningen van de kleine boog. | de id's van Motor |
+| **Geheel** | Het adres `/starboy/gevecht2/`, samenvoegen, een Playwright-verhaal van begin tot winst, en een blinde speeltest vóór Jesse hem krijgt. | een eerste versie van alle anderen |
+
+**Klaar als:** beide bazen te verslaan zijn met minstens drie heel verschillende builds, eis 3 en 4 gehaald zijn, en een blinde tester na een half uur in eigen woorden kan zeggen wat een sterrenbeeld en een tweesprong zijn.
+
+### Daarna
+
+Pas als de tweede proef leuk is, komen de grote hemel met 1.000 sterren, wendingen, 48 items, de andere twee bazen, de korte gevechten, de Ster van de Dag en de migratie. Aan het eind vervangt Geheel het oude spel in één keer. Is de tweede proef niet leuk, dan verandert eerst dit document.

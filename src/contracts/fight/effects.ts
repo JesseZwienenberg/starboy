@@ -3,7 +3,7 @@ import type { Share } from '../vocabulary.ts';
 import type { PlayerStep } from './actions.ts';
 import type { AbilityTag } from './abilities.ts';
 import type { StatId } from './stats.ts';
-import type { AbilityId, DamageType, DefenceLayer, ElementId, StatusId, Ticks } from './vocabulary.ts';
+import type { AbilityId, DamageType, DefenceLayer, ElementId, FigureId, Sign, StatusId, Ticks } from './vocabulary.ts';
 
 /** All given conditions must hold. Left out means always. */
 export interface When {
@@ -34,6 +34,7 @@ export interface AbilityFilter {
   element?: ElementId;
   ability?: AbilityId;
   tag?: AbilityTag;
+  sign?: Sign;
   type?: DamageType;
 }
 
@@ -75,6 +76,7 @@ export type TriggerMoment =
   | { on: 'reaction' }
   | { on: 'foeBroken' }
   | { on: 'chainFull' }
+  | { on: 'figure'; figure?: FigureId }
   | { on: 'hpBelow'; share: Share }
   | { on: 'fightStart' }
   | { on: 'everyTicks'; ticks: Ticks };
@@ -143,6 +145,14 @@ export interface RuleParams {
   burstCharge: { chains: number };
   /** Breath and Focus share one pool. */
   onePool: Record<never, never>;
+  /** These moves count as another sign, or as any. `rest` is the move without an ability. */
+  countsAs: { moves: 'rest' | 'dodge' | ElementId; as: Sign | 'any' };
+  /** Only the first figure counts, and it never goes dark. */
+  oneFigure: Record<never, never>;
+  /** Forks look at the move before the last one. */
+  pokerFace: Record<never, never>;
+  /** This status never wears off by itself, but every turn it also costs the player a share of what it does. */
+  statusStays: { status: StatusId; hurtsPlayer: Share };
   /** Hits evaded leave part of their strength in the next hit of the player. */
   borrowForce: { share: Share; max: number };
 }
