@@ -24,6 +24,8 @@ export interface Level {
   /** For the second proof: the figures in sight, and where he looks at the player. Left out: by the rules of the first. */
   figures?: readonly FigureId[];
   forks?: readonly Fork[];
+  /** He leaves his own rules out. With figures he always does. */
+  plain?: true;
 }
 
 /** The build the practice fights are written for. */
@@ -81,14 +83,14 @@ export function workshopLevels(loadout: FightLoadout): readonly Level[] {
   const left = (state: FightState, figure: FigureId) => state.figures?.find((one) => one.figure === figure);
   const near = (figure: FigureId) => (state: FightState) => { const now = left(state, figure); return !!now && now.dark <= 0 && now.missing.length === 1; };
   return [
-    strike, guard,
-    { id: 'signs', hp: 9000, script: ['top-spin', 'rally', 'rally'], abilities: guard.abilities, shows: [], figures: ['counter', 'set-up'], cards: [
+    { ...strike, hp: 3300, plain: true }, { ...guard, hp: 3500, plain: true },
+    { id: 'signs', hp: 5600, script: ['top-spin', 'rally', 'rally'], abilities: guard.abilities, shows: [], figures: ['counter', 'set-up'], cards: [
       { id: 'signs', when: (state) => state.coming[0]?.attack === 'top-spin' && state.dodges > 0, must: { do: 'dodge' } },
       { id: 'counter', when: (state) => near('counter')(state) && ready(state, 'hammer'), must: use('hammer') },
       { id: 'dark', when: (state) => (left(state, 'counter')?.dark ?? 0) > 0 && ready(state, 'lullaby'), must: use('lullaby') },
       { id: 'setup', when: (state) => near('set-up')(state) },
     ] },
-    { id: 'forks', hp: 11000, script: ['rally', 'drop-shot', 'rally', 'ace', 'rally'], abilities: loadout.abilities.flat().map(({ id }) => id),
+    { id: 'forks', hp: 7200, script: ['rally', 'drop-shot', 'rally', 'ace', 'rally'], abilities: loadout.abilities.flat().map(({ id }) => id),
       shows: ['chain', 'status', 'focus', 'burst', 'forks'], figures: ['counter', 'set-up', 'rested'], forks: [{ at: 1, when: { sees: 'sign', sign: 'strike' }, instead: 'top-spin' }], cards: [
         { id: 'fork', when: (state) => !!state.coming[1]?.fork },
         { id: 'pass', when: (state) => state.chain.next !== undefined && state.turn.number > 1 },
@@ -130,7 +132,7 @@ const GENTLE: Readonly<Record<AttackDef['weight'], number>> = { minor: 1, major:
 /** The same boss warming up, for one level. */
 export function practiceOf(boss: FightBossDef, level: Level): FightBossDef {
   // He keeps his own rules for the real fight when the lesson is about something else.
-  const plain = level.figures ? { rules: [] } : {};
+  const plain = level.figures || level.plain ? { rules: [] } : {};
   return {
     ...boss, ...plain,
     foes: boss.foes.map((foe) => ({ ...foe, hp: level.hp })),

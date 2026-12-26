@@ -151,8 +151,8 @@ export interface RuleParams {
   countsAs: { moves: 'rest' | 'dodge' | ElementId; as: Sign | 'any' };
   /** What the move without an ability gives back, against what it usually does. */
   restGives: { factor: number };
-  /** Only the first figure counts, and it never goes dark. */
-  oneFigure: Record<never, never>;
+  /** Only the first figure counts, and it never goes dark. The move that finishes it is this much stronger. */
+  oneFigure: { stronger: Share };
   /** Forks look at the move before the last one. */
   pokerFace: Record<never, never>;
   /** This status never wears off by itself, but every turn it also costs the player a share of what it does. */

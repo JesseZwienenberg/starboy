@@ -173,10 +173,11 @@ Ze zijn met opzet elkaars tegenpool.
 | | De Tennisser | De Muur |
 |---|---|---|
 | Straft | Herhaling en gulzigheid | Kleine klappen en ongeduld |
-| Vaste regel | **Hij leest je.** Dezelfde ability binnen drie beurten doet half zoveel, en een deel komt terug. | **Massief.** Van elke zet kaatst een vast deel af. Barst maakt dat kleiner, en schade die doorwerkt gaat eromheen. |
+| Vaste regel | **Hij leest je.** Dezelfde ability binnen vier beurten doet half zoveel, en een deel komt terug. | **Massief.** Van elke zet kaatst een vast deel af. Barst maakt dat kleiner, en schade die doorwerkt gaat eromheen. |
 | Ook | Eén te grote klap kaatst voor een deel terug | Zijn zwaarste aanval bouwt hij drie beurten op, vol in beeld |
+| Allebei | Slaat elke beurt harder, dus wachten helpt niet | Idem, en sneller |
 | Tweesprong | Sloeg je net uit? Dan Topspin, anders een Dropshot die Adem kost. Heb je 40 Focus? Dan een Ace. | Rustte je net uit? Dan een Stenen Vuist, anders stapelt hij pantser. |
-| Kantelpunt | Onder de helft kijkt hij naar je Dekking, en staat vaker klaar om terug te slaan | Onder 40% geven je elementen niets meer door |
+| Kantelpunt | Onder de helft kijkt hij naar je Dekking, en staat vaker klaar om terug te slaan | Onder 20% geven je elementen niets meer door |
 | Vraagt om | Afwisselen, korte sterrenbeelden, een Ace uitlokken | Lange sterrenbeelden, Barst, sparen, hem uit balans slaan terwijl hij opbouwt |
 
 - Een baas bestaat volledig uit data. De verzwaringen, de klim en de Ster van de Dag gebruiken dezelfde bouwstenen, zodat er nog veel bazen bij kunnen.
@@ -298,7 +299,25 @@ Haal je een eis niet, verander dan de regels en niet de eis. En de cijfers bewij
 | Wint zonder sterrenbeelden | | 42%, krap | 5% |
 | Verslaat ook de ander | | **39%, te veel** | **58%, te veel** |
 
-Wat dit leert:
+**Nagemeten in de echte motor** (26 december 2026, `BUILDS=1400 node tools/fight-gate/deep.ts`): 1.400 willekeurige builds van 20 punten per baas, met sterren, items en sterrenbeelden, gespeeld door een rekenspeler die vijf beurten vooruitdenkt.
+
+| Eis | De Tennisser | De Muur |
+|---|---|---|
+| Builds die winnen | 7% | 3% |
+| 1. Middelste winst; langste | 17 beurten; 27 | 23 beurten; 37 |
+| 2. Zonder op hem te letten (hooguit 5%) | 0% | 0% |
+| 3. Door te herhalen (hooguit 10%) | 8% | 4% |
+| 4. Met alleen deze beurt (hooguit 40%) | 2% | 2% |
+| 5. Kiest anders (minstens 33%); Dekking (hooguit 33%) | 40%; 30% | 41%; 28% |
+| 6. Zonder sterrenbeelden (hooguit 50%) | 21% | 18% |
+| 7. Volgorde telt (minstens 80%) | **77%, net niet** | **77%, net niet** |
+| 10. Viertallen boven 8% (minstens 4); meest gebruikte element (hooguit 90%) | 6; 87% | 5; 87% |
+
+Eis 8 is gemeten vlak vóór de laatste kleine wijziging: van wie de Tennisser versloeg, versloeg 4% ook De Muur, en andersom 6% (hooguit 25%).
+
+Willekeurige builds winnen dus zelden, en dat hoort zo. Wie alleen naar deze beurt kijkt en een build steeds een beetje verbetert, versloeg elke baas in de meeste pogingen, met heel verschillende builds. Een beginbuild van 12 punten komt bij de Tennisser met verstandig spelen tot een derde of de helft; wie alleen de gouden randen volgt, tot een kwart. De Muur is voor een beginbuild nog zwaar.
+
+Wat het kleine model leerde:
 
 - **De nieuwe regels werken in de goede richting, maar geen enkele regel doet het alleen.** Laat je bij de Tennisser de tweesprongen, het lezen of het doven weg, dan wint herhalen nog steeds hooguit 3%, zolang de baas op dezelfde zwaarte staat.
 - **Zwaarte telt minstens zo hard.** Ook met de oude regels wint herhalen in het model maar met 13%. In de echte proef lukte het met alle drie de builds, omdat de Tennisser daar ruimte voor laat.

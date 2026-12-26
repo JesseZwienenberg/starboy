@@ -42,6 +42,11 @@ export function createFigures(carried: readonly FigureDef[], onlyFirst: boolean)
     /** The move this many before the current one. */
     before: (back: number): readonly Sign[] => moves[moves.length - back] ?? [],
     get made() { return made; },
+    /** Remembers this moment; what it returns goes back to it, as often as asked. */
+    keep(): () => void {
+      const then = [moves, dark, made] as const;
+      return () => { [moves, dark, made] = then; };
+    },
     look: (): { signs: readonly (readonly Sign[])[]; figures: { figure: FigureId; missing: readonly Sign[]; dark: number }[] } => ({
       signs: moves,
       figures: own.map(({ id, recipe }, i) => {

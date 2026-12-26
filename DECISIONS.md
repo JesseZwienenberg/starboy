@@ -172,3 +172,10 @@ Wat de briefing openliet, één regel per keuze.
 - De tweede proef heeft een eigen opslag. Bewaard wordt alleen hoe ver je kwam; wat je daarmee verdiende, leidt het spel daaruit af.
 - De oefengevechten van de tweede proef gebruiken één vaste build, los van wat je zelf hebt gebouwd. De laatste twee gaan over sterrenbeelden en over een baas die op je let.
 - De drie beginbuilds van de tweede proef gebruiken precies de 12 beginpunten en alleen sterrenbeelden die iedereen kent, dus zonder iets te verdienen kun je er meteen mee vechten.
+- In de tweede proef slaat een baas elke beurt harder. Zonder dat won wie genoeg genas met vol leven, en deed de volgorde van je elementen er niet toe.
+- Lichte aanvallen zoals de Rally kun je in de tweede proef niet met de hand ontwijken: anders was verdedigen bij de Tennisser bijna altijd de beste zet. De meter voor vanzelf ontwijken werkt er wel tegen.
+- De Tennisser leest een ability vier beurten lang in plaats van drie, zodat een vast rijtje van vier niet meer werkt.
+- Met sterrenbeelden geven elementen ruim twee keer zoveel door aan hun buurman, als vervanging van de oplopende bonus van de keten.
+- Staat een baas open én is hij uit balans, dan telt in de tweede proef alleen de beste van de twee. Samen beslisten ze het gevecht in één klap.
+- De Sterrenslag doet in de tweede proef 60% van wat hij deed, omdat hij vaker komt.
+- De tweede proef is afgesteld op 20 punten. Een willekeurige build wint dan zelden; wie zijn build een tijdje verbetert, wint ook zonder ver vooruit te denken.

@@ -10,6 +10,10 @@ export const TUNING = {
   chain: { strength: [0, 0.5, 1.1, 2], steps: 4, focus: 20, burst: 1 / 3 },
   /** Per sign in the recipe. */
   figure: { burst: 1 / 12, focus: 4 },
+  /** With figures an element passes on this many times as much: there is no growing bonus next to it. */
+  linkWithFigures: 2.5,
+  /** And the burst comes more often, so it does this much of what it did. */
+  burstWithFigures: 0.6,
   hitFocus: 2, critFocus: 3, evadeFocus: 5, meterFocus: 2, guardFocus: 5, interruptFocus: 15,
   /** `to: 'all'` against more than one foe. */
   spread: 0.45,

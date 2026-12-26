@@ -7,7 +7,8 @@ import { trialSky } from '../src/sky/map/index.ts';
 
 const catalog = { ...deepCatalog, sky: trialSky(deepCatalog.stars) };
 const graph = createGraph(catalog.sky);
-const STYLE = { answers: true, chains: true, ahead: true };
+/** Whoever looks at this turn only: thinking ahead takes too long for thousands of tries. */
+const STYLE = { answers: true, chains: true, ahead: false };
 export const bossOf = (id: string): FightBossDef => deepBosses.find((one) => one.id === id)!;
 
 export function loadoutOf(build: FightBuild, reached: TrialReached) {

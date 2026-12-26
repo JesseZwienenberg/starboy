@@ -129,6 +129,8 @@ export interface FightRuleParams {
   weather: { ailment: AilmentId };
   damageDone: { factor: number };
   bossDamage: { factor: number };
+  /** Every turn his blows get this much stronger: waiting does not win. */
+  growsStronger: { perTurn: Share };
   bossHp: { factor: number };
   /** He keeps to one attack a turn: quicker means that more of it lands. */
   bossSpeed: { factor: number };
