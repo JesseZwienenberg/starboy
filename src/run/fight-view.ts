@@ -12,7 +12,7 @@ import type { Stage, StageLook, StageScene } from '../contracts/view.ts';
 import { GOLD } from '../sky/palette.ts';
 import { Backdrop, type Aura } from '../sky/stage/index.ts';
 import { createCircles } from './circles.ts';
-import { partColor, STATUS_TYPE, typeColor, typeOf, WARM } from './colors.ts';
+import { partColor, STATUS_TYPE, typeColor, WARM } from './colors.ts';
 import { Fighter, type Act } from './fighter.ts';
 import { Marks } from './marks.ts';
 import { Sparks } from './sparks.ts';
@@ -30,6 +30,8 @@ const LOST = 2.8;
 /** How long one of your blows is on its way to him. */
 const REACH = 0.2;
 const HEIGHT = 64;
+/** What the engine calls your plain attack. Damage without any ability is a status that keeps working. */
+const BASIC = 'basic';
 const RED = new Color('#ff4a3a');
 const WHITE = new Color('#fff3df');
 const HEAL = new Color('#7dffb0');
@@ -208,7 +210,7 @@ export function createFightView(stage: Stage): FightView {
       }
       feel.flinch = Math.max(feel.flinch, weight + (event.crit ? 0.35 : 0));
       const hard = event.resisted === 'strong';
-      const small = event.ability ? 1 : 0.72;
+      const small = event.ability === BASIC ? 0.72 : 1;
       count(event.amount, column(), ((hard ? 18 : 22) + 14 * weight + (event.crit ? 8 : 0)) * small, event.crit ? WHITE : color.clone().lerp(WHITE, hard ? 0 : 0.35), hard ? 0.55 : strong ? 1.5 : 1.05);
       // He stands ready: part of it bounces off his racket.
       if (feel.ready > 0.5) {
@@ -264,8 +266,7 @@ export function createFightView(stage: Stage): FightView {
         break;
       }
       case 'damage': {
-        const basic = !event.ability && event.damage === typeOf(state.elements[0]!.element);
-        if (event.ability || basic) { hitBoss(event, order * 0.055); break; }
+        if (event.ability) { hitBoss(event, order * 0.055); break; }
         const drip = dripping.get(event.damage) ?? { amount: 0, since: clock };
         drip.amount += event.amount;
         dripping.set(event.damage, drip);

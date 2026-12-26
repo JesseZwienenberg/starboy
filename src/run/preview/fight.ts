@@ -1,15 +1,23 @@
 /**
- * Shows a made-up fight. Run `npm run dev` and open /src/run/preview/fight.html. Not part of the game.
+ * Shows a fight that plays itself. Run `npm run dev` and open /src/run/preview/fight.html. Not part of the game.
  *
- * script: ids of attacks, over and over. answer: evade, guard or nothing. end: seconds until it ends, with won or without.
- * calm: less movement. manual: nothing moves until `preview.to(seconds)`. Tap to stand still.
+ * build: 0, 1 or 2. script: ids of attacks, over and over. careless: the player answers nothing.
+ * end: seconds until it ends anyway, with won or without. calm: less movement.
+ * manual: nothing moves until `preview.to(seconds)`. Tap to stand still.
  */
+import type { FightBossDef } from '../../contracts/fight/index.ts';
+import { bosses, createBot, fightEngine, trialBuilds } from '../../fight/index.ts';
 import { createStage } from '../../sky/stage/index.ts';
 import { createFightView } from '../index.ts';
-import { loadout, mockFight, type Answer } from './mock-fight.ts';
 
 const query = new URLSearchParams(location.search);
-const mock = mockFight((query.get('answer') ?? 'evade') as Answer, query.get('script')?.split(','), query.get('boss') ?? undefined);
+const { loadout } = trialBuilds[Number(query.get('build') ?? 0)]!;
+const boss = bosses.find(({ id }) => id === (query.get('boss') ?? 'tennis-player'))!;
+const script = query.get('script')?.split(',');
+const opponent: FightBossDef = script ? { ...boss, phases: boss.phases.map((phase) => ({ ...phase, script })) } : boss;
+const fight = fightEngine.start({ loadout, opponent });
+const player = createBot({ loadout, opponent }, { reaction: 3, answers: !query.has('careless'), chains: true });
+
 const stage = createStage(document.querySelector('canvas')!, { manual: query.has('manual') });
 if (query.has('calm')) stage.setCalm(true);
 const view = createFightView(stage);
@@ -22,14 +30,19 @@ function pass(delta: number): void {
   if (!fighting || paused) return;
   fought += delta;
   while (fought > (steps + 1) / 10) {
-    if (steps / 10 >= end) { fighting = false; void view.end(query.has('won')).then(() => { ended = true; }); return; }
+    const { result } = fight.state;
+    if (result || steps / 10 >= end) {
+      fighting = false;
+      void view.end(result?.won ?? query.has('won')).then(() => { ended = true; });
+      return;
+    }
     steps++;
-    const { state, events } = mock.step();
-    view.update(state, events);
+    const events = fight.step(player(fight.state));
+    view.update(fight.state, events);
   }
 }
 void stage.show(view.scene);
-const begun = view.begin({ opponent: mock.opponent, loadout, model: mock.opponent.id, starCount: 60 }).then(() => { fighting = true; });
+const begun = view.begin({ opponent, loadout, model: opponent.model, starCount: 60 }).then(() => { fighting = true; });
 const pause = (): void => { paused = !paused; view.setPaused(paused); };
 if (!query.has('manual')) {
   stage.canvas.addEventListener('pointerdown', pause);

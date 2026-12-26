@@ -21,5 +21,4 @@ const TYPE_PART: Readonly<Record<DamageType, PartId>> = {
 export const STATUS_TYPE: Readonly<Record<StatusId, DamageType>> = {
   cracked: 'impact', burning: 'fire', soaked: 'water', poisoned: 'venom', drowsy: 'dream', seasoned: 'spice',
 };
-export const typeOf = (part: PartId): DamageType => (Object.keys(TYPE_PART) as DamageType[]).find((type) => TYPE_PART[type] === part)!;
 export const typeColor = (type: DamageType): Color => partColor(TYPE_PART[type]);
