@@ -6,6 +6,7 @@ import { decodeModel } from './model-format.ts';
 import { flightOf, type Acting, type Doing } from './moves.ts';
 import { bendArm, skinOf } from './rig.ts';
 import { tennisRig } from './tennis-moves.ts';
+import { wallRig } from './wall-moves.ts';
 
 const file = readFileSync(new URL('../../public/models/tennis-player.bin', import.meta.url));
 const model = await decodeModel(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
@@ -61,5 +62,49 @@ describe('a boss with joints', () => {
         last = now;
       }
     }
+  });
+});
+
+describe('De Muur', () => {
+  const FIST = 9, STONES = 21;
+  const fist = (doing: Doing): Vector3 => {
+    const matrices = wallRig.joints.map(() => new Matrix4());
+    wallRig.place(wallRig.pose(doing, 0), matrices);
+    const { at, joint } = wallRig.spots.strike;
+    return new Vector3(...at).applyMatrix4(matrices[joint]!);
+  };
+
+  it('makes every movement without an impossible pose, and the fist is never suddenly elsewhere', () => {
+    const matrices = wallRig.joints.map(() => new Matrix4());
+    for (const motion of ATTACK_MOTIONS) {
+      let last: readonly number[] | undefined;
+      for (const doing of attack(motion, false, 2.6, [0])) {
+        const now = wallRig.pose({ ...doing, stones: 2 }, 1);
+        wallRig.place(now, matrices);
+        for (const matrix of matrices) expect(matrix.elements.every(Number.isFinite)).toBe(true);
+        if (-doing.acting!.until > 0.6) break;
+        if (last) expect(Math.hypot(...[0, 1, 2].map((i) => now[FIST + i]! - last![FIST + i]!))).toBeLessThan(3.2);
+        last = now;
+      }
+    }
+  });
+
+  it('lifts his fist above his head and brings it down in front of him', () => {
+    const smash = (until: number): Doing => ({ stance: 'idle', acting: { motion: 'smash', light: false, since: 2.6 - until, until, hits: [0] } });
+    const [high, low] = [fist(smash(0.4)), fist(smash(0))];
+    expect(high.y).toBeGreaterThan(10);
+    expect(low.y).toBeLessThan(high.y - 5);
+    expect(low.z).toBeGreaterThan(high.z + 4);
+  });
+
+  it('draws his arm further back every turn he gathers', () => {
+    const back = [1 / 3, 2 / 3, 1].map((gathering) => fist({ stance: 'idle', gathering }));
+    expect(back[1]!.y).toBeGreaterThan(back[0]!.y);
+    expect(back[2]!.y).toBeGreaterThan(back[1]!.y);
+  });
+
+  it('wears only the stones he stacked', () => {
+    expect(wallRig.pose({ stance: 'idle' }, 0).slice(STONES)).toEqual([0, 0, 0, 0]);
+    expect(wallRig.pose({ stance: 'idle', stones: 3 }, 0).slice(STONES)).toEqual([1, 1, 1, 0]);
   });
 });

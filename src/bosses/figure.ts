@@ -5,15 +5,16 @@ import {
 import { REGION_COLORS } from '../sky/palette.ts';
 import { lookOf, type BossLook } from './looks.ts';
 import type { BossModel } from './model-format.ts';
-import type { Doing, Rig } from './moves.ts';
+import { flightOf, type Acting, type Doing, type Rig } from './moves.ts';
 import { skinOf } from './rig.ts';
 import {
   bodyFragment, bodyVertex, constellationVertex, eyesFragment, eyesVertex, linesFragment, starsFragment,
 } from './shaders.ts';
 import { tennisRig } from './tennis-moves.ts';
+import { wallRig } from './wall-moves.ts';
 
 /** Bosses with joints. The others move as a whole. */
-const RIGS: Readonly<Record<string, Rig>> = { 'tennis-player': tennisRig };
+const RIGS: Readonly<Record<string, Rig>> = { 'tennis-player': tennisRig, 'the-wall-fight': wallRig };
 
 const COLORS = ['padel', 'running', 'swimming', 'crossfit', 'sleep', 'food'] as const;
 
@@ -39,6 +40,10 @@ export interface BossFigure {
   act(doing: Doing, time: number, delta: number): void;
   /** Where his weapon or his free hand is now, in his own space. Nothing for a boss without joints. */
   spot(name: 'strike' | 'free', target: Vector3): Vector3 | undefined;
+  /** Seconds between his movement and you being hit. */
+  flight(acting: Pick<Acting, 'motion' | 'light'>): number;
+  /** He strikes with his own fists instead of with something he sends; `free` is then his mouth. */
+  readonly fists: boolean;
   dispose(): void;
 }
 
@@ -59,6 +64,7 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
     uSway: { value: look.sway },
     uBodyParts: { value: look.bodyParts },
     uMist: { value: new Vector2(...look.mist) },
+    uSunk: { value: new Vector2(...look.sunk) },
     uGone: { value: 0 },
     uFocus: { value: 0 },
     uPixels: { value: 1 },
@@ -158,6 +164,8 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
   return {
     group,
     look,
+    fists: rig?.blows === 'fists',
+    flight: (acting) => rig?.flight?.(acting) ?? flightOf(acting),
     update(time) { shared.uTime.value = time; },
     setFocus(share) { shared.uFocus.value = focus = Math.min(1, Math.max(0, share)); open(); },
     setGone(share) { shared.uGone.value = Math.min(1, Math.max(0, share)); body.visible = share < 1; open(); },

@@ -6,6 +6,7 @@
  *
  * How a boss with joints moves, one picture per moment (seconds until the blow):
  *   ?boss=tennis-player&motion=smash&windup=2.6&until=2,1,0.3,0,-0.3   &light&hits=0,0.6   or   &stance=ready
+ *   ?boss=the-wall-fight&stones=4&gathering&until=0,0.5,1
  */
 import {
   AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, HalfFloatType, LineBasicMaterial, LinearSRGBColorSpace,
@@ -21,7 +22,8 @@ const moments = query.get('until')?.split(',').map(Number);
 const asked = (query.get('boss') ?? 'tennis-player,the-wall,empty-page,eight-headed').split(',');
 const names = moments ? moments.map(() => asked[0]!) : asked;
 const doing = (until: number | undefined): Doing => ({
-  stance: (query.get('stance') ?? 'idle') as Doing['stance'],
+  stance: (query.get('stance') ?? 'idle') as Doing['stance'], stones: number('stones', 0),
+  ...(query.has('gathering') && { gathering: until ?? 0 }),
   ...(until !== undefined && query.has('motion') && { acting: {
     motion: query.get('motion') as Acting['motion'], light: query.has('light'), until, since: number('windup', 2.4) - until,
     hits: (query.get('hits') ?? '0').split(',').map(Number),
@@ -100,7 +102,7 @@ const shows = await Promise.all(names.map(async (name, index) => {
       camera.position.set(Math.sin(angle) * distance, 2.6, Math.cos(angle) * distance);
       camera.lookAt(0, hydra ? 4.4 : 4.75, 0);
       figure.update(time);
-      if (query.has('motion') || query.has('stance')) figure.act(doing(moments?.[index]), time, 1);
+      if (query.has('motion') || query.has('stance') || query.has('gathering')) figure.act(doing(moments?.[index]), time, 1);
       skyTime.value = time;
       draw(scene, camera);
       canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0);

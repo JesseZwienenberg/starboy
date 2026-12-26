@@ -131,8 +131,13 @@ Wat de briefing openliet, één regel per keuze.
 
 - Een beurt toont één ding tegelijk: jouw zet, je gewone aanval, zijn klap. Elk krijgt één getal, het totaal van alle treffers, en er is nooit meer dan één ring bij hem en één bij jou. Schade die blijft doorwerken krijgt geen getal.
 - Ontwijken zie je aan twee schaduwen naast je en een stap opzij, opvangen aan een gouden boog, geraakt worden aan een rode flits.
-- De Tennisser heeft gewrichten en slaat echt: forehand en backhand in een rally, van onder naar boven voor topspin, en voor de Ace gooit hij eerst de bal op. Andere bazen leunen voorlopig in hun geheel naar achteren en naar voren.
+- De Tennisser heeft gewrichten en slaat echt: forehand en backhand in een rally, van onder naar boven voor topspin, en voor de Ace gooit hij eerst de bal op. De Muur heeft ze ook. De andere twee leunen voorlopig in hun geheel naar achteren en naar voren.
 - Terwijl jij kiest staat de baas stil met zijn arm al naar achteren. Aan zijn houding en de kleur van zijn racket zie je welke aanval komt.
+- De Muur gooit niets: zijn vuist komt zelf neer, en de grond bij je voeten breekt. Zijn hitte is één brede golf uit zijn mond.
+- Bouwt hij een klap over beurten op, dan gaat zijn arm op het moment waarop hij anders zou slaan een stap verder naar achteren. Hoe ver de arm is, is hoe dichtbij de klap is.
+- Heeft hij extra pantser, dan hangen er stenen platen voor zijn vuur. Zijn die weg, dan is het pantser weg.
+- Een gemaakt sterrenbeeld verschijnt ruim twee seconden achter de baas, met voor elk teken een eigen groepje sterren. Je baas blijft ervoor staan.
+- Bij het kantelpunt richt de baas zich op terwijl jij nog kiest, en daarna blijft de hemel rood en gloeit hij feller. Dit geldt alleen in gevechten met sterrenbeelden, zodat de eerste proef gelijk blijft.
 - Getallen staan naast de baas, niet op hem, zodat je zijn beweging blijft zien.
 - Staat hij open, dan hangt zijn racket en gloeit hij goud. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
 - Het nieuwe gevecht gaat in beurten van vier seconden met één zet per keer. In de doorlopende versie deed je bijna één ability per seconde, en was niet te volgen wat er gebeurde.
