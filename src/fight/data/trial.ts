@@ -17,7 +17,7 @@ const build = (id: string, row: readonly [ElementId, AbilityId, AbilityId][], ..
 export const trialBuilds: readonly TrialBuild[] = [
   // Evading pays: what misses comes back in the next hit.
   build('trial-dodger', [['vibora', 'sting', 'smash-return'], ['swimmer', 'wave', 'dive'], ['diesel', 'steady-burn', 'overtake'], ['cook', 'pepper', 'broth']],
-    points({ evasion: 0.36, power: 49, statusPower: 0.6, critChance: 0.1, critDamage: 0.1, focusGain: 0.16, dodgeRecharge: -4, maxHp: 130 }),
+    points({ evasion: 0.36, power: 49, statusPower: 0.6, critChance: 0.1, critDamage: 0.1, focusGain: 0.16, dodgeRecharge: -4, maxHp: 230 }),
     star('trial-borrowed-force', { kind: 'rule', rule: 'borrowForce', params: { share: 0.8, max: 400 } })),
   // Stands still and hits back.
   build('trial-smith', [['smith', 'hammer', 'anvil-guard'], ['sleeper', 'lullaby', 'nap'], ['vibora', 'sting', 'smash-return'], ['cook', 'pepper', 'broth']],
