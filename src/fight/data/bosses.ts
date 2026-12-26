@@ -14,9 +14,9 @@ export const bosses: readonly FightBossDef[] = [
     id: 'tennis-player', kind: 'boss', model: 'tennis-player', theme: 'tennis-player', timeLimit: 2900,
     foes: [{ id: 'body', hp: 96000, armor: 40, resist: { venom: -0.25, impact: 0.1, dream: 0.2 }, balance: 130, brokenFor: 40 }],
     attacks: [
-      attack('rally', 'minor', 8, 'impact', 80, both, { hits: volley('impact', 80, 5, 5), motion: 'swing' }),
-      attack('ace', 'deadly', 26, 'impact', 900, evadeOnly, { motion: 'smash', opening: { ticks: 40, bonus: 0.6 } }),
-      attack('top-spin', 'major', 22, 'venom', 520, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: 60 }] }),
+      attack('rally', 'minor', 8, 'impact', 115, both, { hits: volley('impact', 115, 5, 5), motion: 'swing' }),
+      attack('ace', 'deadly', 26, 'impact', 780, evadeOnly, { motion: 'smash', opening: { ticks: 40, bonus: 0.6 } }),
+      attack('top-spin', 'major', 22, 'venom', 450, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: 60 }] }),
       attack('ready-stance', 'major', 20, 'impact', 0, none, { hits: [], motion: 'still', recovery: 30 }),
     ],
     phases: [

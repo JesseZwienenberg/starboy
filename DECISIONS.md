@@ -122,6 +122,7 @@ Wat de briefing openliet, één regel per keuze.
 - Elk element heeft één ability die Focus kost in plaats van Adem, en Focus komt langzamer binnen. Eerst stond Focus bijna altijd vol en was sparen geen keuze.
 - Smash en Gloeiende Klap doen 60% extra als de baas open is of uit balans. Zo is bewaren meer waard dan meteen uitgeven.
 - Eén gemiste Ace overleef je met elke proefbuild vanaf vol leven; niets beantwoorden verlies je nog steeds altijd.
+- Genezen is gehalveerd en de Rally slijt harder. Eerst eindigde bijna elke winnaar op vol leven, waardoor tempo en volgorde niets uitmaakten.
 - Een lichte aanval krijgt in het verslag nooit het advies om er iets voor te bewaren: daar is je verdediging voor.
 
 ### Het gevecht in beeld

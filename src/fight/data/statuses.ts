@@ -20,11 +20,11 @@ export const reactions: readonly ReactionDef[] = [
   react('undertow', 'soaked', 'poisoned', hit('venom', 0.8, 1), { do: 'gain', resource: 'breath', amount: 15 }),
   react('frost-crack', 'soaked', 'cracked', hit('impact', 1.6, 0.6, { breaks: 3 })),
   react('deep-sleep', 'soaked', 'drowsy', { do: 'interrupt', strength: 3 }, hit('dream', 0, 1)),
-  react('stock', 'soaked', 'seasoned', { do: 'heal', amount: { abilityPower: 0.3 } }, hit('water', 0, 0.8)),
+  react('stock', 'soaked', 'seasoned', { do: 'heal', amount: { abilityPower: 0.15 } }, hit('water', 0, 0.8)),
   react('open-wound', 'cracked', 'poisoned', hit('venom', 2.2, 0)),
   react('knock-out', 'cracked', 'drowsy', hit('impact', 1.2, 0.6, { breaks: 6 })),
   react('tenderised', 'cracked', 'seasoned', hit('impact', 1.8, 0.4)),
   react('nightmare', 'poisoned', 'drowsy', hit('dream', 0.8, 1.2)),
   react('marinade', 'poisoned', 'seasoned', hit('venom', 1, 1)),
-  react('midnight-snack', 'drowsy', 'seasoned', { do: 'heal', amount: { abilityPower: 0.35 } }, { do: 'rest', element: 'all', share: 0.1 }),
+  react('midnight-snack', 'drowsy', 'seasoned', { do: 'heal', amount: { abilityPower: 0.175 } }, { do: 'rest', element: 'all', share: 0.1 }),
 ];
