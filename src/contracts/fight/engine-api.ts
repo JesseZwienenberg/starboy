@@ -40,6 +40,12 @@ export interface FightEngine {
   withHardenings(boss: FightBossDef, on: readonly HardeningId[]): OpponentDef;
 }
 
+/** A fixed build for the playable proof, before there is a sky. */
+export interface TrialBuild {
+  id: string;
+  loadout: FightLoadout;
+}
+
 /** A player made of rules, for the gate, the Star of the Day and the tests. Never offered to the player. */
 export interface BotStyle {
   /** Ticks between seeing something and acting on it. */

@@ -16,6 +16,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
 | `node tools/icon/render.ts` | tekent de app-iconen opnieuw |
 | `node tools/simulate/run.ts 1 40` | een gesimuleerde speler: 60 dagen met 40 pogingen per dag |
+| `node tools/fight-gate/run.ts` | meet de eisen van het nieuwe gevecht met de echte motor in `src/fight` (anderhalve minuut; `BUILDS=500` gaat sneller) |
 | `node tools/fight-proof/run.ts` | rekent de regels van het nieuwe gevecht na (anderhalve minuut; `BUILDS=1500` gaat sneller) |
 | `npm run gate` | meet de poort opnieuw en schrijft `docs/POORT.md` (ruim twee minuten); nodig na elke wijziging aan regels of getallen van de motor of aan items |
 | `UPDATE_OUTCOMES=1 npx vitest run tests/engine` | legt nieuwe uitkomsten van de motor vast |
