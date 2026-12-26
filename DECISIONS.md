@@ -180,3 +180,4 @@ Wat de briefing openliet, één regel per keuze.
 - De Sterrenslag doet in de tweede proef 60% van wat hij deed, omdat hij vaker komt.
 - De tweede proef is afgesteld op 20 punten. Een willekeurige build wint dan zelden; wie zijn build een tijdje verbetert, wint ook zonder ver vooruit te denken.
 - De eigen regels van een baas komen één voor één: elke beurt hooguit één kaart, en elke kaart maar één keer. Teruglezen kan in het bouwscherm onder "Zo is hij".
+- In de tweede proef heet alles wat je in een beurt doet een zet, De Smid en de anderen heten figuren, en een gebied op de sterrenkaart heet naar zijn figuur. Een test bewaakt dat er geen andere woorden voor terugkomen.
