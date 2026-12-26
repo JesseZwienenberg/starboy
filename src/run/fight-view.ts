@@ -589,7 +589,9 @@ export function createFightView(stage: Stage): FightView {
     if (!state || !foe || ending) return;
     const middle: Spot = [bossAt.x, bossAt.y];
     if (feel.open > 0.02 && foe.openFor > 0) {
-      marks.glow(...middle, bossAt.scale * 5, WARM, (0.3 + 0.06 * Math.sin(calmTime * 3)) * feel.open);
+      // De Muur is as wide as the glow and lights up himself: the same light would wash him out.
+      const light = fight?.boss?.fists ? 0.4 : 1;
+      marks.glow(...middle, bossAt.scale * 5, WARM, (0.3 + 0.06 * Math.sin(calmTime * 3)) * feel.open * light);
     }
     if (foe.brokenFor > 0) {
       const [x, y] = [bossAt.x + bossAt.scale, bossAt.y + bossAt.scale * 3.6];
