@@ -2,7 +2,7 @@
 import type { Command, FightEngine, FightEvent, FightInput, FightState, TimedCommand } from '../../contracts/fight/index.ts';
 import { sumTurn } from './story.ts';
 
-export interface Forecast { foe: number; you: number; healed: number; after: FightState }
+export interface Forecast { foe: number; you: number; healed: number; shield: number; after: FightState }
 
 export function forecast(engine: FightEngine, input: FightInput, commands: readonly TimedCommand[], now: number, command: Command): Forecast {
   const fight = engine.start(input);

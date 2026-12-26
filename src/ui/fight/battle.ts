@@ -382,11 +382,12 @@ export class Battle implements Layer {
     const attack = this.#attack();
     threat.className = `threat${attack && attack.weight !== 'minor' ? ' major' : ''}${attack?.weight === 'deadly' ? ' deadly' : ''}`;
     // While he arrives there is nothing to work out yet.
-    const cost = attack && this.#now === 'choosing' && attack.hits.length > 0 ? this.#forecast(REST).you : 0;
+    const cost = attack && this.#now === 'choosing' && attack.hits.length > 0 ? this.#forecast(REST) : undefined;
     const signs = attack && wantsAnswer(attack);
     threat.replaceChildren(...(attack ? [
       h('span', { class: 'threat-top' }, h('span', { class: 'label' }, t('threat.now')), signs && this.#kit.answers(attack, 22)),
-      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), cost >= 1 && h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost) }))),
+      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), cost && (cost.you >= 1 ? h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost.you) }))
+        : cost.shield >= 1 && h('b', { class: 'threat-cost shielded' }, t('threat.shield', { n: rounded(cost.shield) })))),
       h('span', { class: 'threat-call' }, attack.weight === 'minor' ? t('threat.light') : texts.attacks[attack.id]?.call),
     ] : []));
     const later = state.coming.slice(1, 3).map(({ attack: id }) => this.#kit.attackName(id));
@@ -492,7 +493,7 @@ export class Battle implements Layer {
       card ? [h('b', { class: 'strip-title', test: `lesson-${card.id}` }, t(`lesson.${card.id}`)), h('p', {}, t(`lesson.${card.id}.line`))]
         : tip ? [h('b', { class: 'strip-title' }, t('strip.new', { name: tip.name })), h('p', {}, tip.tip)]
         : [lines.length > 0 && h('div', { class: 'story last', test: 'last-turn' }, h('span', { class: 'label' }, t('strip.last')), lines.map((line) => this.#line(line))),
-          h('b', { class: 'strip-title' }, t(this.state.turn.number === 1 ? 'strip.first' : 'strip.choose'))]));
+          h('b', { class: 'strip-title' }, t(this.state.turn.number === 1 ? 'strip.first' : 'strip.choose')), this.state.turn.number === 1 && h('p', { class: 'move-line' }, t('strip.first.line'))]));
   }
   #line({ mood, text, about }: Line) { return h('p', { class: `story-line ${mood}`, ...(about ? { 'data-key': about } : {}) }, text); }
 
@@ -528,7 +529,8 @@ export class Battle implements Layer {
       h('b', { class: 'strip-title' }, title), line && h('p', { class: 'move-line' }, line), facts.map((fact) => h('p', { class: 'move-link' }, fact)),
       ahead ? h('div', { class: 'ahead', test: 'ahead' },
         h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, t('ahead.foe')), h('b', { class: 'gold' }, ahead.foe >= 1 ? `−${rounded(ahead.foe)}` : '0')),
-        h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, attack && attack.hits.length > 0 ? t('ahead.you.by', { name: this.#kit.attackName(attack.id) }) : t('ahead.you')), h('b', { class: ahead.you >= 1 ? 'bad' : 'good' }, ahead.you >= 1 ? `−${rounded(ahead.you)}` : '0')),
+        h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, attack && attack.hits.length > 0 ? t('ahead.you.by', { name: this.#kit.attackName(attack.id) }) : t('ahead.you')), ahead.you < 1 && ahead.shield >= 1 ? h('b', { class: 'shielded' }, t('ahead.shield', { n: rounded(ahead.shield) }))
+          : h('b', { class: ahead.you >= 1 ? 'bad' : 'good' }, ahead.you >= 1 ? `−${rounded(ahead.you)}` : '0')),
         h('button', { class: 'button main', test: 'confirm', on: { click: () => this.#confirm() } }, t('move.do')))
         : h('p', { class: 'move-not' }, not),
     ];

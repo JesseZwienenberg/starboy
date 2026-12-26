@@ -79,7 +79,7 @@ test('a real fight, lost by only resting', async ({ page }) => {
     await tap('rest');
     await tap('confirm');
     await playOut(page);
-    if (i === 0) await expect(page.getByTestId('last-turn')).toBeVisible();
+    if (i === 1) await expect(page.getByTestId('last-turn')).toBeVisible();
   }
   await expect(page.getByTestId('verdict')).toBeVisible({ timeout: 40_000 });
   await tap('other');

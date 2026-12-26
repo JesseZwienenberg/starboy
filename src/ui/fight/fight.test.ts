@@ -138,6 +138,6 @@ describe('the story of a turn', () => {
     const lines = shorten(tellTurn(events, teller), 3);
     expect(lines).toHaveLength(3);
     expect(lines.filter(({ main }) => main).map(({ mood }) => mood)).toEqual(['you', 'bad']);
-    expect(sumTurn(events)).toEqual({ foe: 1260, you: 50, healed: 0 });
+    expect(sumTurn(events)).toEqual({ foe: 1260, you: 50, healed: 0, shield: 0 });
   });
 });

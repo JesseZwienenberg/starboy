@@ -141,9 +141,11 @@ export const fightUi: Readonly<Record<string, string>> = {
 
   'threat.now': 'Dit gaat hij doen',
   'threat.cost': 'kost je {n}',
+  'threat.shield': 'kost {n} schild',
   'threat.light': 'Lichte klappen, dus tijd om te slaan',
 
   'strip.first': 'Kies je eerste zet',
+  'strip.first.line': 'Tik iets aan om te zien wat het doet.',
   'strip.choose': 'Wat doe je?',
   'strip.last': 'Vorige beurt',
   'strip.new': 'Nieuw: {name}',
@@ -155,6 +157,7 @@ export const fightUi: Readonly<Record<string, string>> = {
   'move.burst.none': 'Hij is {n} vol. Volle ketens vullen hem.',
   'move.linked': 'Licht op, dus krijgt mee: {link}',
   'ahead.foe': 'Hij verliest',
+  'ahead.shield': '−{n} schild',
   'ahead.you': 'Jij verliest',
   'ahead.you.by': 'Jij door {name}',
   'pause.not.cooldown': 'Dit kan over {turns} weer.',
@@ -174,6 +177,7 @@ export const fightUi: Readonly<Record<string, string>> = {
   'story.guarded.all': '{name}: helemaal opgevangen',
   'story.interrupted': '{name}: onderbroken',
   'story.hurt': '{name} raakt je: {n} leven kwijt',
+  'story.shield': '{name}: je schild vangt alles op',
   'story.nothing': '{name} doet je niets',
   'story.open': 'Hij staat de volgende beurt open',
   'story.broken': 'Hij is uit balans',

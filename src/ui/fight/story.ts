@@ -55,7 +55,7 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
     const told: Line = how === 'interrupted' ? { mood: 'good', text: t('story.interrupted', { name }) }
       : how === 'evaded' && lost < 1 ? { mood: 'good', text: t('story.evaded', { name }) }
       : how === 'guarded' ? { mood: 'good', text: t(lost >= 1 ? 'story.guarded' : 'story.guarded.all', { name, n: rounded(lost) }) }
-      : lost >= 1 ? { mood: 'bad', text: t('story.hurt', { name, n: rounded(lost) }) } : { mood: 'good', text: t('story.nothing', { name }) };
+      : lost >= 1 ? { mood: 'bad', text: t('story.hurt', { name, n: rounded(lost) }) } : { mood: 'good', text: t(landed.some(({ stopped }) => stopped.shield) ? 'story.shield' : 'story.nothing', { name }) };
     lines.push({ ...told, main: true });
   }
   for (const event of events) {
@@ -73,13 +73,13 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
 
 /** What it all came down to. Damage that no ability did counts too. */
 export function sumTurn(events: readonly FightEvent[]) {
-  let foe = 0; let you = 0; let healed = 0;
+  let foe = 0; let you = 0; let healed = 0; let shield = 0;
   for (const event of events) {
     if (event.type === 'damage') foe += event.amount;
-    else if (event.type === 'hurt') you += event.hp;
+    else if (event.type === 'hurt') { you += event.hp; shield += event.stopped.shield ?? 0; }
     else if (event.type === 'healed') healed += event.hp;
   }
-  return { foe, you, healed };
+  return { foe, you, healed, shield };
 }
 
 /** The few lines worth remembering: your move and his attack first, then what they led to. In the order they were told. */
