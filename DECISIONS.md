@@ -127,11 +127,12 @@ Wat de briefing openliet, één regel per keuze.
 
 ### Het gevecht in beeld
 
-- Elke zware aanval sluit een ring om je heen, die je raakt op het moment van de klap. Links daarvan staat het teken voor ontwijken, rechts dat voor opvangen, altijd op dezelfde plek.
+- Een beurt toont één ding tegelijk: jouw zet, je gewone aanval, zijn klap. Elk krijgt één getal, het totaal van alle treffers, en er is nooit meer dan één ring bij hem en één bij jou. Schade die blijft doorwerken krijgt geen getal.
+- Ontwijken zie je aan twee schaduwen naast je en een stap opzij, opvangen aan een gouden boog, geraakt worden aan een rode flits.
 - De Tennisser heeft gewrichten en slaat echt: forehand en backhand in een rally, van onder naar boven voor topspin, en voor de Ace gooit hij eerst de bal op. Andere bazen leunen voorlopig in hun geheel naar achteren en naar voren.
-- De baas houdt zijn aanloop even stil vlak voor de klap, zodat je ziet dat hij zo komt.
+- Terwijl jij kiest staat de baas stil met zijn arm al naar achteren. Aan zijn houding en de kleur van zijn racket zie je welke aanval komt.
 - Getallen staan naast de baas, niet op hem, zodat je zijn beweging blijft zien.
-- Staat hij open, dan loopt er een gouden cirkel om hem leeg. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
+- Staat hij open, dan hangt zijn racket en gloeit hij goud. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
 - Het nieuwe gevecht begint met een oefengevecht: dezelfde Tennisser, met zachtere klappen en meer rust ertussen. Kaarten zetten alles stil en alleen wat de kaart vraagt werkt, tot de laatste kaart.
 - Het oefengevecht heeft altijd dezelfde build (het Aambeeld), want de kaarten noemen de abilities bij naam. Eén volle keten vult er de Sterrenslag, zodat je hem echt gebruikt.
 - De gewone aanval heeft een eigen balk die bij elke klap oplicht met de schade. De Ontwijkmeter is weg uit het vaste beeld: je ziet alleen nog dat de volgende lichte klap mist.

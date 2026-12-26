@@ -53,12 +53,12 @@ const backhandBack = pose({ step: [0.35, -0.1, -0.2], chest: [0.05, 0.6, -0.06],
 const backhand = pose({ step: [0, 0, 0.6], chest: [0.12, 0, 0], hand: [-1.6, 4, 3.9], elbow: [-0.8, -0.3, 0.5], racket: [0.72, 0.5, 0.4], free: [3.5, 3.6, 1.8] });
 const backhandDone = pose({ step: [-0.3, 0, 0.3], chest: [0.05, -0.45, 0.05], head: [0, 0.35, 0], hand: [-4.2, 6, 1.6], racket: [-0.25, 0.95, 0.1], free: [3.8, 3.2, 0.8] });
 
-const lowBack = pose({ step: [-0.7, -1.1, -0.5], chest: [0.28, -0.9, 0.18], head: [-0.2, 0.75, -0.1], hand: [-4.9, 2.5, -1], elbow: [-1, 0.4, -0.6], racket: [-0.75, -0.55, -0.3], free: [1.2, 4.6, 4.3] });
+const lowBack = pose({ step: [0.5, 0.3, -0.4], chest: [0.12, -0.7, 0.16], head: [-0.1, 0.6, -0.1], hand: [-5.2, 6.9, 0], elbow: [-1, 0.2, -0.6], racket: [-0.88, 0.46, 0.1], free: [1.2, 4.6, 4.3] });
 const brush = pose({ step: [-0.1, -0.3, 0.8], chest: [0.1, 0.1, 0.05], hand: [-2.8, 4, 3.4], racket: [-0.5, 0.65, 0.5], free: [3.6, 4, 1.8] });
 const brushDone = pose({ step: [0.4, 0.5, 0.5], chest: [-0.12, 0.65, -0.12], head: [0.1, -0.5, 0], hand: [0.2, 8.6, 2.2], elbow: [-0.6, 0.6, 0.8], racket: [0.75, 0.35, -0.6], free: [3.9, 2.8, 0.4] });
 
-const toss = pose({ step: [0.2, -0.4, -0.2], chest: [-0.05, -0.45, 0.05], head: [-0.4, 0.3, 0], hand: [-4.2, 3.2, 0.6], racket: [-0.6, 0.3, 0.7], free: [2.4, 8.4, 2.2], freeElbow: [1, 0, 0.6] });
-const trophy = pose({ step: [0.2, -0.8, -0.8], chest: [-0.3, -0.75, 0.2], head: [-0.45, 0.5, 0], hand: [-5.3, 7, -0.2], elbow: [-1, -0.4, -0.4], racket: [-0.05, 0.97, -0.2], free: [2.2, 8.9, 1.6], freeElbow: [1, 0, 0.6] });
+const toss = pose({ step: [0.2, 0.2, -0.2], chest: [-0.05, -0.45, 0.05], head: [-0.4, 0.3, 0], hand: [-4.2, 3.2, 0.6], racket: [-0.6, 0.3, 0.7], free: [2.4, 8.4, 2.2], freeElbow: [1, 0, 0.6] });
+const trophy = pose({ step: [0.2, 0.5, -0.6], chest: [-0.24, -0.75, 0.2], head: [-0.45, 0.5, 0], hand: [-5.3, 7, -0.2], elbow: [-1, -0.4, -0.4], racket: [-0.05, 0.97, -0.2], free: [2.6, 8.6, 1.6], freeElbow: [1, 0, 0.6] });
 const drop = pose({ step: [0.1, 0, -0.3], chest: [-0.2, -0.45, 0.2], head: [-0.4, 0.3, 0], hand: [-3.9, 7.8, -0.6], elbow: [-1, 0.6, -0.2], racket: [-0.5, -0.8, -0.4], free: [3, 6, 2.6] });
 const smash = pose({ step: [0, 1.1, 1], chest: [0.12, 0.1, 0.12], head: [0.05, 0, 0], hand: [-2.7, 9.1, 1.6], elbow: [-1, 0.4, 0.2], racket: [0.1, 0.92, 0.38], free: [3.2, 2.8, 2.2] });
 const smashDone = pose({ step: [0.1, -0.6, 1.4], chest: [0.55, 0.45, -0.1], head: [-0.25, -0.3, 0], hand: [-0.2, 2.3, 3.8], elbow: [-1, 0.3, 0.3], racket: [0.55, -0.6, 0.55], free: [3.4, 2.4, 0.4] });
@@ -71,9 +71,9 @@ const reachBack = pose({ step: [0, -0.2, -0.6], chest: [-0.1, 0.6, 0], head: [0,
 const reach = pose({ step: [0, -0.3, 1.4], chest: [0.35, -0.5, 0], head: [-0.2, 0.4, 0], free: [1.4, 3.9, 5], freeElbow: [1, -0.2, 0] });
 
 /** Racket across the chest, strings towards you, the free hand on its tip: hitting this is a bad idea. */
-const ready = pose({ step: [0, -0.5, 0.5], chest: [0.16, 0, 0], head: [0.12, 0, 0], hand: [-2.8, 4.6, 3.3], elbow: [-1, -0.6, 0], racket: [0.94, 0.34, 0.06], strings: [0, 0.1, 1], free: [2.7, 5.9, 3.2], freeElbow: [1, -0.8, 0] });
-/** Out of breath, hands on his knees. */
-const open = pose({ step: [0, -0.9, 0.4], chest: [0.55, 0.1, 0.03], head: [0.3, 0.05, 0.1], hand: [-3.5, 1.3, 1.6], elbow: [-1, 0.2, 0.2], racket: [-0.35, -0.9, 0.25], free: [3, 1.2, 1.9], freeElbow: [1, 0.2, 0.2] });
+const ready = pose({ step: [0, 0.4, 0.5], chest: [0.16, 0, 0], head: [0.12, 0, 0], hand: [-3, 5.1, 3.3], elbow: [-1, -0.6, 0], racket: [0.94, 0.34, 0.06], strings: [0, 0.1, 1], free: [2.7, 6.4, 3.2], freeElbow: [1, -0.8, 0] });
+/** Out of breath, his weapon hanging, his face still up. */
+const open = pose({ step: [0, 0.3, 0.2], chest: [0.4, 0.12, 0.12], head: [-0.2, 0.05, 0.22], hand: [-3.5, 1.3, 1.6], elbow: [-1, 0.2, 0.2], racket: [-0.35, -0.9, 0.25], free: [3, 1.2, 1.9], freeElbow: [1, 0.2, 0.2] });
 const broken = pose({ step: [0.5, -0.6, -1.2], chest: [-0.35, 0.3, -0.28], head: [-0.35, 0.2, -0.3], hand: [-5.1, 4.2, 1], elbow: [-0.6, -0.6, 0], racket: [-0.85, 0.2, 0.45], free: [4.9, 5.9, 1.2], freeElbow: [0.6, -0.8, 0] });
 const cheer = pose({ step: [0, 0.3, 0], chest: [-0.15, 0.1, 0], head: [-0.25, 0, 0], hand: [-3.4, 8.8, 0.8], racket: [-0.15, 0.98, 0], free: [3.3, 7, 2], freeElbow: [1, -0.8, 0] });
 
