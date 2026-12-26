@@ -350,6 +350,7 @@ export class Home {
     const taking = Object.keys(session.build.stars).length - Object.keys(next.stars).length;
     const { text, mood } = words.forecast(session.forecast(next));
     const opponent = words.challenge(session.target.challenge.id);
+    const setback = mood === 'worse' ? session.setback(next) : undefined;
     const strength = star.kind === 'small' ? strengthOf(color ?? session.bestColor(star, session.points()) ?? 'plain', star.region) : 1;
     const numbers = words.numbers(effectsOf(app, star).map((effect) => ({ effect, strength, source: { from: 'heart' } })));
     const brighter = session.brighter(star);
@@ -358,7 +359,7 @@ export class Home {
       h('header', {}, h('div', { class: 'grow' }, h('p', { class: 'kind', style: `--own:${colorOfPoint(star.region)}` }, kind), h('h2', { test: 'star-name' }, name)), close),
       h('p', { class: 'star-line' }, words.rich(line)),
       h('p', { class: `preview ${mood}`, test: 'preview' }, sign(mood === 'better' ? 'up' : mood === 'worse' ? 'back' : 'minus', 18),
-        h('span', {}, h('b', {}, lit ? t('star.without', { text: text[0]!.toLowerCase() + text.slice(1) }) : text), h('small', {}, t('preview.against', { name: opponent })))),
+        h('span', {}, h('b', {}, lit ? t('star.without', { text: text[0]!.toLowerCase() + text.slice(1) }) : text), h('small', {}, t('preview.against', { name: opponent })), setback && h('small', { class: 'why', test: 'why-worse' }, words.texts.whyWorse(setback)))),
       numbers.length > 0 && h('details', {}, h('summary', {}, t('details')), h('ul', { class: 'numbers' }, numbers.map((one) => h('li', {}, one)))),
       h('div', { class: 'actions' },
         lit

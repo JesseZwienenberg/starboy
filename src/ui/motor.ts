@@ -96,7 +96,10 @@ export function motorPanel(app: App) {
         lead,
         h('div', { class: 'row', test: 'row' }, row.flatMap((part, i): Child[] => [
           i > 0 && h('span', { class: `passes${reversed ? ' reversed' : ''}`, style: `--own:${partColor(row[reversed ? i : i - 1]!)}` }, sign('arrow', 18)), tile(part)])),
-        h('div', { class: 'links' }, (reversed ? row.slice(1) : row.slice(0, 3)).map((part) => h('span', { style: `color:${partColor(part)}` }, words.texts.links[partDef(app, part).link].name))),
+        h('div', { class: 'links' }, (reversed ? row.slice(1) : row.slice(0, 3)).map((part) => {
+          const { link } = partDef(app, part);
+          return h('span', {}, h('button', { class: 'term', 'data-term': `link:${link}`, style: `color:${partColor(part)}` }, words.texts.links[link].name), h('small', {}, words.texts.links[link].short));
+        })),
         chosen ? about(chosen) : null,
         h('div', { class: 'bench' }, h('span', { class: 'label' }, t('motor.bench')), bench.map(tile)),
         showOrders && ordersSection(app),
