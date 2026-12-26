@@ -49,7 +49,7 @@ describe('what a star would do', () => {
     [{ change: 'reach', by: -0.03 }, 'Je zou 3% minder ver komen'],
     [{ change: 'reach', by: 0.002 }, 'Je zou een fractie verder komen'],
     [{ change: 'reserve', by: 0.15 }, 'Je zou 15% meer Reserve overhouden'],
-    [{ change: 'halt', by: 0.07 }, 'Je zou even ver komen, maar met 7% meer Reserve vlak ervoor'],
+    [{ change: 'halt', by: 0.07 }, 'Je zou even ver komen, maar met 7% meer Reserve vlak voor je strandt'],
     [{ change: 'shortage', force: 'breath', mood: 'better' }, 'Je zou even ver komen, maar met minder tekort aan Adem'],
     [{ change: 'later', phase: 5 }, 'Je zou pas vanaf fase 6 verschil merken. Zo ver kom je nu nog niet'],
   ] satisfies [Forecast, string][])('says it in one sentence', (one, text) => {
