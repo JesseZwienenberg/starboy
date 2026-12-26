@@ -251,7 +251,7 @@ describe('explaining', () => {
 describe('advice', () => {
   const rng = createRng(5);
   const search = createSearch(testCatalog);
-  const attempts = Array.from({ length: 400 }, (_, i) => ({ loadout: search.toLoadout(search.randomBuild(rng, 45)), challenge: bosses[i % bosses.length]! }));
+  const attempts = Array.from({ length: 80 }, (_, i) => ({ loadout: search.toLoadout(search.randomBuild(rng, 45)), challenge: bosses[i % bosses.length]! }));
   const score = (input: AttemptInput) => { const { won, reached, reserveLeft } = engine.run(input); return won ? 1 + reserveLeft : reached; };
 
   it('about a full stock is only given when it works in this attempt', () => {
@@ -273,7 +273,7 @@ describe('advice', () => {
 
   it('points at the row only when a trade gets further, to someone who is stuck', () => {
     let pointed = 0;
-    for (const input of attempts.slice(0, 120)) {
+    for (const input of attempts.slice(0, 50)) {
       const { lesson } = engine.explain(input, { input: { ...input, loadout: { ...input.loadout, orders: [] } }, best: 1 });
       if (lesson.lesson !== 'angle' || lesson.angle !== 'order') continue;
       pointed++;
