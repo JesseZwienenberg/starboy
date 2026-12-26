@@ -1,9 +1,10 @@
 import type {
   AttemptInput, BossDef, Build, ChallengeDef, ChallengeId, HardeningId, Loadout, OwnedThings, PointColor,
-  RegionId, SaveState, Share, SkyMap, SkyStar, StarId,
+  RegionId, SaveState, Setback, Share, SkyMap, SkyStar, StarId,
 } from '../contracts/index.ts';
 import type { ScreensInput } from '../contracts/view.ts';
 import { withStars } from '../save/upkeep.ts';
+import { whyWorse } from '../engine/index.ts';
 import { direction, forecast, type Forecast, type Mood } from './forecast.ts';
 import { createGraph, visibleSky, type SkyGraph } from '../sky/map/index.ts';
 
@@ -138,6 +139,11 @@ export class Session {
     const { target } = this;
     const won = target.challenge.kind === 'daily' ? !!this.#state.daily?.won : this.bestOf(target) >= 1;
     return forecast(this.input.engine, this.attempt(), this.attempt(next), won);
+  }
+  /** What goes wrong first in a build that does worse. */
+  setback(next: Build): Setback | undefined {
+    const { engine } = this.input;
+    return whyWorse(engine.runWithLog(this.attempt()), engine.runWithLog(this.attempt(next)));
   }
   direction(next: Build): Mood {
     return direction(this.input.engine, this.attempt(), this.attempt(next));

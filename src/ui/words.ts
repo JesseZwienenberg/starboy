@@ -1,20 +1,26 @@
-import type { Effect, Force, LoadoutEffect, PartId, Share, TermId, Texts, When } from '../contracts/index.ts';
+import type { Effect, Force, LinkId, LoadoutEffect, Named, PartId, Share, TermId, Texts, When } from '../contracts/index.ts';
 import { h, type Child } from './dom.ts';
 import type { Forecast, Mood } from './forecast.ts';
 
 const number = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
 
+/** What a part passes on, as a word that explains itself. */
+export type LinkTerm = `link:${LinkId}`;
+
 /** Everything that turns facts into words. All words come from `Texts`. */
 export class Words {
   readonly texts: Texts;
-  readonly #terms: readonly { id: TermId; name: string }[];
+  readonly #terms: readonly { id: TermId | LinkTerm; name: string }[];
   readonly #pattern: RegExp;
 
   constructor(texts: Texts) {
     this.texts = texts;
-    this.#terms = (Object.keys(texts.terms) as TermId[])
-      .filter((id) => id !== 'order' && id !== 'dayPoint')
-      .map((id) => ({ id, name: texts.terms[id].name.toLowerCase() }));
+    this.#terms = [
+      ...(Object.keys(texts.terms) as TermId[]).filter((id) => id !== 'order' && id !== 'dayPoint')
+        .map((id) => ({ id, name: texts.terms[id].name.toLowerCase() })),
+      // With their capital: in small letters these are ordinary words.
+      ...(Object.keys(texts.links) as LinkId[]).map((id) => ({ id: `link:${id}` as const, name: texts.links[id].name })),
+    ];
     const names = this.#terms.map(({ name }) => name).sort((a, b) => b.length - a.length);
     this.#pattern = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'giu');
   }
@@ -34,11 +40,11 @@ export class Words {
 
   /** The fixed words become buttons that explain themselves, each once per text. */
   readonly rich = (text: string): Child[] => {
-    const seen = new Set<TermId>();
+    const seen = new Set<TermId | LinkTerm>();
     const parts: Child[] = [];
     let from = 0;
     for (const match of text.matchAll(this.#pattern)) {
-      const term = this.#terms.find(({ name }) => name === match[0].toLowerCase());
+      const term = this.#terms.find(({ name }) => name === match[0] || name === match[0].toLowerCase());
       if (!term || seen.has(term.id)) continue;
       seen.add(term.id);
       parts.push(text.slice(from, match.index), h('button', { class: 'term', 'data-term': term.id }, match[0]));
@@ -54,6 +60,8 @@ export class Words {
     return parts;
   };
 
+  /** The name and meaning of a tapped word. */
+  readonly explain = (id: string): Named => (id.startsWith('link:') ? this.texts.links[id.slice(5) as LinkId] : this.texts.terms[id as TermId]);
   readonly challenge = (id: string) => this.texts.challenges[id]?.name ?? this.t('daily.title');
   readonly part = (id: PartId) => this.texts.parts[id].name;
   readonly force = (id: Force) => this.texts.forces[id].name;

@@ -1,4 +1,4 @@
-import type { Build, PartId, TermId } from '../contracts/index.ts';
+import type { Build, PartId } from '../contracts/index.ts';
 import type { SoundId } from '../contracts/view.ts';
 import type { RegionId } from '../contracts/index.ts';
 import { h, type Child } from './dom.ts';
@@ -35,8 +35,10 @@ export class App {
     this.host = host;
     const panels = h('div', { class: 'panels' });
     this.layers = new Layers(panels, () => {
-      // A note belongs to the screen it appeared on.
+      // A note or an explained word belongs to the screen it appeared on.
       this.#notes.replaceChildren();
+      this.#bubble?.remove();
+      this.#bubble = undefined;
       changed();
     });
     host.append(panels, this.#notes);
@@ -120,7 +122,7 @@ export class App {
     old?.remove();
     this.#bubble = undefined;
     if (!button || old?.dataset.of === button.dataset.term) return;
-    const { name, line } = this.words.texts.terms[button.dataset.term as TermId];
+    const { name, line } = this.words.explain(button.dataset.term!);
     const place = button.getBoundingClientRect();
     const above = place.top > window.innerHeight * 0.4;
     this.#bubble = h('div', {
