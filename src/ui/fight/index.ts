@@ -10,8 +10,7 @@ import { Battle } from './battle.ts';
 import { choosePage, type Choice } from './choose.ts';
 import { guidePage } from './guide.ts';
 import { Kit, type FightTrialInput } from './kit.ts';
-import { answerOf } from './answers.ts';
-import { Lesson, LESSON_BUILD, lessonLoadout, lessonSteps, practiceOf } from './lesson.ts';
+import { Lesson, LESSON_BUILD, lessonLevels, lessonLoadout, practiceOf } from './lesson.ts';
 import { lessonEndPage, outcomePage } from './outcome.ts';
 
 export type { FightTrialInput, FightTrialTexts } from './kit.ts';
@@ -28,14 +27,21 @@ export interface FightTrial {
   };
 }
 
-/** The playable trial of the new fight: choose a build, fight, see how it went. Keeps nothing on the phone. */
+/** How many practice fights were won: all this trial remembers. A browser may refuse, and then it starts at the first. */
+const PROGRESS = 'starboy-trial-level';
+const progress = {
+  read(): number { try { return Math.max(0, Math.floor(Number(localStorage.getItem(PROGRESS)))) || 0; } catch { return 0; } },
+  write(level: number) { try { localStorage.setItem(PROGRESS, String(level)); } catch { /* It still counts until the page closes. */ } },
+};
+
+/** The playable trial of the new fight: learn it in a few short ones, choose a build, fight, see how it went. */
 export function createFightTrial(input: FightTrialInput): FightTrial {
   const kit = new Kit(input);
-  const practice = new Kit({ ...input, boss: practiceOf(input.boss) });
+  const lessonBuild = input.builds.find(({ id }) => id === LESSON_BUILD)!.loadout;
+  const levels = lessonLevels(lessonBuild);
   const { host, stage, view, audio, engine, boss } = input;
   const seen = new Set<AttackId>();
-  const told = new Set<string>();
-  let choice: Choice = { build: input.builds[0]!.id, assist: true, best: 0, learned: false };
+  let choice: Choice = { build: input.builds[0]!.id, best: 0, level: Math.min(levels.length, progress.read()) };
   let battle: Battle | undefined;
   let manual = false;
   let starting = false;
@@ -51,14 +57,14 @@ export function createFightTrial(input: FightTrialInput): FightTrial {
     // What was unfolded stays unfolded when something else is chosen.
     const open = new Set([...home.querySelectorAll('details[open]')].map((one) => (one as HTMLElement).dataset.testid));
     const top = home.querySelector('.body')?.scrollTop ?? 0;
-    const page = choosePage(kit, choice, {
+    const page = choosePage(kit, choice, levels.length, {
       change(next) {
         choice = { ...choice, ...next };
         audio.play('tap');
         showChoose();
       },
       fight: () => void fight(),
-      learn: () => void learn(),
+      learn: () => void learn(choice.level % levels.length),
       guide() {
         audio.play('tap');
         const layer: Layer = { element: guidePage(kit, () => layers.close(layer)), render: () => {} };
@@ -72,32 +78,33 @@ export function createFightTrial(input: FightTrialInput): FightTrial {
 
   function fight(replacing?: Layer) {
     const now = loadout();
-    const next: Battle = new Battle(kit, { loadout: now, seen, told, assist: choice.assist, done: (result, commands) => ended(next, result, commands) });
+    const next: Battle = new Battle(kit, { loadout: now, seen, done: (result, commands) => ended(next, result, commands) });
     return show(next, input.boss, now, replacing);
   }
 
-  /** The practice fight. It always uses the same build, because its cards speak of those abilities. */
-  function learn(replacing?: Layer) {
-    const now = lessonLoadout(input.builds.find(({ id }) => id === LESSON_BUILD)!.loadout);
-    const { boss: warmingUp } = practice.input;
-    const defends = ({ place, which }: Slot) => {
-      const ability = now.abilities[place]![which];
-      return warmingUp.attacks.some((attack) => ['evade', 'guard'].includes(answerOf(ability, attack)?.kind ?? ''));
-    };
-    // Its cards explain what the tips would say; the real fight still stops at every new attack.
-    for (const id of ['chain', 'burst', 'breath']) told.add(id);
+  /** A practice fight. It always uses the same build, because its cards speak of those abilities. */
+  function learn(at: number, replacing?: Layer) {
+    const level = levels[at]!;
+    const now = lessonLoadout(lessonBuild, level);
+    const opponent = practiceOf(boss, level);
+    const practice = new Kit({ ...input, boss: opponent });
+    const last = at === levels.length - 1;
     const next: Battle = new Battle(practice, {
-      loadout: now, seen: new Set(), told, assist: false, lesson: new Lesson(lessonSteps(now), defends),
+      loadout: now, seen, lesson: new Lesson(level),
       done: (result) => {
         if (result.why === 'gaveUp') { layers.close(next); return; }
-        // The abilities he just learned are the best place to start.
-        choice = { ...choice, learned: true, build: LESSON_BUILD };
-        after(next, (layer) => lessonEndPage(practice, result.won, {
-          real: () => { audio.play('tap'); layers.close(layer); }, again: () => { audio.play('tap'); void learn(layer); },
+        if (result.won && at >= choice.level) {
+          choice = { ...choice, level: at + 1, build: LESSON_BUILD };
+          progress.write(choice.level);
+        }
+        after(next, (layer) => lessonEndPage(practice, {
+          level, won: result.won, last,
+          next: () => { audio.play('tap'); if (last) layers.close(layer); else void learn(at + 1, layer); },
+          again: () => { audio.play('tap'); void learn(at, layer); },
         }));
       },
     });
-    return show(next, warmingUp, now, replacing);
+    return show(next, opponent, now, replacing);
   }
 
   async function show(next: Battle, opponent: FightBossDef, now: FightLoadout, replacing?: Layer) {

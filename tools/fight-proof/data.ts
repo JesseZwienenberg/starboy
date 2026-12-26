@@ -1,8 +1,13 @@
-/** Placeholder data for the proof. It shows that the contracts can hold the design; the numbers are a starting point. */
+/** Placeholder data for the proof, from before the fight went in turns: here attacks still take time. It shows that the contracts can hold the design; the numbers are a starting point. */
 import type {
-  AbilityDef, AttackDef, DamageType, ElementDef, ElementId, FightBossDef, FightHardeningDef, FoeDef, LinkDef, PlainStat,
+  AbilityDef, AttackDef, DamageType, ElementDef, ElementId, FightBossDef, FightHardeningDef, FightPhase, FoeDef, LinkDef, PlainStat,
   PlayerStep, ReactionDef, StatEffect, StatId, StatusDef, StatusId,
 } from '../../src/contracts/fight/index.ts';
+
+export interface TimedAttack extends AttackDef { windup: number; recovery: number }
+export interface TimedPhase extends FightPhase { between: number }
+export type TimedBoss = Omit<FightBossDef, 'attacks' | 'phases'> & { attacks: readonly TimedAttack[]; phases: readonly TimedPhase[] };
+export interface TimedStyle { reaction: number; answers: boolean; chains: boolean }
 
 export const BASE: Readonly<Record<PlainStat, number>> = {
   power: 100, abilityPower: 100, attackSpeed: 0.8, haste: 0, critChance: 0.1, critDamage: 0.5, armorPierce: 0, resistPierce: 0,
@@ -93,7 +98,7 @@ export const reactions: readonly ReactionDef[] = [
   react('midnight-snack', 'drowsy', 'seasoned', { do: 'heal', amount: { abilityPower: 0.7 } }, { do: 'rest', element: 'all', share: 0.1 }),
 ];
 
-const attack = (id: string, weight: AttackDef['weight'], windup: number, type: DamageType, damage: number, answers: AttackDef['answers'], more: Partial<AttackDef> = {}): AttackDef =>
+const attack = (id: string, weight: AttackDef['weight'], windup: number, type: DamageType, damage: number, answers: AttackDef['answers'], more: Partial<TimedAttack> = {}): TimedAttack =>
   ({ id, weight, windup, recovery: 10, hits: [{ at: 0, type, damage }], answers, motion: 'swing', ...more });
 const both = { evade: true, guard: true };
 const evadeOnly = { evade: true, guard: false };
@@ -103,7 +108,7 @@ const volley = (type: DamageType, damage: number, count: number, gap: number) =>
 const hardening = (id: string, ...rules: FightHardeningDef['rules']): FightHardeningDef => ({ id, rules });
 const foe = (id: string, hp: number, armor: number, resist: FoeDef['resist'], balance = 100, more: Partial<FoeDef> = {}): FoeDef => ({ id, hp, armor, resist, balance, brokenFor: 40, ...more });
 
-export const bosses: readonly FightBossDef[] = [
+export const bosses: readonly TimedBoss[] = [
   {
     id: 'tennis-player', kind: 'boss', model: 'tennis-player', theme: 'tennis-player', timeLimit: 2700,
     foes: [foe('body', 22000, 40, { venom: -0.25, impact: 0.1, dream: 0.2 }, 130)],

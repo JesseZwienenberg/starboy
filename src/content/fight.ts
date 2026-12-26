@@ -1,4 +1,5 @@
 /** Teksten bij het nieuwe gevecht. Elk id uit de data heeft hier een naam en een zin. */
+import { TICKS_PER_TURN } from '../contracts/fight/index.ts';
 import type {
   AttackId, DamageType, FightCause, FightReport, FightRule, FightTexts, StatId,
 } from '../contracts/fight/index.ts';
@@ -6,9 +7,8 @@ import type { Named } from '../contracts/index.ts';
 import { parts } from './words.ts';
 
 const named = (name: string, line: string): Named => ({ name, line });
-const number = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-const seconds = (ticks: number) => `${number.format(ticks / 10)} s`;
+const turns = (ticks: number) => { const n = Math.max(1, Math.round(ticks / TICKS_PER_TURN)); return n === 1 ? 'één beurt' : `${n} beurten`; };
 
 const damageTypes: FightTexts['damageTypes'] = {
   impact: named('Slag', 'Harde klappen. Pantser houdt ze tegen.'),
@@ -32,7 +32,7 @@ const stats = {
   statusDuration: named('Statusduur', 'Hoe lang een status op hem blijft.'),
   breakPower: named('Balans breken', 'Hoe snel hij door jouw klappen uit balans raakt.'),
   maxHp: named('Leven', 'Is het op, dan is het gevecht voorbij.'),
-  regen: named('Herstel', 'Zoveel leven komt er elke seconde vanzelf bij.'),
+  regen: named('Herstel', 'Zoveel leven komt er elke beurt vanzelf bij.'),
   healPower: named('Genezing', 'Hoeveel sterker alles is wat je geneest.'),
   lifesteal: named('Leven stelen', 'Dit deel van je schade krijg je terug als leven.'),
   armor: named('Pantser', 'Houdt een deel van elke Slag tegen. Sterk tegen kleine klappen.'),
@@ -40,10 +40,10 @@ const stats = {
   maxShield: named('Sterrenschild', 'Vangt klappen op vóór je leven, en komt terug als je even niet geraakt wordt.'),
   shieldRecharge: named('Schildherstel', 'Hoe snel je Sterrenschild weer volloopt.'),
   shieldWait: named('Wachttijd van je schild', 'Zo lang moet je niet geraakt worden voordat je schild terugkomt.'),
-  delay: named('Uitstel', 'Dit deel van een klap komt pas in de seconden erna. Ruim je het op, dan voel je het nooit.'),
+  delay: named('Uitstel', 'Dit deel van een klap komt pas in de beurten erna. Ruim je het op, dan voel je het nooit.'),
   guardPower: named('Opvangkracht', 'Hoeveel meer je tegenhoudt als je een klap opvangt.'),
   maxBreath: named('Adem', 'Hiermee betaal je de meeste abilities. Komt vanzelf terug.'),
-  breathRegen: named('Ademherstel', 'Zoveel Adem krijg je elke seconde terug.'),
+  breathRegen: named('Ademherstel', 'Zoveel Adem krijg je elke beurt terug.'),
   maxFocus: named('Focus', 'Hiermee betaal je je zwaarste klappen. Komt alleen van raken, ontwijken en een volle keten.'),
   focusGain: named('Focus verdienen', 'Hoeveel Focus je krijgt van alles wat Focus geeft.'),
   startFocus: named('Focus bij de start', 'Hiermee begin je het gevecht.'),
@@ -87,21 +87,21 @@ export const fightTexts: FightTexts = {
   statuses: {
     cracked: named('Barst', 'Zijn pantser en weerstand zijn minder waard.'),
     burning: named('Brand', 'Hij verliest snel leven, maar niet lang.'),
-    soaked: named('Doorweekt', 'Zijn aanloop duurt langer, dus je hebt meer tijd.'),
+    soaked: named('Doorweekt', 'Zijn klappen zijn zwakker.'),
     poisoned: named('Vergiftigd', 'Hij verliest steeds wat leven. Het stapelt tot vijf keer.'),
     drowsy: named('Slaperig', 'Zijn klappen zijn zwakker.'),
     seasoned: named('Gekruid', 'Reacties op hem zijn sterker.'),
   },
   ailments: {
-    bleeding: named('Bloeden', 'Je verliest elke seconde wat leven.'),
+    bleeding: named('Bloeden', 'Je verliest elke beurt wat leven.'),
     scorched: named('Verbrand', 'Genezing helpt je minder.'),
     chilled: named('Verkild', 'Je Adem komt langzamer terug.'),
     heavy: named('Zware benen', 'Je abilities zijn later weer klaar.'),
     doubt: named('Twijfel', 'Je krijgt minder Focus.'),
-    exposed: named('Uit positie', 'Klappen komen even harder aan.'),
+    exposed: named('Uit positie', 'Klappen komen een beurt lang harder aan.'),
   },
   reactions: {
-    steam: named('Stoom', 'Brand en Doorweekt: een golf schade, en je bent even niet te raken.'),
+    steam: named('Stoom', 'Brand en Doorweekt: een golf schade, en jij krijgt een laagje schild.'),
     flash: named('Steekvlam', 'Brand en Vergiftigd: het gif vat vlam.'),
     forge: named('Smeden', 'Brand en Barst: een klap die hem bijna uit balans slaat.'),
     'fever-dream': named('Koortsdroom', 'Brand en Slaperig: schade, en jij krijgt Focus.'),
@@ -125,7 +125,7 @@ export const fightTexts: FightTexts = {
     overtake: named('Inhalen', 'Een tijd lang ben je veel sneller.'),
     'long-run': named('Duurloop', 'Je herstelt een tijd lang, en iedereen wordt wat frisser.'),
     wave: named('Golfslag', 'Een golf die alles voor je raakt.'),
-    dive: named('Duik', 'Je bent even weg, en komt boven met een laagje schild.'),
+    dive: named('Duik', 'Je ontwijkt deze beurt, en komt boven met een laagje schild.'),
     'deep-breath': named('Diepe Teug', 'In één keer veel Adem terug.'),
     hammer: named('Hamerslag', 'Een zware klap die zijn balans breekt.'),
     'anvil-guard': named('Aambeeld', 'Je vangt een klap op en slaat meteen terug.'),
@@ -145,7 +145,7 @@ export const fightTexts: FightTexts = {
   },
   attacks: {
     rally: attack('Rally', 'Je verdediging doet het werk', 'Een reeks snelle, lichte ballen.', 'Lichte klappen. Bewaar je ontwijkingen voor iets groters.'),
-    ace: attack('Ace', 'Alleen ontwijken helpt', 'Eén bal, zo hard als hij kan.', 'Opvangen lukt niet, ontwijken wel. Daarna staat hij even open, en komt alles wat jij doet harder aan.'),
+    ace: attack('Ace', 'Alleen ontwijken helpt', 'Eén bal, zo hard als hij kan.', 'Opvangen lukt niet, ontwijken wel. Daarna staat hij een beurt open, en komt alles wat jij doet harder aan.'),
     'top-spin': attack('Topspin', 'Ontwijk hem of vang hem op', 'Een bal vol Gif die hoog opspringt.', 'Raakt hij je, dan sta je even uit positie en komt alles daarna harder aan.'),
     'ready-stance': attack('In de Startblokken', 'Stop met slaan', 'Hij staat klaar en wacht op jou.', 'Elke ability die hem nu raakt, zit straks in zijn volgende klap. Rust liever uit, of genees.'),
     'stone-fist': attack('Stenen Vuist', 'Opvangen werkt, ontwijken niet', 'Een vuist zo breed als de weg.', 'Te breed om te ontwijken. Vang hem op.'),
@@ -153,7 +153,7 @@ export const fightTexts: FightTexts = {
     'heat-haze': attack('Hittegolf', 'Alleen je voorbereiding helpt', 'De weg begint te trillen.', 'Vuur waar je niet achter kunt schuilen. Weerstand tegen Vuur helpt.'),
     'stack-up': attack('Stapelen', 'Onderbreek hem', 'Hij stapelt stenen op zijn schouders.', 'Onderbreek je hem niet, dan heeft hij een tijd veel meer pantser.'),
     doubt: attack('Twijfel', 'Alleen je voorbereiding helpt', 'Is dit wel goed genoeg?', 'Gaat dwars door je Sterrenschild en kost je Focus.'),
-    'strike-out': attack('Doorstrepen', 'Onderbreek hem', 'Een dikke streep door je laatste idee.', 'De ability die je het laatst gebruikte is tien seconden weg.'),
+    'strike-out': attack('Doorstrepen', 'Onderbreek hem', 'Een dikke streep door je laatste idee.', 'De ability die je het laatst gebruikte is een paar beurten weg.'),
     crumple: attack('Verfrommelen', 'Alleen ontwijken helpt', 'De bladzijde krult om je heen.', 'Gaat door je schild. Ontwijk hem, daarna ligt hij open.'),
     'paper-cuts': attack('Papiersneetjes', 'Je verdediging doet het werk', 'Zes scherpe randjes.', 'Klein, maar het zijn er veel.'),
     bite: attack('Beet', 'Je verdediging doet het werk', 'Een kop hapt toe.', 'Een lichte klap tussendoor.'),
@@ -176,7 +176,7 @@ export const fightTexts: FightTexts = {
       case 'healing': return rule.params.factor < 1 ? named('Slecht helend', 'Genezing helpt minder.') : named('Goed helend', 'Genezing helpt meer.');
       case 'regrowsArmor': return named('Aangroeien', 'Zijn pantser groeit terug, tenzij er een Barst in zit.');
       case 'fallenAnger': return named('Kwader en kwader', 'Elke kop die valt, maakt de rest sneller en sterker.');
-      case 'fallenReturns': return named('Weer terug', `Een gevallen kop komt na ${seconds(rule.params.ticks)} terug.`);
+      case 'fallenReturns': return named('Weer terug', `Een gevallen kop komt na ${turns(rule.params.ticks)} terug.`);
       case 'weather': return named('Omstandigheden', fightTexts.ailments[rule.params.ailment].line);
       case 'damageDone': return rule.params.factor < 1 ? named('Taai', 'Je doet minder schade.') : named('Teer', 'Je doet meer schade.');
       case 'bossDamage': return rule.params.factor > 1 ? named('Harder', 'Zijn klappen zijn zwaarder.') : named('Zachter', 'Zijn klappen zijn lichter.');
@@ -200,7 +200,7 @@ export const fightTexts: FightTexts = {
       }
       case 'layerIgnored': return `Je ${fightTexts.layers[cause.layer].name.toLowerCase()} deed bijna niets: ${the(cause.attack)} trekt zich er niets van aan.`;
       case 'resisted': return `Hij kan goed tegen ${damageTypes[cause.type].name}, en daar kwam ${percent(cause.share)} van je schade vandaan.`;
-      case 'outOfBreath': return `Je zat ${seconds(cause.ticks)} zonder genoeg Adem om iets te doen.`;
+      case 'outOfBreath': return `Je zat ${turns(cause.ticks)} zonder genoeg Adem om iets te doen.`;
       case 'tired': return `${parts[cause.element].name} was op het eind doodmoe en sloeg daardoor veel zwakker.`;
       case 'chainRarely': return `Je volgde je keten maar in ${percent(cause.share)} van je zetten. Wat elementen elkaar geven, bleef zo liggen.`;
       case 'openingMissed': return `Na ${the(cause.attack)} stond hij ${cause.times === 1 ? 'één keer' : `${cause.times} keer`} open zonder dat je toesloeg.`;

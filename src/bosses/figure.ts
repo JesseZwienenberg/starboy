@@ -174,7 +174,7 @@ export function createBossFigure(name: string, model: BossModel): BossFigure {
       if (!rig) return;
       const goal = rig.pose(doing, time);
       // Follows fast enough for a blow to stay a blow, and slow enough to never jump from one pose to another.
-      const share = 1 - Math.exp(-(doing.acting ? 26 : 9) * delta);
+      const share = 1 - Math.exp(-(doing.holding ? 6 : doing.acting ? 26 : 9) * delta);
       pose = pose?.map((value, i) => value + (goal[i]! - value) * share) ?? goal;
       rig.place(pose, matrices);
     },

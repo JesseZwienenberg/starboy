@@ -111,8 +111,7 @@ Wat de briefing openliet, één regel per keuze.
 - Een ster laat zien wat hij met je eigenschappen doet en nooit hoeveel hij tegen een baas scheelt; `compare` in het contract krijgt daarom geen tegenstander mee.
 - Het nieuwe gevecht wordt naast het oude spel gebouwd en vervangt het pas als alles klopt.
 - Alleen je abilities tellen mee voor wat de Tennisser terugslaat als hij klaarstaat. Je gewone aanval gaat vanzelf, dus die kun je niet inhouden.
-- Een ontwijking hoeft alleen op een ability met aanloop te wachten, zodat je nooit geraakt wordt omdat je net iets anders deed.
-- De keten wordt per stap sterker: 20%, 50% en 140% extra op de tweede, derde en vierde plek. Zo loont afmaken meer dan af en toe een buurman gebruiken.
+- De keten wordt per stap sterker: 50%, 110% en 200% extra op de tweede, derde en vierde plek. Zo loont afmaken meer dan af en toe een buurman gebruiken.
 - Herstel is klein gehouden, anders win je door te wachten en telt geen enkele fout.
 - Kies je tijdens het stilzetten een verdediging terwijl het nog te vroeg is, dan komt die vanzelf op het juiste moment. Wie stilzet, hoeft dus nooit te klokken.
 - De eerste keer dat een zware aanval komt, staat het gevecht vanzelf stil met uitleg. Dat kan uit.
@@ -120,20 +119,25 @@ Wat de briefing openliet, één regel per keuze.
 - Elke soort aankondiging heeft een eigen geluid: ontwijken klinkt omhoog, opvangen laag en gelijk, onderbreken onrustig, en wat je alleen kunt ondergaan daalt.
 - Zet je de app weg, dan staat het gevecht stil.
 - Elk element heeft één ability die Focus kost in plaats van Adem, en Focus komt langzamer binnen. Eerst stond Focus bijna altijd vol en was sparen geen keuze.
-- Smash en Gloeiende Klap doen 60% extra als de baas open is of uit balans. Zo is bewaren meer waard dan meteen uitgeven.
+- Smash en Gloeiende Klap doen 50% extra als de baas open is of uit balans. Zo is bewaren meer waard dan meteen uitgeven.
+- Per beurt kunnen hooguit twee statussen samen reageren, en schade die doorwerkt komt één keer per beurt. Zo blijft te volgen waar elk getal vandaan komt.
+- Een zet die niet kan, laat de beurt niet beginnen: je verliest nooit een beurt door een misser op het scherm.
+- Valt de baas uit balans, dan vervalt zijn eerstvolgende aanval. Een snellere baas slaat niet vaker, maar harder.
 - Eén gemiste Ace overleef je met elke proefbuild vanaf vol leven; niets beantwoorden verlies je nog steeds altijd.
 - Genezen is gehalveerd en de Rally slijt harder. Eerst eindigde bijna elke winnaar op vol leven, waardoor tempo en volgorde niets uitmaakten.
 - Een lichte aanval krijgt in het verslag nooit het advies om er iets voor te bewaren: daar is je verdediging voor.
 
 ### Het gevecht in beeld
 
-- Elke zware aanval sluit een ring om je heen, die je raakt op het moment van de klap. Links daarvan staat het teken voor ontwijken, rechts dat voor opvangen, altijd op dezelfde plek.
+- Een beurt toont één ding tegelijk: jouw zet, je gewone aanval, zijn klap. Elk krijgt één getal, het totaal van alle treffers, en er is nooit meer dan één ring bij hem en één bij jou. Schade die blijft doorwerken krijgt geen getal.
+- Ontwijken zie je aan twee schaduwen naast je en een stap opzij, opvangen aan een gouden boog, geraakt worden aan een rode flits.
 - De Tennisser heeft gewrichten en slaat echt: forehand en backhand in een rally, van onder naar boven voor topspin, en voor de Ace gooit hij eerst de bal op. Andere bazen leunen voorlopig in hun geheel naar achteren en naar voren.
-- De baas houdt zijn aanloop even stil vlak voor de klap, zodat je ziet dat hij zo komt.
+- Terwijl jij kiest staat de baas stil met zijn arm al naar achteren. Aan zijn houding en de kleur van zijn racket zie je welke aanval komt.
 - Getallen staan naast de baas, niet op hem, zodat je zijn beweging blijft zien.
-- Staat hij open, dan loopt er een gouden cirkel om hem leeg. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
-- Het nieuwe gevecht begint met een oefengevecht: dezelfde Tennisser, met zachtere klappen en meer rust ertussen. Kaarten zetten alles stil en alleen wat de kaart vraagt werkt, tot de laatste kaart.
-- Het oefengevecht heeft altijd dezelfde build (het Aambeeld), want de kaarten noemen de abilities bij naam. Eén volle keten vult er de Sterrenslag, zodat je hem echt gebruikt.
-- De gewone aanval heeft een eigen balk die bij elke klap oplicht met de schade. De Ontwijkmeter is weg uit het vaste beeld: je ziet alleen nog dat de volgende lichte klap mist.
-- Boven een element dat oplicht staat wat het meekrijgt, en op elke ability staat in één woord waar hij voor is.
-- Bij een zware aanval zegt de aankondiging of je moet wachten of nu kunt tikken. Welke van de gouden knoppen het beste is, zegt het spel niet.
+- Staat hij open, dan hangt zijn racket en gloeit hij goud. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
+- Het nieuwe gevecht gaat in beurten van vier seconden met één zet per keer. In de doorlopende versie deed je bijna één ability per seconde, en was niet te volgen wat er gebeurde.
+- Tik je een zet aan, dan rekent het spel de beurt echt vooruit en toont het wat jullie allebei verliezen. Dat mag, want het zegt niets over latere beurten: vooruitdenken doe je zelf.
+- Een gouden rand om een knop betekent dat die tegen deze aanval helpt. Of het slim is om hem nu te gebruiken, zegt het spel niet.
+- Tijdens een beurt staat er één regel tekst tegelijk. Bij de volgende keuze lees je hooguit drie regels terug: jouw zet, zijn klap en het belangrijkste gevolg.
+- Kritiek, balans, vermoeidheid en opbouw van statussen hebben geen eigen balk meer. Ze tellen mee in de voorspelling en staan in de uitleg.
+- Leren gaat in vier korte oefengevechten met steeds meer knoppen, altijd met dezelfde build. Hoe ver je bent staat los van het opgeslagen spel.

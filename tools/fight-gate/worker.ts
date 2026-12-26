@@ -1,5 +1,6 @@
 import { parentPort } from 'node:worker_threads';
 import type { BotStyle, FightRule } from '../../src/contracts/fight/index.ts';
+import { TICKS_PER_TURN } from '../../src/contracts/fight/index.ts';
 import { bosses } from '../../src/fight/data/bosses.ts';
 import { play } from '../../src/fight/bot.ts';
 import { loadoutOf, planOf, pointsOf, type Layer } from './players.ts';
@@ -16,7 +17,7 @@ export interface Task {
 }
 export interface Played {
   index: number; row: string[]; picks: string[];
-  won: boolean; reached: number; hpLeft: number; seconds: number; fullChains: number; reactions: number;
+  won: boolean; reached: number; hpLeft: number; turns: number; fullChains: number; reactions: number;
 }
 
 function perform(task: Task): Played[] {
@@ -30,7 +31,7 @@ function perform(task: Task): Played[] {
     const { result, events } = play({ loadout: loadoutOf(plan), opponent: { ...boss, rules } }, task.style, true);
     return {
       index, row: plan.row, picks: plan.row.flatMap((element) => plan.picks[element]),
-      won: result.won, reached: result.reached, hpLeft: result.hpLeft, seconds: result.ticks / 10,
+      won: result.won, reached: result.reached, hpLeft: result.hpLeft, turns: result.ticks / TICKS_PER_TURN,
       fullChains: events.filter((event) => event.type === 'chainFull').length, reactions: events.filter((event) => event.type === 'reaction').length,
     };
   });

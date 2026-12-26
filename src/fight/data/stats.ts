@@ -16,18 +16,18 @@ const PLAIN: Readonly<Record<PlainStat, Row>> = {
   armorPierce: percent(0, { min: 0, max: 0.9 }), resistPierce: percent(0, { min: 0, max: 0.9 }),
   statusPower: percent(1, { min: 0 }), statusDuration: percent(1, { min: 0.25 }), breakPower: percent(1, { min: 0 }),
 
-  maxHp: number(1000, { min: 1 }), regen: perSecond(1, { min: 0 }), healPower: percent(1, { min: 0 }),
+  maxHp: number(1000, { min: 1 }), regen: perSecond(1.5, { min: 0 }), healPower: percent(1, { min: 0 }),
   lifesteal: percent(0, { min: 0, max: 0.3 }),
   armor: number(30, { min: 0 }), evasion: percent(0.05, { min: 0, max: 0.6 }),
-  maxShield: number(0, { min: 0 }), shieldRecharge: percent(0.2, { min: 0 }),
-  shieldWait: seconds(6, { min: 2, lessIsBetter: true }),
+  maxShield: number(0, { min: 0 }), shieldRecharge: percent(0.1, { min: 0 }),
+  shieldWait: seconds(8, { min: 4, lessIsBetter: true }),
   delay: percent(0, { min: 0, max: 0.6 }), guardPower: percent(0, { min: 0, max: 0.5 }),
 
-  maxBreath: number(100, { min: 20 }), breathRegen: perSecond(6, { min: 0 }),
+  maxBreath: number(100, { min: 20 }), breathRegen: perSecond(1.25, { min: 0 }),
   maxFocus: number(100, { min: 0 }), focusGain: percent(1, { min: 0 }), startFocus: number(0, { min: 0 }),
-  fatigueGain: percent(1, { min: 0.3, lessIsBetter: true }), fatigueRecovery: percent(0.01, { min: 0 }),
-  linkPower: percent(1, { min: 0 }), chainTime: seconds(6, { min: 1, max: 20 }),
-  dodgeCharges: number(2, { min: 0, max: 5 }), dodgeRecharge: seconds(14, { min: 6, lessIsBetter: true }),
+  fatigueGain: percent(1, { min: 0.3, lessIsBetter: true }), fatigueRecovery: percent(0.015, { min: 0 }),
+  linkPower: percent(1, { min: 0 }), chainTime: seconds(12, { min: 4, max: 28 }),
+  dodgeCharges: number(2, { min: 0, max: 5 }), dodgeRecharge: seconds(20, { min: 8, lessIsBetter: true }),
 };
 const groupOf = (stat: PlainStat): StatGroup =>
   (['offence', 'defence', 'resources'] as const).find((group) => PLAIN_STATS[group].includes(stat))!;

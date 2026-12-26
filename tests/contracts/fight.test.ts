@@ -1,6 +1,6 @@
 /** The placeholder data of the proof shows that the contracts hold the design, and guards its promises. */
 import { describe, expect, it } from 'vitest';
-import { LONGEST_FIGHT, SHORTEST_WARNING, STATUS_IDS } from '../../src/contracts/fight/index.ts';
+import { LONGEST_FIGHT, STATUS_IDS } from '../../src/contracts/fight/index.ts';
 import { abilities, bosses, bursts, elements, links, reactions, statuses } from '../../tools/fight-proof/data.ts';
 import { mulberry, randomFighter } from '../../tools/fight-proof/players.ts';
 import { fight } from '../../tools/fight-proof/sim.ts';
@@ -29,12 +29,6 @@ describe('the fight as data', () => {
   it('never lasts longer than five minutes', () => {
     expect(LONGEST_FIGHT).toBe(3000);
     for (const { id, timeLimit } of bosses) expect(timeLimit, id).toBeLessThanOrEqual(LONGEST_FIGHT);
-  });
-
-  it('announces everything the player has to answer', () => {
-    for (const boss of bosses) for (const { id, weight, windup } of boss.attacks) {
-      if (weight !== 'minor') expect(windup, id).toBeGreaterThanOrEqual(SHORTEST_WARNING);
-    }
   });
 
   it('only plans attacks that exist', () => {

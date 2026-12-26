@@ -1,33 +1,28 @@
 /** Turns steps and stats into lines with numbers, for who stops to read. All words come from `src/content`. */
-import type { AbilityDef, Amount, Effect, FightTexts, PlayerStep, StatDef, StatSheet, Ticks, WhichElement } from '../../contracts/fight/index.ts';
+import { TICKS_PER_SECOND, TICKS_PER_TURN, type AbilityDef, type Amount, type Effect, type FightTexts, type PlayerStep, type StatDef, type StatSheet, type Ticks, type WhichElement } from '../../contracts/fight/index.ts';
 
 export type Say = (key: string, values?: Readonly<Record<string, string | number>>) => string;
 
 const whole = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 });
 const tenth = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
-const countdown = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export const rounded = (value: number) => whole.format(value);
 export const percent = (share: number) => `${Math.round(share * 100)}%`;
-/** For a length: "9 s", "2,5 s". */
-export const seconds = (ticks: Ticks) => `${tenth.format(ticks / 10)} s`;
-/** For something that runs down: always with a decimal, so the line stands still. */
-export const ticking = (ticks: Ticks) => countdown.format(Math.max(0, ticks) / 10);
-export const minutes = (ticks: Ticks) => {
-  const all = Math.ceil(ticks / 10);
-  return `${Math.floor(all / 60)}:${String(all % 60).padStart(2, '0')}`;
+/** For a length: "1 beurt", "3 beurten". What has begun counts as a whole turn. */
+export const turns = (say: Say, ticks: Ticks) => {
+  const n = Math.max(1, Math.ceil(ticks / TICKS_PER_TURN));
+  return say(n === 1 ? 'turns.one' : 'turns.many', { n });
 };
-
 export function amountOf(amount: Amount, sheet: StatSheet): number {
   return (amount.base ?? 0) + (amount.power ?? 0) * sheet.power + (amount.abilityPower ?? 0) * sheet.abilityPower
     + (amount.ofMaxHp ?? 0) * sheet.maxHp + (amount.ofMaxShield ?? 0) * sheet.maxShield + (amount.ofArmor ?? 0) * sheet.armor;
 }
 
-export function statValue(stat: Pick<StatDef, 'show'>, value: number): string {
+export function statValue(stat: Pick<StatDef, 'show'>, value: number, say: Say): string {
   switch (stat.show) {
     case 'percent': return percent(value);
-    case 'seconds': return `${tenth.format(value)} s`;
-    case 'perSecond': return `${tenth.format(value)}/s`;
+    case 'seconds': return turns(say, value * TICKS_PER_SECOND);
+    case 'perSecond': return say('turns.per', { n: tenth.format(value * TICKS_PER_TURN / TICKS_PER_SECOND) });
     case 'number': return tenth.format(value);
   }
 }
@@ -76,9 +71,9 @@ export class Describer {
       }
       case 'status': return [say('step.status', { status: this.#texts.statuses[step.status].name })];
       case 'burstStatus': return [say('step.burstStatus', { n: percent(step.factor) })];
-      case 'evade': return [say('step.evade', { n: seconds(step.ticks) })];
+      case 'evade': return [say('step.evade')];
       case 'guard': return [
-        say('step.guard', { n: seconds(step.ticks), share: percent(Math.min(1, step.share + sheet.guardPower)) }),
+        say('step.guard', { share: percent(Math.min(1, step.share + sheet.guardPower)) }),
         ...(step.riposte ?? []).filter((one) => one.do === 'damage').map((one) => say('step.riposte', { n: rounded(amountOf(one.amount, sheet)) })),
       ];
       case 'interrupt': return [say('step.interrupt')];
@@ -88,8 +83,8 @@ export class Describer {
       case 'cureAilment': return [say('step.cureAilment')];
       case 'gain': return [say(`step.gain.${step.resource}`, { n: step.amount })];
       case 'rest': return [say('step.rest', { who: this.#which(step.element), n: percent(step.share) })];
-      case 'speedUp': return [say('step.speedUp', { who: this.#which(step.element), n: seconds(step.ticks) })];
-      case 'buff': return step.effects.flatMap((effect) => this.#effect(effect)).map((line) => say('step.buff', { line, n: seconds(step.ticks) }));
+      case 'speedUp': return [say('step.speedUp', { who: this.#which(step.element), n: turns(say, step.ticks) })];
+      case 'buff': return step.effects.flatMap((effect) => this.#effect(effect)).map((line) => say('step.buff', { line, n: turns(say, step.ticks) }));
     }
   }
 }
