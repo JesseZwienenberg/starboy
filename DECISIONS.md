@@ -39,6 +39,10 @@ Wat de briefing openliet, één regel per keuze.
 - Een gekleurd of wit punt laat zijn eigen kleur achter in de stralen van de ster, zodat je later nog ziet van welke dag hij kwam.
 - De beeldkwaliteit zakt alleen als dat echt sneller is; een telefoon die zelf op 30 beelden per seconde staat houdt het scherpe beeld.
 - De verticale strepen uit de stijlproef kwamen doordat de gloed in één sprong werd verkleind; hij wordt nu stap voor stap gehalveerd en weer opgebouwd.
+- Nieuw gevecht: een ability is een wiel van zes kleine sterren met de abilityster in het midden en zijn wendingen daarachter; abilities die je al kent hebben een wiel met alleen wendingen, dicht bij het Hart.
+- Nieuw gevecht: elk sterrenbeeld gaat over hooguit drie soorten kleine sterren, zodat de weg die je kiest ook een keuze is.
+- Nieuw gevecht: elke soort ster heeft een eigen vorm (ring, ruit, driehoek, twee kleuren), niet alleen een eigen kleur.
+- Nieuw gevecht: kies je een ster buiten bereik, dan tekent de hemel de kortste weg erheen in goud. Dat is een route, geen advies.
 
 ## Motor
 

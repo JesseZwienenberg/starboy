@@ -17,6 +17,9 @@ const arc = (radius: number, from: number, to: number, x = 0, y = 0): Point[] =>
 const tick = (angle: number, from: number, to: number): Point[] =>
   [[Math.cos(angle) * from, Math.sin(angle) * from], [Math.cos(angle) * to, Math.sin(angle) * to]];
 
+/** How much larger the band around the chart is than around the first sky. */
+export const bandScale = (radius: number) => Math.max(1, radius / 9.6);
+
 /** The paper of the old sky chart: gold circles, degrees, names and the six drawings. */
 export class Chart {
   readonly group = new Group();
@@ -25,33 +28,37 @@ export class Chart {
   private readonly shares = new Map<RegionId, { value: number }>();
   private readonly names = new Map<RegionId, MeshBasicMaterial>();
 
+  /** The band around the chart grows along with a larger sky, so its names stay readable. */
+  private readonly band: number;
+
   constructor(private readonly radius: number, uniforms: SkyUniforms) {
+    const band = this.band = bandScale(radius);
     const gold = (strength: number) => new Color(GOLD).multiplyScalar(strength);
     const R = radius;
     const still: Line[] = [
-      { points: arc(R, 0, TAU), color: gold(0.62), width: 0.045 },
-      { points: arc(R + 0.72, 0, TAU), color: gold(0.42), width: 0.03 },
-      { points: arc(R + 0.84, 0, TAU), color: gold(0.2), width: 0.02 },
-      { points: arc(R * 0.62, 0, TAU), color: gold(0.13), width: 0.02 },
-      { points: arc(R * 0.29, 0, TAU), color: gold(0.17), width: 0.02 },
+      { points: arc(R, 0, TAU), color: gold(0.62), width: 0.045 * band },
+      { points: arc(R + 0.72 * band, 0, TAU), color: gold(0.42), width: 0.03 * band },
+      { points: arc(R + 0.84 * band, 0, TAU), color: gold(0.2), width: 0.02 * band },
+      { points: arc(R * 0.62, 0, TAU), color: gold(0.13), width: 0.02 * band },
+      { points: arc(R * 0.29, 0, TAU), color: gold(0.17), width: 0.02 * band },
       // The path of the sun, off centre like on a real chart.
-      { points: arc(R * 0.73, 0, TAU, R * 0.19, R * 0.12), color: gold(0.12), width: 0.02 },
+      { points: arc(R * 0.73, 0, TAU, R * 0.19, R * 0.12), color: gold(0.12), width: 0.02 * band },
     ];
     // The borders between the regions.
     for (const region of REGION_IDS) {
       const border = regionAngle(region) + TAU / 12;
       for (let from = R * 0.32; from < R - 0.3; from += 0.34) {
-        still.push({ points: tick(border, from, from + 0.17), color: gold(0.15), width: 0.018 });
+        still.push({ points: tick(border, from, from + 0.17), color: gold(0.15), width: 0.018 * band });
       }
-      still.push({ points: tick(border, R, R + 0.72), color: gold(0.5), width: 0.035 });
+      still.push({ points: tick(border, R, R + 0.72 * band), color: gold(0.5), width: 0.035 * band });
     }
     const turning: Line[] = [];
     for (let i = 0; i < 180; i++) {
-      const size = i % 15 === 0 ? 0.32 : i % 5 === 0 ? 0.2 : 0.11;
-      turning.push({ points: tick((i / 180) * TAU, R + 0.84, R + 0.84 + size), color: gold(i % 15 ? 0.36 : 0.6), width: 0.022 });
+      const size = (i % 15 === 0 ? 0.32 : i % 5 === 0 ? 0.2 : 0.11) * band;
+      turning.push({ points: tick((i / 180) * TAU, R + 0.84 * band, R + 0.84 * band + size), color: gold(i % 15 ? 0.36 : 0.6), width: 0.022 * band });
     }
     for (const [from, to, r] of [[0.3, 1.5, 1.34], [2.3, 2.9, 1.42], [3.7, 5.1, 1.34], [5.5, 5.9, 1.42]] as const) {
-      turning.push({ points: arc(R + r, from, to), color: gold(0.3), width: 0.022 });
+      turning.push({ points: arc(R + r * band, from, to), color: gold(0.3), width: 0.022 * band });
     }
     const add = (lines: Line[], to: Group) => {
       const material = lineMaterial(uniforms);
@@ -75,7 +82,7 @@ export class Chart {
       this.materials.push(material);
       const angle = regionAngle(region);
       const middle = [Math.cos(angle) * R * 0.66, Math.sin(angle) * R * 0.66] as const;
-      const mesh = new Mesh(lineGeometry(drawingLines(region, middle, R * 0.68, new Color(REGION_COLORS[region]))), material);
+      const mesh = new Mesh(lineGeometry(drawingLines(region, middle, R * 0.68, new Color(REGION_COLORS[region]), 0.05 * band)), material);
       mesh.position.z = -0.9;
       mesh.renderOrder = -2;
       mesh.frustumCulled = false;
@@ -111,9 +118,9 @@ export class Chart {
       const map = new CanvasTexture(canvas);
       map.colorSpace = SRGBColorSpace;
       map.anisotropy = 4;
-      const height = 0.72;
+      const height = 0.72 * this.band;
       const width = (canvas.width / canvas.height) * height;
-      const middle = this.radius + 0.36;
+      const middle = this.radius + 0.36 * this.band;
       // Next to the middle of the region, where the stars of a boss leave the chart.
       const angle = regionAngle(region) - (0.13 + width / 2 / middle);
       const below = Math.sin(angle) < -0.05;
