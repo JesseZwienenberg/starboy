@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { trialArc } from '../../../game/trial.ts';
 import { fightEngine } from '../../../fight/index.ts';
-import { workshopCatalog, workshopStarters } from '../../preview/workshop-data.ts';
+import { trialStarters } from '../../../content/fight-starters.ts';
+import { workshopCatalog } from '../../preview/workshop-data.ts';
 import { Workshop, type WorkshopSave } from './state.ts';
+
+const anvil = trialStarters.find(({ id }) => id === 'anvil')!;
+/** Every point still to spend. */
+const plain = { ...anvil, build: { ...anvil.build, stars: {} } };
 
 function open(saved?: unknown) {
   let kept: unknown = saved;
-  const shop = new Workshop({ engine: fightEngine, catalog: workshopCatalog, starters: workshopStarters, arc: trialArc },
+  const shop = new Workshop({ engine: fightEngine, catalog: workshopCatalog, starters: [plain], arc: trialArc },
     { read: () => kept, write: (save) => { kept = JSON.parse(JSON.stringify(save)) as unknown; } });
   return { shop, kept: () => kept as WorkshopSave };
 }
@@ -64,6 +69,6 @@ describe('the workshop', () => {
     expect(shop.build.stars).toEqual({});
     expect(shop.build.figures).toEqual(['counter']);
     expect(shop.build.selfItems).toEqual({ pocket: 'loose-lace' });
-    expect(open('nonsense').shop.build.row).toEqual(workshopStarters[0]!.build.row);
+    expect(open('nonsense').shop.build.row).toEqual(plain.build.row);
   });
 });
