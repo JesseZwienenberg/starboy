@@ -64,8 +64,8 @@ export interface FightLoadout {
 /** Stars of the new sky. Small, big and duo stars keep their shape, with the new effects. */
 export interface FightStarDef {
   id: string;
-  /** Two for a duo star. */
-  regions: readonly [RegionId] | readonly [RegionId, RegionId];
+  /** Two that touch for a duo star. A small star may name every region it appears in; the other kinds name one. */
+  regions: readonly [RegionId, ...RegionId[]];
   kind: 'small' | 'big' | 'duo' | 'ability' | 'twist';
   /** `ability`: teaches it. `twist`: changes it, and at most two twists of one ability count. */
   ability?: AbilityId;
