@@ -21,6 +21,8 @@ export type Stance = 'idle' | 'ready' | 'open' | 'broken' | 'won' | 'beaten';
 export interface Doing {
   stance: Stance;
   acting?: Acting;
+  /** Waits with his arm back, for as long as it takes. */
+  holding?: boolean;
 }
 
 /** A body that can move. `P` is how this body describes a pose, in numbers that can be mixed. */
@@ -36,7 +38,7 @@ export interface Rig {
 
 /** Seconds a blow travels from him to you. */
 export const flightOf = ({ motion, light }: Pick<Acting, 'motion' | 'light'>): number =>
-  motion === 'smash' ? 0.3 : light ? 0.42 : 0.62;
+  motion === 'smash' ? 0.3 : light ? 0.42 : 0.5;
 
 export const clamp = (value: number, low = 0, high = 1): number => Math.min(high, Math.max(low, value));
 

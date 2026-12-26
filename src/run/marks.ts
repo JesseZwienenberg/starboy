@@ -133,10 +133,6 @@ void main(){
   part(part: PartId, x: number, y: number, radius: number, color: Color, strength: number, flash: number, fresh: number, state: number): void {
     this.add(KIND.part, x, y, radius * 2, color, strength, flash, fresh, state, SIGNS.indexOf(part));
   }
-  /** Any sign on a dark disc in a ring, so it can be read on top of anything. */
-  badge(sign: SignId, x: number, y: number, radius: number, color: Color, strength: number, flash = 0): void {
-    this.add(KIND.part, x, y, radius * 2, color, strength, flash, 1, 0, SIGNS.indexOf(sign));
-  }
   ring(x: number, y: number, radius: number, width: number, color: Color, strength: number): void {
     this.add(KIND.ring, x, y, radius / 0.86, color, strength, width);
   }

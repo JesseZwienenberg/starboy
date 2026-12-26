@@ -36,8 +36,8 @@ export class Sparks {
     add('tint', 3);
     add('look', 3);
     this.points = new Points(geometry, new ShaderMaterial({
-      ...LIGHT, depthTest: false, uniforms: { time: { value: 0 }, dots: { value: 1 } },
-      vertexShader: /* glsl */ `attribute vec2 goal,timing;attribute vec3 tint,look;uniform float time,dots;varying vec3 c;
+      ...LIGHT, depthTest: false, uniforms: { time: { value: 0 }, dots: { value: 1 }, strength: { value: 1 } },
+      vertexShader: /* glsl */ `attribute vec2 goal,timing;attribute vec3 tint,look;uniform float time,dots,strength;varying vec3 c;
 void main(){
   float t=(time-timing.x)/max(timing.y,.001);
   if(t<0.||t>1.||timing.y<=0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;c=vec3(0.);return;}
@@ -45,7 +45,7 @@ void main(){
   vec2 p=position.xy+way*e+vec2(-way.y,way.x)/max(length(way),1.)*look.y*4.*e*(1.-e);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,0.,1.);
   gl_PointSize=look.x*dots*(look.z>.5?1.-.5*t:.6+.8*sin(3.14*t));
-  c=tint*(look.z>.5?pow(1.-t,1.6):smoothstep(0.,.12,t)*(1.-.4*smoothstep(.85,1.,t)));
+  c=strength*tint*(look.z>.5?pow(1.-t,1.6):smoothstep(0.,.12,t)*(1.-.4*smoothstep(.85,1.,t)));
 }`,
       fragmentShader: 'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*(exp(-d*d*13.)*2.4+exp(-d*d*3.)*.35*(1.-d)),1.);}',
     }));
@@ -88,9 +88,10 @@ void main(){
     }
   }
 
-  update(time: number, dots: number): void {
+  update(time: number, dots: number, strength = 1): void {
     this.points.material.uniforms.time!.value = time;
     this.points.material.uniforms.dots!.value = dots;
+    this.points.material.uniforms.strength!.value = strength;
   }
 
   clear(): void {
