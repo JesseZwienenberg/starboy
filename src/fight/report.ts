@@ -1,6 +1,6 @@
 /** What happened, and the one thing that mattered most, proven by playing the same commands again without it. */
 import type {
-  AbilityDef, AttackReport, DefenceLayer, Fight, FightCause, FightInput, FightReport, FightResult, FightState, ReactionId, TimedCommand,
+  AbilityDef, AttackReport, DefenceLayer, Fight, FightCause, FightInput, FightReport, FightResult, FightState, FigureId, ReactionId, TimedCommand,
 } from '../contracts/fight/index.ts';
 import { DAMAGE_TYPES, TICKS_PER_SECOND, TICKS_PER_TURN } from '../contracts/fight/index.ts';
 import { createFight, type WhatIf } from './fight.ts';
@@ -35,9 +35,10 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
   };
   const damage = new Map<string, { amount: number; uses: number }>();
   const reactions = new Map<ReactionId, number>();
+  const figures = new Map<FigureId, number>();
   const line: { hp: number; shield: number; boss: number }[] = [];
   const allLife = opponentLife(input);
-  let fullChains = 0; let used = 0; let linked = 0; let noBreath = 0; let resisted = 0; let resistable = 0;
+  let fullChains = 0; let used = 0; let linked = 0; let noBreath = 0; let resisted = 0; let resistable = 0; let repeated = 0; let absorbed = 0;
   const lost = new Map<string, number>();
   const tired = loadout.row.map(() => 0);
   /** Attacks on their way: whether an answer was ready, and whether it came. */
@@ -52,7 +53,7 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
   const consider = (state: FightState): void => {
     if (!state.turn.choosing) return;
     const coming = state.coming.find(({ planned }) => !planned);
-    answerable = coming !== undefined && canAnswer(state, attackById.get(coming.attack)!.answers, loadout.abilities);
+    answerable = coming !== undefined && coming.lands <= TICKS_PER_TURN && canAnswer(state, attackById.get(coming.attack)!.answers, loadout.abilities);
     turns++;
     const all = state.elements.flatMap(({ slots }) => slots);
     if (all.some((slot) => slot.notNow === 'breath') && all.every((slot) => slot.notNow !== undefined)) noBreath += TICKS_PER_TURN;
@@ -87,6 +88,8 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
         one.amount += event.amount; damage.set(id, one); dealt += event.amount;
         if (opening) opening.dealt += event.amount;
         resistable += event.amount;
+        if (event.read) repeated += event.amount;
+        absorbed += event.absorbed ?? 0;
         if (event.resisted === 'strong') { resisted += event.amount; lost.set(event.damage, (lost.get(event.damage) ?? 0) + event.amount); }
         break;
       }
@@ -98,6 +101,7 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
       }
       case 'reaction': reactions.set(event.reaction, (reactions.get(event.reaction) ?? 0) + 1); break;
       case 'chainFull': fullChains++; break;
+      case 'figure': figures.set(event.figure, (figures.get(event.figure) ?? 0) + 1); break;
       default:
     }
     if (opening && --opening.before <= 0) {
@@ -127,7 +131,11 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
   if (noBreath > ticks * 0.15) suspects.push({ cause: { cause: 'outOfBreath', ticks: noBreath }, whatIf: { endlessBreath: true } });
   const worn = tired.reduce((most, value, i) => (value > tired[most]! ? i : most), 0);
   if (tired[worn]! / turns > 0.4) suspects.push({ cause: { cause: 'tired', element: loadout.row[worn]!, fatigue: tired[worn]! / turns }, whatIf: { tireless: worn } });
-  if (used > 5 && linked / used < 0.4) suspects.push({ cause: { cause: 'chainRarely', share: linked / used } });
+  if (repeated > dealt * 0.3) suspects.push({ cause: { cause: 'readRepeats', share: repeated / dealt }, whatIf: { unread: true } });
+  if (absorbed > (dealt + absorbed) * 0.3) suspects.push({ cause: { cause: 'absorbed', share: absorbed / (dealt + absorbed) }, whatIf: { soft: true } });
+  const made = [...figures.values()].reduce((sum, times) => sum + times, 0);
+  if (loadout.figures?.length && turns > 6 && turns / Math.max(1, made) > 4) suspects.push({ cause: { cause: 'figuresRarely', turns: turns / Math.max(1, made) } });
+  if (!loadout.figures && used > 5 && linked / used < 0.4) suspects.push({ cause: { cause: 'chainRarely', share: linked / used } });
   for (const one of list) if (one.missed >= 2) suspects.push({ cause: { cause: 'openingMissed', attack: one.attack, times: one.missed } });
   if (result.why === 'timeUp') suspects.push({ cause: { cause: 'tooSlow', reached: result.reached } });
 
@@ -149,6 +157,7 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
     damage: [...damage].map(([ability, one]) => ({ ability, ...one })).sort((a, b) => b.amount - a.amount),
     reactions: [...reactions].map(([reaction, times]) => ({ reaction, times })).sort((a, b) => b.times - a.times),
     fullChains, line,
+    ...(loadout.figures ? { figures: [...figures].map(([figure, times]) => ({ figure, times })).sort((a, b) => b.times - a.times) } : {}),
   };
 }
 

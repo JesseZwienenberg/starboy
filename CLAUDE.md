@@ -2,7 +2,7 @@
 
 Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in `docs/BRIEF.md`: lees die helemaal voordat je iets bouwt. Keuzes die de briefing openlaat staan in `DECISIONS.md`, één regel per keuze.
 
-**Het gevecht wordt vernieuwd.** `docs/GEVECHT.md` is de opdracht daarvoor en gaat vóór de briefing waar ze botsen. De nieuwe contracten staan in `src/contracts/fight`. Het oude spel blijft live en ongewijzigd tot Geheel het in één keer vervangt.
+**Het gevecht wordt vernieuwd.** `docs/GEVECHT.md` is de opdracht daarvoor en gaat vóór de briefing waar ze botsen. De nieuwe contracten staan in `src/contracts/fight`. Het oude spel blijft live en ongewijzigd tot Geheel het in één keer vervangt. De motor in `src/fight` kent twee regels: een build mét `figures` volgt de tweede proef (`deepCatalog`, `deepBosses`), een build zonder de eerste (`fightCatalog`, `bosses`), en die eerste geeft altijd dezelfde gevechten.
 
 ## Commando's
 
@@ -12,6 +12,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | `npm run check` | typecheck, unittests en build; draai dit vóór elke push |
 | `/src/sky/preview/?lit=60` in de ontwikkelserver | de hemel los bekijken, met voorbeelddata; met `&fight` de grote hemel van het nieuwe gevecht, met `&trial` de 48 sterren van de tweede proef |
 | `/gevecht/` in de ontwikkelserver | de proef van het nieuwe gevecht (`src/app/fight.ts`), live op `/starboy/gevecht/` |
+| `/gevecht2/` in de ontwikkelserver | de tweede proef (`src/app/fight2.ts`), live op `/starboy/gevecht2/` |
 | `node tools/balance/tune.ts` | stelt de zwaarte van de acht gewone uitdagingen af |
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
 | `node tools/icon/render.ts` | tekent de app-iconen opnieuw |

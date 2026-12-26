@@ -11,7 +11,7 @@ import { answersAttack, kindOf, wantsAnswer } from './answers.ts';
 import { FightClock } from './clock.ts';
 import { percent, rounded, turns } from './describe.ts';
 import { forecast, type Forecast } from './forecast.ts';
-import { FigureBar, finishes, signOf } from './figures.ts';
+import { FigureBar, shapeOf, SignSpot } from './figures.ts';
 import { guidePage } from './guide.ts';
 import type { Kit } from './kit.ts';
 import { sameMove, type Card, type Feature, type Lesson } from './lesson.ts';
@@ -76,6 +76,7 @@ export class Battle implements Layer {
   /** He has just changed: the announcement, read while choosing. */
   #turning: Named | undefined;
   readonly #figures: FigureBar | undefined;
+  readonly #spots = { dodge: new SignSpot(18), rest: new SignSpot(18), burst: new SignSpot(17) };
   #closed = false;
   #manual = false;
   #frame = 0;
@@ -89,7 +90,7 @@ export class Battle implements Layer {
     burst: h('button', { class: 'button quiet burst', test: 'burst', on: { click: () => this.#press(BURST) } }),
   };
   readonly #bars: Readonly<Record<'hp' | 'shield' | 'breath' | 'focus', Bar>>;
-  readonly #columns: { element: HTMLElement; name: HTMLElement; slots: { button: HTMLElement; note: HTMLElement; which: Which }[] }[];
+  readonly #columns: { element: HTMLElement; name: HTMLElement; slots: { button: HTMLElement; note: HTMLElement; spot: SignSpot; which: Which }[] }[];
   readonly #header: HTMLElement;
   readonly #footer: HTMLElement;
 
@@ -113,18 +114,19 @@ export class Battle implements Layer {
         if (lesson && !lesson.level.abilities.includes(ability.id)) return [];
         const name = kit.abilityName(ability.id);
         const note = h('span', { class: 'ability-note' });
+        const spot = new SignSpot(17);
         const button = h('button', {
           class: 'ability', test: `ability-${place}-${which}`, 'data-ability': ability.id,
           on: { click: () => this.#press({ do: 'ability', slot: { place: place as Place, which: which as Which } }) },
-        }, h('span', { class: 'ability-kind' }, this.#figures && ability.sign ? signMark(ability.sign, 17) : kindSign(kindOf(ability), 15), t(`word.${kindOf(ability)}`)), h('span', { class: `ability-name${/\S{11}/.test(name) ? ' long' : ''}` }, name), note);
-        return [{ button, note, which: which as Which }];
+        }, h('span', { class: 'ability-kind' }, this.#figures ? spot.element : kindSign(kindOf(ability), 15), t(`word.${kindOf(ability)}`)), h('span', { class: `ability-name${/\S{11}/.test(name) ? ' long' : ''}` }, name), note);
+        return [{ button, note, spot, which: which as Which }];
       });
       const name = h('span', { class: 'column-name' }, kit.elementName(element));
       return { name, slots, element: h('div', { class: 'column', hidden: slots.length === 0, style: `--own:${partColor(element)}` }, name, slots.map(({ button }) => button)) };
     });
     const shown = this.#columns.filter(({ slots }) => slots.length > 0);
-    el.rest.append(this.#figures ? signMark('breathe', 18) : kindSign('breath', 20), h('span', {}, t('fight.rest')));
-    if (this.#figures) el.burst.append(signMark('any', 17));
+    el.rest.append(this.#figures ? this.#spots.rest.element : kindSign('breath', 20), h('span', {}, t('fight.rest')));
+    if (this.#figures) el.burst.append(this.#spots.burst.element);
     el.burst.append(h('span', {}, t('fight.burst')));
 
     this.#header = h('header', { class: 'fight-top' },
@@ -445,7 +447,10 @@ export class Battle implements Layer {
     const { t } = this.#kit;
     const { lesson } = this.#input;
     const choosing = this.#now === 'choosing';
-    const draw = (button: HTMLElement, command: Command) => {
+    const draw = (button: HTMLElement, command: Command, spot?: SignSpot) => {
+      const shape = this.#figures && shapeOf(command, state);
+      spot?.draw(shape);
+      mark(button, 'finishes', choosing && !!shape && shape.finishes.length > 0);
       const allowed = !choosing || !lesson || lesson.allows(command);
       mark(button, 'off', !this.#usable(command));
       mark(button, 'aside', !allowed);
@@ -454,7 +459,7 @@ export class Battle implements Layer {
       mark(button, 'chosen', sameMove(this.#chosen, command));
     };
     const { row } = this.#input.loadout;
-    this.#figures?.draw(state, choosing && this.#chosen ? signOf(this.#chosen, this.#input.loadout) : undefined, choosing);
+    this.#figures?.draw(state, choosing && this.#chosen ? shapeOf(this.#chosen, state) : undefined, choosing);
     this.#columns.forEach((column, place) => {
       const lit = this.#shows.has('chain') && state.chain.ticks > 0 && (state.chain.next === place || state.chain.also.includes(place as Place));
       mark(column.element, 'lit', lit);
@@ -463,10 +468,10 @@ export class Battle implements Layer {
       const worn = element.fatigue > 0.6;
       mark(column.element, 'worn', worn);
       say(column.name, lit ? t(`lit.${this.#kit.element(giver).link}`) : worn ? t('fight.worn') : this.#kit.elementName(element.element));
-      for (const { button, note, which } of column.slots) {
+      for (const { button, note, spot, which } of column.slots) {
         const slot = element.slots[which];
-        draw(button, { do: 'ability', slot: { place: place as Place, which } });
-        mark(button, 'finishes', choosing && finishes(state, this.#ability(place, which).sign));
+        draw(button, { do: 'ability', slot: { place: place as Place, which } }, spot);
+        mark(button, 'read', !!slot.read);
         mark(button, 'poor', slot.notNow === 'breath' || slot.notNow === 'focus');
         const wait = slot.lockedFor ?? slot.wait;
         say(note, wait > 0 && slot.charges < 1 || slot.lockedFor ? t('fight.wait', { n: Math.ceil(wait / TICKS_PER_TURN) }) : this.#price(slot));
@@ -478,13 +483,11 @@ export class Battle implements Layer {
     const pips = `${state.dodges}/${max}`;
     if (dodge.dataset.pips !== pips) {
       dodge.dataset.pips = pips;
-      dodge.replaceChildren(this.#figures ? signMark('guard', 18) : kindSign('evade', 22), h('span', { class: 'dodge-text' }, t('fight.dodge'), h('span', { class: 'dodge-pips', 'aria-label': pips }, Array.from({ length: max }, (_, i) => h('i', { class: i < state.dodges ? 'on' : '' })))));
+      dodge.replaceChildren(this.#figures ? this.#spots.dodge.element : kindSign('evade', 22), h('span', { class: 'dodge-text' }, t('fight.dodge'), h('span', { class: 'dodge-pips', 'aria-label': pips }, Array.from({ length: max }, (_, i) => h('i', { class: i < state.dodges ? 'on' : '' })))));
     }
-    draw(dodge, DODGE);
-    draw(rest, REST);
-    draw(burst, BURST);
-    mark(dodge, 'finishes', choosing && finishes(state, 'guard'));
-    mark(rest, 'finishes', choosing && finishes(state, 'breathe'));
+    draw(dodge, DODGE, this.#spots.dodge);
+    draw(rest, REST, this.#spots.rest);
+    draw(burst, BURST, this.#spots.burst);
     fill(burst, state.burst);
     mark(burst, 'ready', state.burst >= 0.999);
   }
@@ -575,7 +578,7 @@ export class Battle implements Layer {
     const chip = (text: string, kind = '') => h('span', { class: `mini-chip ${kind}` }, text);
     const next = state.coming[1];
     const then = ahead.after.coming[0];
-    const reads = command.do === 'ability' && this.#reads(this.#ability(command.slot.place, command.slot.which).id);
+    const reads = !!this.#slot(command)?.read;
     const chips = [
       ...ahead.figures.map((id) => h('span', { class: 'mini-chip gold', test: 'makes' }, signMark('any', 13), texts.figures?.[id]?.name ?? id)),
       ...facts.map((fact) => chip(fact, 'on')),
@@ -585,16 +588,6 @@ export class Battle implements Layer {
     ].filter(Boolean);
     return chips.length > 0 && h('div', { class: 'move-chips' }, chips);
   }
-  /** Whether he has seen this ability too lately. */
-  #reads(ability: string): boolean {
-    const { boss } = this.#kit.input;
-    const rule = [...boss.rules, ...boss.phases[this.state.phase]?.rules ?? []].find((one) => one.rule === 'readsRepeats');
-    if (rule?.rule !== 'readsRepeats') return false;
-    const { tick } = this.state;
-    return this.#fight.commands.some(({ tick: at, command }) => command.do === 'ability' && tick - at < rule.params.turns * TICKS_PER_TURN
-      && this.#ability(command.slot.place, command.slot.which).id === ability);
-  }
-
   /** Every status and bar explains itself. */
   #explain(event: Event) {
     const key = (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset.key;

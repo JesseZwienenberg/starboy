@@ -20,6 +20,8 @@ export interface When {
   /** Fatigue of the element the effect works on. */
   tiredAbove?: Share;
   tiredBelow?: Share;
+  /** Turns whose number can be divided by this. */
+  everyTurn?: number;
   /** Seconds since the last hit on the player. */
   unhurtFor?: number;
   /** The element is in the row directly after this one. */
@@ -147,6 +149,8 @@ export interface RuleParams {
   onePool: Record<never, never>;
   /** These moves count as another sign, or as any. `rest` is the move without an ability. */
   countsAs: { moves: 'rest' | 'dodge' | ElementId; as: Sign | 'any' };
+  /** What the move without an ability gives back, against what it usually does. */
+  restGives: { factor: number };
   /** Only the first figure counts, and it never goes dark. */
   oneFigure: Record<never, never>;
   /** Forks look at the move before the last one. */

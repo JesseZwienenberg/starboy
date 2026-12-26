@@ -39,6 +39,18 @@ export interface SlotState {
   lockedFor?: Ticks;
   /** What it costs right now, with what the element before it passes on. */
   cost: { breath: number; focus: number };
+  /** Only in a fight with figures. */
+  shape?: MoveShape;
+  /** Turns in which he still sees through it: used again before that, it does less. For a boss with `readsRepeats`. */
+  read?: number;
+}
+
+/** What a move would add to the figures, were it made now. */
+export interface MoveShape {
+  /** What it counts as. Usually one; all four for what may be anything. */
+  signs: readonly Sign[];
+  /** The figures it would finish. */
+  finishes: readonly FigureId[];
 }
 
 export interface FoeState {
@@ -51,12 +63,19 @@ export interface FoeState {
   /** While he stands ready, abilities that hit him add to `stored`: extra damage in his next attack. */
   readyFor: Ticks;
   stored: number;
+  /** How long the armor he put on himself still lasts. Out of balance he loses it. Left out: he has none. */
+  platedFor?: Ticks;
+  /** His next blow does this much less. Left out: nothing. */
+  weakened?: Share;
   statuses: readonly { status: StatusId; stacks: number; ticks: Ticks }[];
   /** How close the next stack is, for every status that has begun to build up. */
   buildUp: Readonly<Partial<Record<StatusId, Share>>>;
 }
 
-/** An attack that is coming, soonest first: the one of this turn and the next ones. */
+/**
+ * An attack that is coming, soonest first: the one of this turn and the next ones. While he gathers for the first
+ * one, `lands` is further away than this turn, and nothing else comes before it.
+ */
 export interface ComingAttack {
   attack: AttackId;
   foe: FoeId;
@@ -98,8 +117,10 @@ export interface FightState {
   elements: readonly { element: ElementId; fatigue: Share; slots: readonly [SlotState, SlotState] }[];
   chain: { steps: number; /** Place that is lit now. */ next?: 0 | 1 | 2 | 3; /** Also lit, for a chain that runs both ways or may skip. */ also: readonly (0 | 1 | 2 | 3)[]; ticks: Ticks };
   burst: Share;
-  /** Only in a fight with figures. `signs`: the last three moves, oldest first; the burst counts as `any`. */
-  signs?: readonly (Sign | 'any')[];
+  /** Only in a fight with figures. `signs`: what the last three moves count as, oldest first. */
+  signs?: readonly (readonly Sign[])[];
+  /** Only in a fight with figures: the moves that are not abilities. */
+  shapes?: Readonly<Record<'dodge' | 'rest' | 'burst', MoveShape>>;
   /** `missing`: signs still needed after the moves so far. `dark`: turns until it can be made again. */
   figures?: readonly { figure: FigureId; missing: readonly Sign[]; dark: number }[];
   ailments: readonly { ailment: AilmentId; ticks: Ticks }[];
@@ -120,7 +141,8 @@ export type FightEvent =
   | { type: 'rested'; breath: number }
   | { type: 'refused'; slot: Slot; why: NotNow }
   /** `ability`: or 'basic', 'reaction', 'burst-…', or 'status' for damage over time, which comes once a turn. */
-  | { type: 'damage'; to: FoeId; amount: number; damage: DamageType; crit: boolean; ability?: AbilityId; resisted: 'weak' | 'normal' | 'strong' }
+  | { type: 'damage'; to: FoeId; amount: number; damage: DamageType; crit: boolean; ability?: AbilityId; resisted: 'weak' | 'normal' | 'strong'; /** He saw it coming. */ read?: true; /** What `absorbsEachMove` took off. */ absorbed?: number }
+  /** For an attack he gathers for: only in the turn in which it lands. */
   | { type: 'windup'; attack: AttackId; foe: FoeId; lands: Ticks }
   /** Every hit gives its own `answered` or `hurt`, and a guarded one gives both. `stopped`: damage it saved. */
   | { type: 'answered'; attack: AttackId; how: 'evaded' | 'guarded' | 'interrupted'; byMeter?: true; stopped?: number }

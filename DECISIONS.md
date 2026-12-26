@@ -154,3 +154,9 @@ Wat de briefing openliet, één regel per keuze.
 - De tweede proef krijgt een eigen adres, zodat de eerste blijft zoals Jesse hem speelde.
 - De kleine boog van de tweede proef: elke stap geeft hetzelfde, namelijk 2 punten, één sterrenbeeld en één item. Dan hoef je maar één regel te onthouden.
 - De tekst van een tweesprong begint met de naam van het teken op de knop ("Na een Uithaal"), zodat je niets hoeft te vertalen.
+- Een sterrenbeeld telt voor elke soort zet, ook voor ontwijken, uitrusten en je Sterrenslag. Maken je laatste zetten er twee tegelijk af, dan krijg je ze allebei.
+- "Zijn volgende klap is zwakker" geldt meteen voor de klap van deze beurt, want die komt na jouw zet.
+- Van elke zet kaatst op De Muur één keer een vast deel af, ook als die zet uit meer treffers bestaat. Is hij uit balans, dan kaatst er niets af en verliest hij de stenen die hij had gestapeld.
+- Een aanval waar hij voor opbouwt, telt pas als aangekondigd in de beurt waarin hij neerkomt. Raakt hij eerder uit balans, dan vervalt hij.
+- De acht items van de tweede proef zijn verdeeld over zak, pols en tas, zodat je er vanzelf drie draagt.
+- In de tweede proef hebben punten geen kleur: elke kleine ster telt precies zoals hij er staat.

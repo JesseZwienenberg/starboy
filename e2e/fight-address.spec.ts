@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { watchErrors } from './play.ts';
 
-test('the fight proof has its own address and leaves the game alone', async ({ page }) => {
+test('the fight proofs have their own address and leave the game alone', async ({ page }) => {
   const calm = watchErrors(page);
   // First the game, so its service worker is there: it also covers the address of the proof.
   await page.goto('./');
@@ -16,5 +16,11 @@ test('the fight proof has its own address and leaves the game alone', async ({ p
   await expect(page).toHaveTitle('Starboy: het gevecht');
   await expect(page.locator('#sky')).toBeVisible();
   expect(await saves()).toEqual(before);
+
+  await page.goto('./gevecht2/');
+  await expect(page).toHaveTitle('Starboy: het gevecht, tweede proef');
+  await expect(page.locator('#sky')).toBeVisible();
+  // The second proof keeps its own progress, never under the name of the game.
+  expect((await saves()).filter((name) => name === 'starboy')).toEqual(before.filter((name) => name === 'starboy'));
   calm();
 });

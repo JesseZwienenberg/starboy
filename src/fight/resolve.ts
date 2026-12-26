@@ -2,7 +2,7 @@ import type { ItemId, PointColor, RegionId } from '../contracts/index.ts';
 import type {
   AbilityDef, AbilityId, Effect, ElementId, FightBuild, FightCatalog, FightLoadout, FightOwned, FightSource, SelfSlot, SourcedEffect, StatId,
 } from '../contracts/fight/index.ts';
-import { SELF_SLOTS } from '../contracts/fight/index.ts';
+import { FIGURES_CARRIED, SELF_SLOTS } from '../contracts/fight/index.ts';
 
 const TWISTS_PER_ABILITY = 2;
 /** What an element carries changes that element only, as far as a stat is about abilities. The rest is for the whole player. */
@@ -16,12 +16,14 @@ export function resolve(build: FightBuild, catalog: FightCatalog, owned: FightOw
   const stars = new Map(catalog.stars.map((star) => [star.id, star]));
   const learned = new Set<AbilityId>(catalog.abilities.filter((one) => one.known).map((one) => one.id));
   const twists = new Map<AbilityId, number>();
+  const figures = new Set([...(catalog.figures ?? []).filter((one) => one.known).map((one) => one.id), ...(owned.figures ?? [])]);
 
   for (const { id, star, region } of catalog.sky.stars) {
     const color = Object.hasOwn(build.stars, id) ? build.stars[id] : undefined;
     const def = stars.get(star);
     if (color === undefined || !def) continue;
     if (def.kind === 'ability' && def.ability) learned.add(def.ability);
+    if (def.figure) figures.add(def.figure);
     if (def.kind === 'twist' && def.ability) {
       const before = twists.get(def.ability) ?? 0;
       if (before >= TWISTS_PER_ABILITY) continue;
@@ -29,7 +31,7 @@ export function resolve(build: FightBuild, catalog: FightCatalog, owned: FightOw
     }
     const source: FightSource = def.kind === 'twist' ? { from: 'twist', id: def.id }
       : def.kind === 'big' || def.kind === 'duo' ? { from: def.kind, id: def.id } : { from: 'small', star: id, kind: def.id };
-    const strength = def.kind === 'small' ? strengthOf(color, region) : 1;
+    const strength = def.kind === 'small' && !catalog.plainPoints ? strengthOf(color, region) : 1;
     for (const effect of def.effects) effects.push({ source, effect, strength });
   }
 
@@ -42,7 +44,12 @@ export function resolve(build: FightBuild, catalog: FightCatalog, owned: FightOw
   for (const { id } of catalog.elements) if (build.row.includes(id)) carry(build.elementItems[id], id);
   for (const slot of SELF_SLOTS) carry(build.selfItems[slot], slot);
 
-  return { row: build.row, abilities: build.row.map((element) => abilitiesOf(element, build, catalog, learned)), effects };
+  const carried = [...new Set(build.figures ?? [])].filter((id) => figures.has(id)).flatMap((id) => (catalog.figures ?? []).filter((one) => one.id === id));
+  return {
+    row: build.row, abilities: build.row.map((element) => abilitiesOf(element, build, catalog, learned)), effects,
+    // Also without any figure these are the rules with figures.
+    ...(catalog.figures ? { figures: carried.slice(0, FIGURES_CARRIED) } : {}),
+  };
 }
 
 /** What was chosen, filled up with what the player knows. */

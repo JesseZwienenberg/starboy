@@ -257,12 +257,13 @@ describe('using abilities', () => {
 });
 
 describe('every rule', () => {
-  // Still to be built for the second proof: take a rule out of this list when the engine knows it.
-  type Later = 'countsAs' | 'oneFigure' | 'pokerFace' | 'statusStays';
-  const rules: { [R in Exclude<RuleId, Later>]: Extract<Effect, { kind: 'rule'; rule: R }>['params'] } = {
+  // These only do something in a fight with figures: see figures.test.ts.
+  type WithFigures = 'countsAs' | 'oneFigure' | 'pokerFace' | 'restGives';
+  const rules: { [R in Exclude<RuleId, WithFigures>]: Extract<Effect, { kind: 'rule'; rule: R }>['params'] } = {
     onlyShield: { share: 1 }, noShield: { share: 0.01 }, allByHand: { extraTicks: 10 }, armorAgainst: { type: 'venom', share: 0.8 }, critKeeps: { share: 0.4 },
     chainBackwards: {}, chainSkips: { times: 1 }, linkReaches: { element: 'vibora', share: 0.8 }, reactionKeeps: { share: 0.5 }, statusStacks: { status: 'poisoned', extra: 4 },
     layerHolds: { layer: 'shield' }, lastStand: { ticks: turns(1) }, burstCharge: { chains: 1 }, onePool: {}, borrowForce: { share: 1, max: 500 },
+    statusStays: { status: 'poisoned', hurtsPlayer: 0.1 },
   };
   /** Weaker on purpose, so every rule gets its chance. */
   const own = (effects: Effect[]): FightLoadout => ({
