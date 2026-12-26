@@ -293,7 +293,7 @@ details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .find-bar input::-webkit-search-cancel-button { display: none; }
 .chips.scroll { flex-wrap: nowrap; overflow: auto hidden; padding: 0 12px; scrollbar-width: none; }
 .chips.scroll .chip { flex: none; }
-.found { padding: 9px 18px 0; font-size: 15px; color: var(--soft); text-shadow: 0 1px 6px #000; }
+.find-count { padding: 9px 18px 0; font-size: 15px; color: var(--soft); text-shadow: 0 1px 6px #000; }
 
 /* The day */
 .day-name { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; font: 600 25px/1.1 var(--title); }
