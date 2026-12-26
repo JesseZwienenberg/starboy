@@ -56,10 +56,26 @@ export function findLayer(app: App, show: (matching: ReadonlySet<StarId> | undef
     }
     return about(star).includes(plain(words.force(filter.force)));
   };
+  /** Goes to a star that fits when none is in sight, once the player stops typing. */
+  let going = 0;
+  const bringInSight = (found: readonly SkyStar[]) => {
+    clearTimeout(going);
+    if (!found.length) return;
+    going = window.setTimeout(() => {
+      const { sky } = session.input;
+      const [top, bottom] = [layer.element.getBoundingClientRect().bottom, window.innerHeight * 0.72];
+      const seen = found.some(({ id }) => {
+        const at = sky.screenPosition(id);
+        return at && at.x > 0 && at.x < window.innerWidth && at.y > top && at.y < bottom;
+      });
+      if (!seen) sky.focus(found.reduce((best, star) => (Math.hypot(star.x, star.y) < Math.hypot(best.x, best.y) ? star : best)).id);
+    }, 350);
+  };
   const update = () => {
     for (const chip of chips.children) chip.classList.toggle('on', chip.getAttribute('data-filter') === JSON.stringify(filter));
     const wanted = plain(text.trim());
     if (!wanted && !filter) {
+      clearTimeout(going);
       count.textContent = t('find.lead');
       return show(undefined);
     }
@@ -67,6 +83,7 @@ export function findLayer(app: App, show: (matching: ReadonlySet<StarId> | undef
     const found = session.map.stars.filter((star) => star.kind !== 'heart' && fits(star, open) && wanted.split(/\s+/).every((word) => about(star).includes(word)));
     count.textContent = found.length ? words.count('find.found', found.length) : t('find.nothing');
     show(new Set(found.map(({ id }) => id)));
+    bringInSight(found);
   };
   const chip = (label: Child, one: Filter) => h('button', {
     class: 'chip', 'data-filter': JSON.stringify(one), test: `filter-${'force' in one ? one.force : 'part' in one ? one.part : one.by}`,
@@ -85,7 +102,10 @@ export function findLayer(app: App, show: (matching: ReadonlySet<StarId> | undef
       h('div', { class: 'find-bar' }, sign('search', 20), field, h('button', { class: 'icon', 'aria-label': t('close'), test: 'find-close', on: { click: () => app.close(layer) } }, sign('close', 20))),
       chips, count),
     render: update,
-    closed: () => show(undefined),
+    closed: () => {
+      clearTimeout(going);
+      show(undefined);
+    },
   };
   return layer;
 }

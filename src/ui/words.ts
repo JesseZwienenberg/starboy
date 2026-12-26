@@ -43,6 +43,12 @@ export class Words {
       seen.add(term.id);
       parts.push(text.slice(from, match.index), h('button', { class: 'term', 'data-term': term.id }, match[0]));
       from = match.index + match[0].length;
+      // A button may be followed by a line break, so what closes the sentence is kept with it.
+      const closing = /^[.,;:!?)”]+/.exec(text.slice(from))?.[0];
+      if (closing) {
+        parts.push(h('span', { class: 'together' }, parts.pop(), closing));
+        from += closing.length;
+      }
     }
     parts.push(text.slice(from));
     return parts;

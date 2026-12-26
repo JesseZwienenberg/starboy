@@ -109,6 +109,10 @@ export class Session {
   get played(): ChallengeDef {
     return this.version(this.target);
   }
+  /** Whether the row works from right to left against the target. */
+  get reversed(): boolean {
+    return this.played.traits.some(({ trait, from }) => trait === 'rowReversed' && !from);
+  }
   version({ challenge, hardenings, height = 0 }: Target): ChallengeDef {
     return isBoss(challenge) ? this.rules.heavier(challenge, hardenings, height) : challenge;
   }

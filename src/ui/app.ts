@@ -34,7 +34,11 @@ export class App {
     this.words = words;
     this.host = host;
     const panels = h('div', { class: 'panels' });
-    this.layers = new Layers(panels, changed);
+    this.layers = new Layers(panels, () => {
+      // A note belongs to the screen it appeared on.
+      this.#notes.replaceChildren();
+      changed();
+    });
     host.append(panels, this.#notes);
     host.addEventListener('click', (event) => this.#termTapped(event));
     session.onChange(() => this.layers.render());
@@ -54,6 +58,12 @@ export class App {
         h('button', { class: 'icon', test: 'close', 'aria-label': words.t('close'), on: { click: () => this.close(layer) } }, sign(options.size === 'sheet' ? 'close' : 'back')),
         title),
       body, foot);
+    // Above a sheet lies the sky: a tap there puts the sheet away.
+    if (options.size === 'sheet') {
+      element.addEventListener('click', (event) => {
+        if (event.target === element && event.clientY < element.getBoundingClientRect().top) this.close(layer);
+      });
+    }
     const layer: Layer = {
       element,
       render: () => {

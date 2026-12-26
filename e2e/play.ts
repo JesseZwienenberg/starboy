@@ -16,7 +16,13 @@ function nameOf(id: StarId): string {
 /** What a thumb can do. Everything goes through taps, like on a phone. */
 export function player(page: Page) {
   const at = (id: string) => page.getByTestId(id).first();
-  const tap = (id: string) => at(id).tap();
+  let tapped = 0;
+  /** At the pace of a person: two taps in one place right after each other count as a double tap. */
+  const tap = async (id: string) => {
+    await page.waitForTimeout(Math.max(0, tapped + 450 - Date.now()));
+    await at(id).tap();
+    tapped = Date.now();
+  };
   const me = {
     at,
     tap,
