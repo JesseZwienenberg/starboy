@@ -3,8 +3,9 @@
  * the same day. How heavy it is depends on what the player has: as heavy as a short,
  * repeatable search can still win.
  */
-import type { ChallengeDef, DayKey, EngineWorker, Force, Means, PartId, Phase, Trait } from '../contracts/index.ts';
+import type { Build, ChallengeDef, DayKey, EngineWorker, Force, Means, PartId, PartRow, Phase, Trait } from '../contracts/index.ts';
 import { FORCES } from '../contracts/index.ts';
+import { resolveBuild } from '../engine/resolve.ts';
 import { createRng, type Rng } from '../engine/rng.ts';
 import { dayNumber } from './days.ts';
 
@@ -92,9 +93,20 @@ export function dailyShape(day: DayKey): ChallengeDef {
 const TRIES = 60;
 const STEPS = 6;
 const HEAVIEST = 12;
+/** What the best build someone already has may keep of its Reserve. More would be no puzzle. */
+const ROOM = 0.15;
 
-/** As heavy as can still be won with what the player has. Nothing when even a feather is too heavy. */
-export async function makeDaily(day: DayKey, means: Means, worker: Pick<EngineWorker, 'canBeWon'>): Promise<ChallengeDef | undefined> {
+/** Every order of a row. */
+function orders(row: readonly PartId[]): PartId[][] {
+  return row.length === 0 ? [[]] : row.flatMap((part) => orders(row.filter((one) => one !== part)).map((rest) => [part, ...rest]));
+}
+
+/**
+ * As heavy as can still be won with what the player has. Nothing when even a feather is too heavy.
+ * `own`: builds the player has at hand. When one of them, in whatever order of its row, would
+ * win with plenty to spare, it gets heavier until that same build only just wins.
+ */
+export async function makeDaily(day: DayKey, means: Means, own: readonly Build[], worker: Pick<EngineWorker, 'canBeWon' | 'runMany'>): Promise<ChallengeDef | undefined> {
   const shape = dailyShape(day);
   const at = (scale: number): ChallengeDef => ({ ...shape, scale: Math.round(scale * 100) / 100 });
   const possible = (scale: number): Promise<boolean> => worker.canBeWon(at(scale), means, TRIES);
@@ -108,6 +120,16 @@ export async function makeDaily(day: DayKey, means: Means, worker: Pick<EngineWo
   for (let step = 0; step < STEPS; step++) {
     const middle = (low + high) / 2;
     if (await possible(middle)) low = middle; else high = middle;
+  }
+  const loadouts = own.flatMap((build) => orders(build.parts).map((parts) =>
+    resolveBuild({ ...build, parts: parts as unknown as PartRow }, means.catalog, means.owned)));
+  const tooEasy = async (scale: number): Promise<boolean> =>
+    (await worker.runMany(loadouts.map((loadout) => ({ loadout, challenge: at(scale) })))).some((result) => result.won && result.reserveLeft > ROOM);
+  if (!(await tooEasy(low))) return at(low);
+  let heavier = low * 4;
+  for (let step = 0; step < STEPS + 2; step++) {
+    const middle = (low + heavier) / 2;
+    if (await tooEasy(middle)) low = middle; else heavier = middle;
   }
   return at(low);
 }

@@ -1,7 +1,7 @@
 /** Zinnen die uit feiten worden gemaakt: de uitleg achteraf, orders en beloningen. */
 import type {
   AttemptResult, BuildChange, Cause, EarnedReward, EffectSource, Explanation, Finding, Force, Lesson, LinkId, Order, PartId,
-  PointColor, Reward, Share,
+  PointColor, Reward, Setback, Share,
 } from '../contracts/index.ts';
 import { challengeTexts } from './challenge-texts.ts';
 import { discoveryTexts } from './discovery-texts.ts';
@@ -41,13 +41,25 @@ function tooLittle(makers: Extract<Cause, { cause: 'tooLittleMade' }>['makers'],
   return `terwijl ${list(makers.map((one) => part(one.part)))} ${makers.length === 2 ? 'allebei' : 'allemaal'} al hard werkten`;
 }
 
+/** What really happens to the receiver, good and bad, so it never contradicts a time when it helped. */
+function passedOn({ giver, receiver, link: id }: Extract<Cause, { cause: 'link' }>): string {
+  const [what, who] = [`${link(id)} van ${part(giver)}`, part(receiver)];
+  switch (id) {
+    case 'heat': return `omdat ${who} door ${what} harder werkt, maar ook sneller moe wordt`;
+    case 'spin': return `omdat ${what} een deel van wat ${who} maakt in iets anders verandert`;
+    case 'nourishment': return `omdat ${what} aan ${who} uit je eigen voorraad komt`;
+    case 'rhythm': case 'calm': return `omdat ${who} door ${what} minder vaak rust, en dat pakte hier verkeerd uit`;
+    case 'oxygen': return `omdat ${who} door ${what} meer maakt, en dat kwam hier op het verkeerde moment`;
+  }
+}
+
 const ORDINALS = ['bovenste', 'tweede', 'derde'] as const;
 
 function because(why: Cause, won = false): string {
   switch (why.cause) {
     case 'partTired': return `omdat ${part(why.part)} op ${percent(why.fatigue)} vermoeidheid zat`;
     case 'tooLittleMade': return tooLittle(why.makers, won);
-    case 'link': return `omdat ${link(why.link)} van ${part(why.giver)} ${part(why.receiver)} hier in de weg zat`;
+    case 'link': return passedOn(why);
     case 'order': return `omdat je ${ORDINALS[why.order] ?? 'laatste'} order hier verkeerd uitpakte`;
     case 'trait': return ruleBecause(why.rule);
     case 'effect': return `omdat ${sourceName(why.source)} je hier meer kostte dan opleverde`;
@@ -58,9 +70,15 @@ function because(why: Cause, won = false): string {
 /** "de Kracht die", "het Tempo dat". */
 const theForce = (id: Force): string => `${id === 'tempo' ? 'het' : 'de'} ${force(id)} ${id === 'tempo' ? 'dat' : 'die'}`;
 
+function stockHint({ lostInPhase, helps }: Extract<Cause, { cause: 'stockFull' }>): string {
+  const calmer = `in fase ${lostInPhase + 1} mag het rustiger`;
+  if (helps.includes('calmer')) return `: ${calmer}${helps.includes('room') ? ', en meer ruimte helpt ook' : ''}`;
+  return helps.includes('room') ? ': meer ruimte zou hier helpen' : '';
+}
+
 export function finding({ phase, force: short, why }: Finding): string {
   if (why.cause === 'stockFull') {
-    return `In fase ${phase + 1} miste je ${theForce(short)} in fase ${why.lostInPhase + 1} verloren ging, omdat je voorraad vol was: lever later, of maak meer ruimte.`;
+    return `In fase ${phase + 1} miste je ${theForce(short)} in fase ${why.lostInPhase + 1} verloren ging, omdat je voorraad vol was${stockHint(why)}.`;
   }
   return `In fase ${phase + 1} kwam je ${force(short)} tekort, ${because(why)}.`;
 }
@@ -100,11 +118,17 @@ function question({ phase, force: short, why }: Finding): string {
   switch (why.cause) {
     case 'partTired': return `Hoe komt ${part(why.part)} frisser aan bij ${where}?`;
     case 'tooLittleMade': return `Waar kan er meer ${force(short)} vandaan komen in ${where}?`;
-    case 'link': return `Wie kan ${link(why.link)} van ${part(why.giver)} wel goed gebruiken?`;
+    case 'link': {
+      const what = `${link(why.link)} van ${part(why.giver)}`;
+      if (why.elsewhere) return `Wie kan ${what} hier beter gebruiken dan ${part(why.receiver)}?`;
+      return why.link === 'heat' ? `Hoe blijft ${part(why.receiver)} fris genoeg voor ${what}?` : `Wat zou ${part(why.receiver)} doen zonder ${what}?`;
+    }
     case 'order': return `Op welk moment zou je ${ORDINALS[why.order] ?? 'laatste'} order wel goed uitpakken?`;
     case 'trait': return ruleQuestion(why.rule, short, phase);
     case 'effect': return `In welke rij verdient ${sourceName(why.source)} zijn prijs wel terug?`;
-    case 'stockFull': return `Wie zou er in fase ${why.lostInPhase + 1} best even mogen rusten?`;
+    case 'stockFull':
+      if (why.helps.includes('calmer')) return `Wie zou er in fase ${why.lostInPhase + 1} best even mogen rusten?`;
+      return why.helps.includes('room') ? 'Waar vind je meer ruimte voor je voorraad?' : `Wie maakt er in fase ${why.lostInPhase + 1} meer ${force(short)} dan je kwijt kunt?`;
   }
 }
 
@@ -117,6 +141,21 @@ export function lesson(what: Lesson): string {
         : `Je kwam meteen tot ${distance(what.now)}.`;
     case 'comparison': return comparison(what.before, what.now, what.change);
     case 'question': return question(what.about);
+    case 'angle': return ANGLES[what.angle];
+  }
+}
+
+const ANGLES: Readonly<Record<Extract<Lesson, { lesson: 'angle' }>['angle'], string>> = {
+  order: 'Je rij staat nog in dezelfde volgorde. Juist daar valt hier iets te winnen.',
+  part: 'Je speelt nog met dezelfde vier. Op de bank zit iemand die hier meer kan betekenen.',
+};
+
+export function whyWorse(setback: Setback): string {
+  switch (setback.worse) {
+    case 'rests': return `${parts[setback.part].name} moet dan vaker rusten.`;
+    case 'tires': return `${parts[setback.part].name} wordt dan sneller moe.`;
+    case 'short': return `Je komt dan meer ${force(setback.force)} tekort.`;
+    case 'lost': return `Er gaat dan meer ${force(setback.force)} verloren.`;
   }
 }
 

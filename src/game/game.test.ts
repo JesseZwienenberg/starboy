@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AttemptLog, FinishedAttempt, GameData, SaveState } from '../contracts/index.ts';
+import type { AttemptInput, AttemptLog, FinishedAttempt, GameData, SaveState } from '../contracts/index.ts';
 import { items, opening, ordinary, starters } from '../content/index.ts';
 import { bigStars, bosses, canBeWon, duoStars, engine, parts, smallKinds } from '../engine/index.ts';
 import { generateSky } from '../sky/map/index.ts';
@@ -131,7 +131,8 @@ describe('attempts', () => {
 describe('the Star of the Day', () => {
   const worker = {
     canBeWon: (...input: Parameters<typeof canBeWon>) => Promise.resolve(canBeWon(...input)),
-    explain: () => Promise.reject(new Error()), runMany: () => Promise.reject(new Error()),
+    explain: () => Promise.reject(new Error()),
+    runMany: (inputs: readonly AttemptInput[]) => Promise.resolve(inputs.map((input) => engine.run(input))),
   };
 
   it('is the same all day, and another rule the next', () => {

@@ -19,4 +19,5 @@ export const engine: Engine = {
 
 export * from './data/index.ts';
 export { TUNING } from './tuning.ts';
+export { whyWorse } from './compare.ts';
 export { canBeWon } from './search.ts';

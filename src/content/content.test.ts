@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Cause, EarnedReward, Order, Trait } from '../contracts/index.ts';
+import type { Cause, EarnedReward, LinkId, Order, Trait } from '../contracts/index.ts';
 import { PART_IDS } from '../contracts/index.ts';
 import { bigStars, bosses, duoStars, engine, parts, smallKinds } from '../engine/index.ts';
 import { dailyTemplates } from '../game/daily.ts';
@@ -53,8 +53,8 @@ describe('the texts', () => {
 
   it('explains a full stock without a riddle', () => {
     expect(texts.finding({
-      phase: 3, force: 'strength', why: { cause: 'stockFull', lostInPhase: 0 }, without: { won: false, reached: 0.6, reserveLeft: 0, lastPhase: 4 },
-    })).toBe('In fase 4 miste je de Kracht die in fase 1 verloren ging, omdat je voorraad vol was: lever later, of maak meer ruimte.');
+      phase: 3, force: 'strength', why: { cause: 'stockFull', lostInPhase: 0, helps: ['calmer', 'room'] }, without: { won: false, reached: 0.6, reserveLeft: 0, lastPhase: 4 },
+    })).toBe('In fase 4 miste je de Kracht die in fase 1 verloren ging, omdat je voorraad vol was: in fase 1 mag het rustiger, en meer ruimte helpt ook.');
   });
 
   it('reads an order as an ordinary sentence', () => {
@@ -70,8 +70,8 @@ describe('the texts', () => {
     const causes: Cause[] = [
       { cause: 'partTired', part: 'cook', fatigue: 0.7 }, { cause: 'tooLittleMade', makers: [] }, { cause: 'tooLittleMade', makers: [{ part: 'diesel', worked: 0.3 }] },
       { cause: 'tooLittleMade', makers: [{ part: 'diesel', worked: 1 }] }, { cause: 'tooLittleMade', makers: [{ part: 'diesel', worked: 1 }, { part: 'vibora', worked: 0.9 }] },
-      { cause: 'link', giver: 'smith', receiver: 'cook', link: 'heat' },
-      { cause: 'order', order: 1 }, { cause: 'stockFull', lostInPhase: 1 },
+      ...(Object.keys(texts.links) as LinkId[]).flatMap((link) => [true, false].map((elsewhere): Cause => ({ cause: 'link', giver: 'smith', receiver: 'cook', link, elsewhere }))),
+      { cause: 'order', order: 1 }, ...([[], ['room'], ['calmer']] as const).map((helps): Cause => ({ cause: 'stockFull', lostInPhase: 1, helps })),
       { cause: 'effect', source: { from: 'item', id: 'last-banana', carrier: 'cook' } }, { cause: 'effect', source: { from: 'item', id: 'moment-1', carrier: 'self' } },
       ...rules.map((rule): Cause => ({ cause: 'trait', rule })),
     ];
@@ -87,7 +87,8 @@ describe('the texts', () => {
       { why: { for: 'win', challenge: 'the-wall' }, what: [{ reward: 'item', item: 'loose-brick' }, { reward: 'dust', count: 4 }, { reward: 'bossStars', boss: 'the-wall' }] },
       { why: { for: 'combination', challenge: 'the-wall', hardenings: ['headwind', 'heat'] }, what: [{ reward: 'dust', count: 30 }] },
     ];
-    said.push(...rewards.map(texts.reward));
+    said.push(...rewards.map(texts.reward), ...(['order', 'part'] as const).map((angle) => texts.lesson({ lesson: 'angle', angle })),
+      texts.whyWorse({ worse: 'rests', part: 'smith' }), texts.whyWorse({ worse: 'tires', part: 'cook' }), texts.whyWorse({ worse: 'short', force: 'breath' }), texts.whyWorse({ worse: 'lost', force: 'tempo' }));
     for (const sentence of said) {
       expect(sentence, sentence).toMatch(/^[A-Z].*[.?]$/);
       expect(sentence, sentence).not.toMatch(/undefined|NaN|\bnull\b/);

@@ -56,7 +56,7 @@ export const ordinary: readonly ChallengeDef[] = [
   },
   {
     // Save something for the end.
-    id: 'last-train', kind: 'ordinary', scale: 5.7,
+    id: 'last-train', kind: 'ordinary', scale: 5.28,
     traits: [{ trait: 'demandScale', params: { factor: 2 }, from: 0.8 }],
     phases: phases(6, [0.6, 1.4, 0.4, 0.4], [0.4, 1.6, 0.8, 0], [1.2, 1.4, 0.2, 0.6], [0.4, 1.6, 0.8, 0.4], [0.8, 2.4, 1, 0.2]),
   },

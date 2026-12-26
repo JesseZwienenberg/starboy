@@ -162,7 +162,7 @@ export function createGameRules(data: GameData): GameRules {
         catalog: { ...data.catalog, sky: visibleSky(data.catalog.sky, beaten) },
         points: COLORS.reduce((sum, color) => sum + (state.pointsEarned[color] ?? 0), 0),
         owned: { items: state.items, moments: state.moments },
-      }, worker);
+      }, [state.current, ...state.builds.slice(-6).map(({ build }) => build)], worker);
       return challenge ? { ...state, daily: { day: today, challenge, won: false } } : state;
     },
   };
