@@ -17,7 +17,7 @@ export function statSheet(kit: Kit, loadout: FightLoadout) {
         const value = sheet[stat.id];
         const mood = Math.abs(value - stat.base) < 1e-9 ? '' : (value > stat.base) !== !!stat.lessIsBetter ? ' up' : ' down';
         const { name, line } = kit.texts.stats[stat.id];
-        return h('details', { class: 'stat' }, h('summary', {}, h('span', { class: 'grow' }, name), h('b', { class: `stat-value${mood}` }, statValue(stat, value))),
+        return h('details', { class: 'stat' }, h('summary', {}, h('span', { class: 'grow' }, name), h('b', { class: `stat-value${mood}` }, statValue(stat, value, kit.t))),
           h('p', { class: 'soft small' }, line));
       }));
   });

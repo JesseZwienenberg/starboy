@@ -1,7 +1,9 @@
 import type { AttackDef, FightReport } from '../../contracts/fight/index.ts';
 import { h } from '../dom.ts';
-import { minutes, percent, rounded } from './describe.ts';
+import { TICKS_PER_TURN } from '../../contracts/fight/index.ts';
+import { percent, rounded } from './describe.ts';
 import type { Kit } from './kit.ts';
+import type { Level } from './lesson.ts';
 
 /** How it went: one main sentence, and the facts behind it for who wants them. */
 export function outcomePage(kit: Kit, report: FightReport, again: () => void, other: () => void) {
@@ -17,7 +19,7 @@ export function outcomePage(kit: Kit, report: FightReport, again: () => void, ot
     h('div', { class: 'body' },
       h('div', { class: `verdict${result.won ? ' won' : ''}` },
         h('p', { class: 'verdict-word', test: 'verdict' }, result.won ? t('end.won') : t('end.lost', { n: percent(Math.min(0.99, result.reached)) })),
-        h('p', { class: 'soft' }, t('end.time', { n: minutes(result.ticks) }))),
+        h('p', { class: 'soft' }, t('end.time', { n: Math.ceil(result.ticks / TICKS_PER_TURN) }))),
       h('p', { class: 'main-sentence', test: 'main-sentence' }, texts.headline(report)),
       others.length > 0 && result.why !== 'gaveUp' && h('div', {}, h('h3', { class: 'section' }, t('end.others')),
         h('ul', { class: 'others' }, others.slice(0, 2).map((cause) => h('li', { class: 'lesson' }, texts.cause(cause))))),
@@ -45,16 +47,15 @@ export function outcomePage(kit: Kit, report: FightReport, again: () => void, ot
 const own = (id: string) => !['basic', 'status', 'reaction'].includes(id);
 const answerable = (attack: AttackDef) => attack.weight !== 'minor' && (attack.answers.evade || attack.answers.guard || attack.answers.interrupt !== undefined);
 
-/** After the practice fight: what to remember, and on to the real one. */
-export function lessonEndPage(kit: Kit, won: boolean, { real, again }: { real(): void; again(): void }) {
+/** After a practice fight: what he can do now, and what comes next. */
+export function lessonEndPage(kit: Kit, { level, won, last, next, again }: { level: Level; won: boolean; last: boolean; next(): void; again(): void }) {
   const { t } = kit;
   return h('section', { class: 'panel outcome', test: 'lesson-end' },
     h('div', { class: 'body' },
-      h('h2', { class: 'center' }, t(won ? 'lesson.end.won' : 'lesson.end.lost')),
-      h('p', { class: 'center' }, t(won ? 'lesson.end.line' : 'lesson.end.lost.line')),
-      h('h3', { class: 'section' }, t('lesson.end.know')),
-      h('ol', { class: 'how' }, [1, 2, 3, 4].map((n) => h('li', {}, t(`lesson.end.${n}`))))),
-    h('footer', { class: 'choose-go' },
-      h('button', { class: 'button quiet', test: 'lesson-again', on: { click: again } }, t('end.again')),
-      h('button', { class: 'button main', test: 'lesson-real', on: { click: real } }, t('lesson.end.real'))));
+      h('h2', { class: 'center' }, t(won ? 'level.won' : 'level.lost')),
+      h('p', { class: 'center' }, t(won ? `level.${level.id}.learned` : 'level.lost.line')),
+      won && h('p', { class: 'center soft' }, t(last ? 'level.last' : `level.${level.id}.next`))),
+    h('footer', { class: won ? 'choose-go' : '' },
+      h('button', { class: `button ${won ? 'quiet' : 'main'}`, test: 'lesson-again', on: { click: again } }, t('end.again')),
+      won && h('button', { class: 'button main', test: 'lesson-next', on: { click: next } }, t(last ? 'level.real' : 'level.next'))));
 }

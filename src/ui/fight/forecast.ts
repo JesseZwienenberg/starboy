@@ -1,0 +1,18 @@
+/** Plays one turn ahead in a copy of the fight. There is no chance in a fight, so what it says is what will happen. */
+import type { Command, FightEngine, FightEvent, FightInput, FightState, TimedCommand } from '../../contracts/fight/index.ts';
+import { sumTurn } from './story.ts';
+
+export interface Forecast { foe: number; you: number; healed: number; after: FightState }
+
+export function forecast(engine: FightEngine, input: FightInput, commands: readonly TimedCommand[], now: number, command: Command): Forecast {
+  const fight = engine.start(input);
+  let next = 0;
+  while (fight.state.tick < now && !fight.state.result) {
+    const due: Command[] = [];
+    while (next < commands.length && commands[next]!.tick <= fight.state.tick) due.push(commands[next++]!.command);
+    fight.step(due);
+  }
+  const events: FightEvent[] = [...fight.step([command])];
+  while (!fight.state.turn.choosing && !fight.state.result) events.push(...fight.step());
+  return { ...sumTurn(events), after: fight.state };
+}
