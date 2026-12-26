@@ -6,7 +6,9 @@ import type { Kit } from './kit.ts';
 /** How it went: one main sentence, and the facts behind it for who wants them. */
 export function outcomePage(kit: Kit, report: FightReport, again: () => void, other: () => void) {
   const { t, texts } = kit;
-  const { result, attacks, reactions, fullChains, others } = report;
+  const { result, attacks, reactions, fullChains } = report;
+  // Who won does not need to hear which blow came through; the list of attacks says so already.
+  const others = report.others.filter(({ cause }) => !(result.won && cause === 'attack'));
   // What only heals or protects would stand here with an empty bar.
   const damage = report.damage.filter(({ amount }) => amount >= 1);
   const most = Math.max(1, ...damage.map(({ amount }) => amount));
