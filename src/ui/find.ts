@@ -36,7 +36,7 @@ export function findLayer(app: App, show: (matching: ReadonlySet<StarId> | undef
   const same = (one: Filter) => JSON.stringify(one) === JSON.stringify(filter);
   const field = h('input', { type: 'search', placeholder: t('find.placeholder'), 'aria-label': t('find.title'), test: 'find-text', autocomplete: 'off', enterkeyhint: 'search' });
   const chips = h('div', { class: 'chips scroll' });
-  const count = h('p', { class: 'found', 'aria-live': 'polite', test: 'found' });
+  const count = h('p', { class: 'find-count', 'aria-live': 'polite', test: 'found' });
 
   const about = (star: SkyStar): string => {
     if (star.kind === 'heart') return '';
