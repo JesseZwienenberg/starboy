@@ -11,13 +11,14 @@ import { chestPanel } from './items.ts';
 import type { Layer } from './layers.ts';
 import { morePanel } from './more.ts';
 import { motorPanel } from './motor.ts';
-import { opponentsPanel } from './opponents.ts';
+import { pointsPanel } from './points.ts';
+import { opponentsPanel, showOrdinary } from './opponents.ts';
 import { resultPanel } from './result.ts';
 import { isBoss, strengthOf, type Target } from './session.ts';
 import { partColor, partSign, sign } from './signs.ts';
 
 /** Ideas that are explained once, the first time they can be used. */
-export const TIPS = ['stars', 'result', 'day', 'orders', 'items', 'hardenings'] as const;
+export const TIPS = ['stars', 'result', 'ordinary', 'day', 'orders', 'items', 'hardenings'] as const;
 type Tip = (typeof TIPS)[number];
 /** Lit stars at which the music of the sky is at its fullest. */
 const FULL_SKY = 150;
@@ -32,6 +33,7 @@ export class Home {
   #matching: ReadonlySet<StarId> | undefined;
   #selected: StarId | undefined;
   #starLayer: Layer | undefined;
+  #findLayer: Layer | undefined;
   /** An attempt or a big moment is on. */
   #busy = false;
   #running = false;
@@ -81,8 +83,9 @@ export class Home {
 
   #fit() {
     const sheet = this.#starLayer?.element.getBoundingClientRect().height ?? 0;
+    const top = this.#findLayer?.element ?? this.#top;
     this.#session.input.sky.setInsets({
-      top: this.#top.getBoundingClientRect().bottom,
+      top: top.getBoundingClientRect().bottom,
       bottom: Math.max(sheet, this.#dock.getBoundingClientRect().height),
     });
   }
@@ -100,7 +103,7 @@ export class Home {
     const colored = (Object.entries(left) as [PointColor, number][]).filter(([color, n]) => n > 0 && color !== 'plain');
     const waiting = this.#session.rules.waitingDays(this.#session.state, this.#session.input.clock.today()).length > 0;
     return [
-      h('span', { class: 'pill', test: 'points', 'aria-label': words.count('points', count) }, sign('star', 18), h('b', {}, count),
+      h('button', { class: 'pill', test: 'points', 'aria-label': words.count('points', count), on: { click: () => app.open(pointsPanel(app)) } }, sign('star', 18), h('b', {}, count),
         colored.slice(0, 5).map(([color]) => h('i', { class: 'dot', style: `--own:${colorOfPoint(color)}` }))),
       waiting && h('button', { class: 'pill glow', test: 'open-day', on: { click: () => { this.#session.introduce('day'); app.open(dayPanel(app, () => this.#dayTaken())); } } }, sign('sun', 20), t('day.open')),
       h('span', { class: 'grow' }),
@@ -121,6 +124,8 @@ export class Home {
     const holds: Record<Tip, boolean> = {
       stars: true,
       result: progress.some(({ best }) => best > 0) && this.#session.lit.size > 0,
+      // A lost boss is the moment to hear that there are shorter roads too.
+      ordinary: this.#session.data.bosses.some(({ id }) => state.challenges[id]) && !this.#session.data.ordinary.some(({ id }) => state.challenges[id]),
       day: this.#session.rules.waitingDays(state, this.#session.input.clock.today()).length > 0 && progress.some(({ milestones }) => milestones.length > 0),
       orders: this.#session.opened('orders') && progress.some(({ milestones }) => milestones.length > 0),
       items: this.#session.opened('items'),
@@ -147,13 +152,14 @@ export class Home {
         h('button', { class: 'icon round', 'aria-label': t('find.title'), test: 'open-find', on: { click: () => this.#find() } }, sign('search')),
         h('button', { class: 'icon round', 'aria-label': t('sky.whole'), test: 'whole-sky', on: { click: () => this.#whole() } }, sign('whole'))),
       tip && h('div', { class: 'tip', test: `tip-${tip}` }, h('p', {}, words.rich(t(`tip.${tip}`))),
+        tip === 'ordinary' && app.button(t('tip.show'), () => { this.#session.introduce(tip); this.#openOpponents(true); }, { test: 'tip-show' }),
         h('button', { class: 'icon', 'aria-label': t('close'), test: 'tip-close', on: { click: () => this.#session.introduce(tip) } }, sign('check', 20))),
       h('div', { class: 'dock-card' },
         h('button', { class: 'strip', test: 'open-motor', 'aria-label': t('motor.title'), on: { click: () => this.#openMotor() } },
           !tip && (this.#session.isNew('orders') || this.#session.isNew('items')) && h('span', { class: 'news', test: 'news' }, t('news')),
           build.parts.map((part, i) => [i > 0 && h('i', { class: 'link', style: `--from:${partColor(build.parts[i - 1]!)};--to:${partColor(part)}` }), app.token(part, { size: 50 })])),
         h('div', { class: 'go' },
-          h('button', { class: 'against', test: 'open-opponents', on: { click: () => app.open(opponentsPanel(app, () => void this.start())) } },
+          h('button', { class: 'against', test: 'open-opponents', on: { click: () => this.#openOpponents() } },
             h('span', { class: 'small soft' }, t(daily ? 'daily.title' : 'opponents.against'), target.height !== undefined ? ` · ${t('climb.step', { n: target.height })}` : target.hardenings.length > 0 && ` · ${words.count('hardenings', target.hardenings.length)}`),
             h('b', {}, words.challenge(challenge.id)),
             h('span', { class: 'distance' }, h('i', { style: `width:${(daily && state.daily?.won ? 1 : this.#session.bestOf(target)) * 100}%` }))),
@@ -161,6 +167,11 @@ export class Home {
     ];
   }
 
+  #openOpponents(ordinary = false) {
+    const layer = opponentsPanel(this.#app, () => void this.start());
+    this.#app.open(layer);
+    if (ordinary) showOrdinary(layer.element);
+  }
   #openMotor() {
     const session = this.#session;
     // Seen is explained enough.
@@ -176,11 +187,15 @@ export class Home {
       this.#matching = matching;
       this.#showSky();
     });
+    this.#findLayer = layer;
     this.#app.open(layer);
     this.#element.classList.add('finding');
+    this.#fit();
     const closed = layer.closed;
     layer.closed = () => {
       this.#element.classList.remove('finding');
+      this.#findLayer = undefined;
+      this.#fit();
       closed?.();
     };
   }
@@ -333,7 +348,7 @@ export class Home {
     const next = lit ? session.without(star.id) : session.asIfLit(route);
     const color = lit ? session.build.stars[star.id]! : undefined;
     const taking = Object.keys(session.build.stars).length - Object.keys(next.stars).length;
-    const { text, mood } = words.difference(session.outcome(), session.outcome(next));
+    const { text, mood } = words.forecast(session.forecast(next));
     const opponent = words.challenge(session.target.challenge.id);
     const strength = star.kind === 'small' ? strengthOf(color ?? session.bestColor(star, session.points()) ?? 'plain', star.region) : 1;
     const numbers = words.numbers(effectsOf(app, star).map((effect) => ({ effect, strength, source: { from: 'heart' } })));
@@ -343,7 +358,7 @@ export class Home {
       h('header', {}, h('div', { class: 'grow' }, h('p', { class: 'kind', style: `--own:${colorOfPoint(star.region)}` }, kind), h('h2', { test: 'star-name' }, name)), close),
       h('p', { class: 'star-line' }, words.rich(line)),
       h('p', { class: `preview ${mood}`, test: 'preview' }, sign(mood === 'better' ? 'up' : mood === 'worse' ? 'back' : 'minus', 18),
-        h('span', {}, h('b', {}, lit ? t('star.without', { text: text.toLowerCase() }) : text), h('small', {}, t('preview.against', { name: opponent })))),
+        h('span', {}, h('b', {}, lit ? t('star.without', { text: text[0]!.toLowerCase() + text.slice(1) }) : text), h('small', {}, t('preview.against', { name: opponent })))),
       numbers.length > 0 && h('details', {}, h('summary', {}, t('details')), h('ul', { class: 'numbers' }, numbers.map((one) => h('li', {}, one)))),
       h('div', { class: 'actions' },
         lit

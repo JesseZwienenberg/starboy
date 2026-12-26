@@ -77,7 +77,8 @@ Wat de briefing openliet, één regel per keuze.
 ## Schermen
 
 - De hemel is het beginscherm: je motor, je tegenstander en de knop om te proberen staan er altijd onder, zodat een nieuwe poging één tik is.
-- Alleen bij een ster zie je vooraf wat hij doet; bij onderdelen en orders niet, anders hoef je geen poging meer te doen.
+- Een ster zegt vooraf wat hij doet, met een getal; bij een wissel van onderdelen zie je alleen of je verder komt; bij orders niets, anders hoef je geen poging meer te doen.
+- Vanaf 90% van een uitdaging die je nog niet gehaald hebt, wordt de voorspelling vaag: of het genoeg is, merk je in de poging.
 - Een ster verderop kies je in één keer met de hele weg erheen, als je er genoeg punten voor hebt.
 - Een gekleurd punt gaat vanzelf naar de ster waar het het meest doet; een grote ster krijgt het gewoonste punt, want die schijnt niet feller.
 - Grote sterren, duo-sterren en dagpunten krijgen het volle moment van oplichten; een gewoon punt gaat gewoon aan, anders duren dertig sterren te lang.
