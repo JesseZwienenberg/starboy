@@ -51,7 +51,7 @@ export const BOSS_LOOKS: Readonly<Record<string, Partial<BossLook>>> = {
   },
   'the-wall': WALL,
   // The same one with loose arms, see `tools/models/the-wall.ts`.
-  'the-wall-fight': { ...WALL, frame: [6.6, 12.6], face: [0.57, 0.95], sunk: [2.4, 3.9] },
+  'the-wall-fight': { ...WALL, frame: [6.6, 12.6], face: [0.55, 0.95], sunk: [2.4, 3.9] },
   'empty-page': {
     lines: 'ruled', lineStrength: 0.8, body: 0.2, bodyColor: '#b9c2ee', markStrength: 0.7, markColor: '#ffe2b0',
     sway: 0.3, bodyParts: 3, mist: [2.6, -0.9], eyeSize: 1.5, blankUntilFocus: true,

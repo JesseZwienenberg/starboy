@@ -58,8 +58,8 @@ const lifted = pose({ step: [0.4, 0.2, -0.6], chest: [-0.16, -0.42, 0.1], head: 
 const highest = pose({ step: [0.5, 0.5, -0.9], chest: [-0.24, -0.5, 0.14], head: [0.2, 0.42, 0], left: [-4.8, 12, -0.9], leftElbow: [-1, -0.3, -0.4], right: [4.2, 3.2, 3.8] });
 const pounded = pose({ step: [0.2, -0.3, 1.8], chest: [0.42, 0.34, -0.06], head: [-0.32, -0.22, 0], left: [-1.6, 2.6, 5.6], leftElbow: [-1, 0.5, 0], right: [5.4, 3.4, 0.6] });
 /** The whole arm, further back every turn. */
-const drawn = pose({ step: [0.3, 0, -0.3], chest: [0.02, -0.4, 0.04], head: [0, 0.35, 0], left: [-6.6, 4.4, -0.6], leftElbow: [-0.6, 0.3, -1], right: [3.6, 4.2, 4] });
-const drawnFar = pose({ step: [0.9, 0.3, -1.1], chest: [-0.1, -0.6, 0.16], head: [0.02, 0.55, -0.04], left: [-8.6, 9.2, -1.4], leftElbow: [-0.6, -0.4, -1], right: [5, 3.4, 3.8] });
+const drawn = pose({ step: [0.3, 0, -0.3], chest: [0.02, -0.4, 0.04], head: [0, 0.35, 0], left: [-7.8, 6.4, -0.4], leftElbow: [-0.6, 0.3, -1], right: [3.6, 4.2, 4] });
+const drawnFar = pose({ step: [0.9, 0.3, -1.1], chest: [-0.1, -0.6, 0.16], head: [0.02, 0.55, -0.04], left: [-8.2, 10.6, -1.2], leftElbow: [-0.6, -0.4, -1], right: [5, 3.4, 3.8] });
 const sweeping = pose({ step: [0, -0.2, 1.8], chest: [0.24, 0.1, 0], head: [-0.16, -0.05, 0], left: [-3.4, 3.6, 5.6], leftElbow: [-1, 0.3, 0.2], right: [5.4, 3.6, 0] });
 const swept = pose({ step: [-0.5, -0.4, 1.5], chest: [0.26, 0.5, -0.1], head: [-0.16, -0.36, 0], left: [0.2, 3, 5.9], leftElbow: [-1, 0.4, 0.4], right: [5.6, 3.6, 0] });
 
