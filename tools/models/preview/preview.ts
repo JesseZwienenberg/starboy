@@ -3,18 +3,30 @@
  * before there is a run to see them in. `node tools/models/look.ts` takes pictures of it.
  *
  *   ?boss=tennis-player,the-wall  &focus=0..1  &gone=0..1  &angle=-0.8..0.8  &time=4  &still
+ *
+ * How a boss with joints moves, one picture per moment (seconds until the blow):
+ *   ?boss=tennis-player&motion=smash&windup=2.6&until=2,1,0.3,0,-0.3   &light&hits=0,0.6   or   &stance=ready
  */
 import {
   AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, HalfFloatType, LineBasicMaterial, LinearSRGBColorSpace,
   LineSegments, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector2,
   WebGLRenderer, WebGLRenderTarget, type Texture,
 } from 'three';
-import { createBossFigure, loadBossModel, type BossFigure } from '../../../src/bosses/index.ts';
+import { createBossFigure, loadBossModel, type Acting, type BossFigure, type Doing } from '../../../src/bosses/index.ts';
 import { backdrop, blur, finish, fullScreen } from './light.ts';
 
 const query = new URLSearchParams(location.search);
 const number = (key: string, fallback: number): number => Number(query.get(key) ?? fallback);
-const names = (query.get('boss') ?? 'tennis-player,the-wall,empty-page,eight-headed').split(',');
+const moments = query.get('until')?.split(',').map(Number);
+const asked = (query.get('boss') ?? 'tennis-player,the-wall,empty-page,eight-headed').split(',');
+const names = moments ? moments.map(() => asked[0]!) : asked;
+const doing = (until: number | undefined): Doing => ({
+  stance: (query.get('stance') ?? 'idle') as Doing['stance'],
+  ...(until !== undefined && query.has('motion') && { acting: {
+    motion: query.get('motion') as Acting['motion'], light: query.has('light'), until, since: number('windup', 2.4) - until,
+    hits: (query.get('hits') ?? '0').split(',').map(Number),
+  } }),
+});
 const [WIDTH, HEIGHT] = [390, 800];
 const scale = number('scale', 1);
 
@@ -69,7 +81,7 @@ function surroundings(scene: Scene): void {
   scene.add(sky, new LineSegments(circles, new LineBasicMaterial({ color: '#e2b26a', transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false })));
 }
 
-const shows = await Promise.all(names.map(async (name) => {
+const shows = await Promise.all(names.map(async (name, index) => {
   // Before anything is awaited, so the bosses stand in the order that was asked.
   const canvas = document.body.appendChild(document.createElement('canvas'));
   const scene = new Scene();
@@ -88,6 +100,7 @@ const shows = await Promise.all(names.map(async (name) => {
       camera.position.set(Math.sin(angle) * distance, 2.6, Math.cos(angle) * distance);
       camera.lookAt(0, hydra ? 4.4 : 4.75, 0);
       figure.update(time);
+      if (query.has('motion') || query.has('stance')) figure.act(doing(moments?.[index]), time, 1);
       skyTime.value = time;
       draw(scene, camera);
       canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0);

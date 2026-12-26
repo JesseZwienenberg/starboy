@@ -10,7 +10,18 @@ float fb(vec3 p){return vn(p)*.52+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.14+vn(p*8.9+1.)
 const SWAY = /* glsl */ `
 attribute float part,sway;
 uniform float uTime,uSway,uBodyParts;
+#ifdef JOINTS
+attribute vec4 joints,weights;
+uniform mat4 uJoints[JOINTS];
+mat4 carried(){return uJoints[int(joints.x)]*weights.x+uJoints[int(joints.y)]*weights.y+uJoints[int(joints.z)]*weights.z+uJoints[int(joints.w)]*weights.w;}
+vec3 turned(vec3 n){return mat3(carried())*n;}
+#else
+vec3 turned(vec3 n){return n;}
+#endif
 vec3 swayed(vec3 p){
+  #ifdef JOINTS
+  p=(carried()*vec4(p,1.)).xyz;
+  #endif
   float own=max(0.,part-uBodyParts+1.),reach=sway*sway*uSway;
   return p+reach*vec3(sin(uTime*.55+own*1.9),.5*sin(uTime*.8+own),.8*cos(uTime*.43+own*2.7));
 }`;
@@ -18,15 +29,16 @@ vec3 swayed(vec3 p){
 export const bodyVertex = /* glsl */ `
 attribute float mark;
 ${SWAY}
-varying vec3 vPos,vNorm;
+varying vec3 vPos,vNorm,vAt;
 varying float vPart,vSway,vMark;
 void main(){
-  vPos=position;vNorm=normal;vPart=part;vSway=sway;vMark=mark;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(swayed(position),1.);
+  vPos=position;vNorm=turned(normal);vPart=part;vSway=sway;vMark=mark;vAt=swayed(position);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(vAt,1.);
 }`;
 
 export const bodyFragment = /* glsl */ `
-varying vec3 vPos,vNorm;
+varying vec3 vPos,vNorm; // as the model was made, so the pattern stays on the skin
+varying vec3 vAt; // where it is now
 varying float vPart,vSway,vMark;
 uniform float uTime,uLineKind,uLineStrength,uBody,uMarkStrength,uEmbers,uPartColors,uFocus,uGone,uHasFace,uRage,uActive;
 uniform vec2 uMist;
@@ -49,7 +61,7 @@ void main(){
   mist=max(mist,smoothstep(-.02,.22,burn)*step(.001,uGone));
   if(mist>.12+.88*h1(vec3(gl_FragCoord.xy,floor(uTime*8.))))discard;
 
-  float rim=pow(1.-abs(dot(N,normalize(vec3(cameraPosition.x*.4,2.,30.)-vPos))),2.6);
+  float rim=pow(1.-abs(dot(N,normalize(vec3(cameraPosition.x*.4,2.,30.)-vAt))),2.6);
   vec3 tint=mix(vec3(1.),partColor(floor(vPart+.5)),uPartColors*smoothstep(.25,.75,vSway));
   vec3 gold=mix(vec3(1.,.72,.34),tint*1.3,uPartColors*.75*smoothstep(.2,.7,vSway));
   float n=fb(vPos*.8);
@@ -57,7 +69,7 @@ void main(){
   float back=max(dot(N,normalize(vec3(.75,.3,-.55))),0.);
   vec3 c=vec3(.012,.018,.044)+uBodyColor*uBody*(.10+.90*light*light)+vec3(.10,.22,.60)*back*(.12+uBody);
   // What stands closer to you catches more light, so an arm comes loose from the chest behind it.
-  c*=mix(1.,.45+.75*smoothstep(-.5,3.6,vPos.z),step(.001,uBody));
+  c*=mix(1.,.45+.75*smoothstep(-.5,3.6,vAt.z),step(.001,uBody));
 
   float w=vPos.y*3.1+n*2.2+N.x*.6;
   if(uLineKind>1.5)w=vPos.y*2.6;
@@ -102,11 +114,11 @@ uniform float uPixels,uGone;
 uniform vec2 uMist;
 varying float vAlpha;
 void main(){
-  vec3 p=swayed(position)+normal*uGone*uGone*(1.+3.*fract(position.x*17.+position.z*5.));
+  vec3 p=swayed(position)+turned(normal)*uGone*uGone*(1.+3.*fract(position.x*17.+position.z*5.));
   vec4 v=modelViewMatrix*vec4(p,1.);
   v.xyz*=1.+.12/v.z; // a little towards you, so the skin does not cover it
   gl_Position=projectionMatrix*v;
-  vAlpha=smoothstep(.2,2.4,position.y);
+  vAlpha=smoothstep(.2,2.4,position.y)*(1.-smoothstep(.75,1.,uGone));
   #ifdef POINTS
   gl_PointSize=uPixels*(.10+.34*pow(fract(position.x*37.+position.y*91.),4.))*(1.+uGone)/-v.z;
   #else

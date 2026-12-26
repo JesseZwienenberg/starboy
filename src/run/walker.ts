@@ -2,8 +2,11 @@
 import { Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three';
 import { LIGHT } from '../sky/stage/index.ts';
 
-type Point = readonly [number, number];
+export type Point = readonly [number, number];
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** Joints in units of his height, feet at 0. Pairs of points: one limb each. */
+export interface Figure { bones: readonly (readonly [Point, Point])[]; head: Point }
 
 export interface Pose {
   /** Steps taken; a whole number is two strides. */
@@ -18,8 +21,7 @@ export interface Pose {
   lean: number;
 }
 
-/** Joints in units of his height, feet at 0. Pairs of points: one limb each. */
-export function limbs({ stride, pace, kneel, cheer, lean }: Pose): { bones: [Point, Point][]; head: Point } {
+export function limbs({ stride, pace, kneel, cheer, lean }: Pose): Figure {
   const swing = Math.sin(stride * Math.PI * 2), lift = Math.abs(Math.cos(stride * Math.PI * 2));
   const hip: Point = [0, mix(0.47 + 0.02 * lift * pace, 0.27, kneel)];
   const neck: Point = [hip[0] + 0.07 * pace + 0.24 * lean + 0.12 * kneel, hip[1] + mix(0.32, 0.27, kneel)];
@@ -77,7 +79,10 @@ void main(){
 
   /** `x`, `y`: where his feet are. `light`: his Reserve, from 0 to 1. */
   update(x: number, y: number, height: number, pose: Pose, light: number, hurt: number, time: number): void {
-    const { bones, head } = limbs(pose);
+    this.show(x, y, height, limbs(pose), light, hurt, time);
+  }
+
+  show(x: number, y: number, height: number, { bones, head }: Figure, light: number, hurt: number, time: number): void {
     bones.forEach(([a, b], i) => { this.from[i]!.set(...a); this.to[i]!.set(...b); });
     const u = this.mesh.material.uniforms;
     u.head!.value.set(...head);

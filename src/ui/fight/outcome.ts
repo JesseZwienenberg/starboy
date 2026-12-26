@@ -6,7 +6,9 @@ import type { Kit } from './kit.ts';
 /** How it went: one main sentence, and the facts behind it for who wants them. */
 export function outcomePage(kit: Kit, report: FightReport, again: () => void, other: () => void) {
   const { t, texts } = kit;
-  const { result, attacks, damage, reactions, fullChains, others } = report;
+  const { result, attacks, reactions, fullChains, others } = report;
+  // What only heals or protects would stand here with an empty bar.
+  const damage = report.damage.filter(({ amount }) => amount >= 1);
   const most = Math.max(1, ...damage.map(({ amount }) => amount));
   const total = Math.max(1, damage.reduce((sum, { amount }) => sum + amount, 0));
   return h('section', { class: 'panel outcome', test: 'outcome' },

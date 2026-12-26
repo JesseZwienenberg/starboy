@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 const [out = 'bosses.png', query = ''] = process.argv.slice(2);
 const asked = new URLSearchParams(query);
-const names = asked.get('boss')?.split(',') ?? Array(4);
+const names = (asked.get('until') ?? asked.get('boss'))?.split(',') ?? Array(4);
 const scale = Number(asked.get('scale') ?? 1);
 const server = await createServer({ server: { port: 0 }, logLevel: 'error' });
 await server.listen();
