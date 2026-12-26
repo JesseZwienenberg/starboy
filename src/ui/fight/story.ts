@@ -26,7 +26,9 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
   // The move. Damage of an ability that answers comes later in the turn and still belongs to it.
   const used = events.find((event) => event.type === 'used');
   if (used?.type === 'used') {
-    const amount = damageBy(used.ability);
+    // What it sets off belongs to it as well: one move, one number.
+    const own = damageBy(used.ability);
+    const amount = own >= 1 ? own + damageBy('reaction') : own;
     const crit = events.some((event) => event.type === 'damage' && event.ability === used.ability && event.crit);
     const name = teller.abilityName(used.ability);
     lines.push({ main: true, mood: 'you', about: used.ability, text: amount >= 1 ? t(crit ? 'story.hits.crit' : 'story.hits', { name, n: rounded(amount) }) : name });
@@ -38,7 +40,7 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
   if (reactions.length > 0) {
     const { reaction } = reactions[0]!;
     const { name = reaction, line = '' } = texts.reactions[reaction] ?? {};
-    lines.push({ mood: 'gold', about: reaction, text: extra >= 1 ? t('story.reaction', { name, n: rounded(extra), why: line.split(':')[0]! }) : `${name}. ${line}` });
+    lines.push({ mood: 'gold', about: reaction, text: extra >= 1 ? t(used?.type === 'used' && damageBy(used.ability) >= 1 ? 'story.reaction' : 'story.reaction.alone', { name, n: rounded(extra), why: line.split(':')[0]! }) : `${name}. ${line}` });
   }
   if (events.some(({ type }) => type === 'chainFull')) lines.push({ mood: 'gold', text: t('story.chainFull') });
 
