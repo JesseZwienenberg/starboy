@@ -144,7 +144,7 @@ export const fightUi: Readonly<Record<string, string>> = {
   'fight.ready': 'Slaat alles terug',
   'fight.ready.line': 'Elke ability die hem nu raakt, zit voor een deel in zijn volgende klap. Rusten en genezen kan wel.',
   'call.open.line': 'Deze beurt komt alles harder aan.',
-  'call.broken.line': 'Alles komt harder aan. Raak je hem uit balans vóór zijn klap, dan gaat die niet door.',
+  'call.broken.line': 'Hij doet even niets en krijgt meer schade.',
 
   'threat.now': 'Dit gaat hij doen',
   'threat.gathers': 'Dit bouwt hij op',
