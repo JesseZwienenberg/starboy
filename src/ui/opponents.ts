@@ -69,7 +69,10 @@ function opponentPanel(app: App, challenge: ChallengeDef, start: () => void) {
         h('div', { class: 'bleed' }, profile({ challenge: played, height: 170 })),
         best > 0 && best < 1 && h('p', { class: 'soft center' }, t('opponents.best', { n: words.reached(best) })),
         !daily && traits.length > 0 && h('div', { class: 'traits' }, h('p', { class: 'label' }, t('opponents.rules')),
-          traits.map(({ trait }) => h('p', {}, words.rich(words.texts.traits[trait].line)))),
+          traits.map((one) => {
+            const { name, line } = words.texts.rule(one);
+            return h('p', {}, h('b', {}, `${name}. `), words.rich(line));
+          })),
         isBoss(challenge) && won && [
           h('h3', { class: 'section' }, t('hardenings.title')),
           h('p', { class: 'soft' }, t('hardenings.lead')),

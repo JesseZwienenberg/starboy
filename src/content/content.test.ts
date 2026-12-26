@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Cause, EarnedReward, Order, TraitId } from '../contracts/index.ts';
+import type { Cause, EarnedReward, Order, Trait } from '../contracts/index.ts';
 import { PART_IDS } from '../contracts/index.ts';
 import { bigStars, bosses, duoStars, engine, parts, smallKinds } from '../engine/index.ts';
 import { dailyTemplates } from '../game/daily.ts';
@@ -10,6 +10,8 @@ import { items, opening, ordinary, starters, texts } from './index.ts';
 const sky = visibleSky(generateSky({ smallKinds, bigStars, duoStars, bosses: bosses.map((boss) => boss.id) }), []);
 const catalog = { parts, sky, smallKinds, bigStars, duoStars, items };
 const ids = (list: readonly { id: string }[]): string[] => list.map((one) => one.id).sort();
+/** Every mean rule in the game, with its real numbers. */
+const rules: readonly Trait[] = [...ordinary, ...bosses, ...bosses.flatMap((boss) => boss.hardenings), ...dailyTemplates].flatMap(({ traits }) => traits);
 const keys = (record: object): string[] => Object.keys(record).sort();
 
 describe('the texts', () => {
@@ -21,7 +23,7 @@ describe('the texts', () => {
   });
 
   it('says every line in one or two short sentences, without numbers in the way', () => {
-    const lines = [texts.items, texts.discoveries, texts.challenges, texts.bigStars, texts.duoStars, texts.smallKinds, texts.hardenings, texts.traits,
+    const lines = [texts.items, texts.discoveries, texts.challenges, texts.bigStars, texts.duoStars, texts.smallKinds, texts.hardenings, rules.map(texts.rule),
       texts.terms, texts.parts, texts.links].flatMap((group) => Object.values(group)).map(({ line }) => line);
     for (const line of lines) {
       expect(line, line).toMatch(/^[A-ZÉ].*[.?]$/);
@@ -35,6 +37,24 @@ describe('the texts', () => {
       phase: 4, force: 'tempo', why: { cause: 'partTired', part: 'diesel', fatigue: 0.88 },
       without: { won: true, reached: 1, reserveLeft: 0.1, lastPhase: 7 },
     })).toBe('In fase 5 kwam je Tempo tekort, omdat de Diesel op 88% vermoeidheid zat.');
+  });
+
+  it('says what a rule really does, and when', () => {
+    expect(texts.rule({ trait: 'stockSize', params: { factor: 0.5 } }).line).toBe('Er past minder in je voorraad.');
+    expect(texts.rule({ trait: 'stockSize', params: { factor: 2 } }).line).toBe('Er past meer in je voorraad.');
+    expect(texts.rule({ trait: 'linksOff', params: {}, from: 0.7 }).line).toBe('Tegen het eind geven je onderdelen niets aan elkaar door.');
+    const meanings = new Map<string, Set<string>>();
+    for (const one of rules) {
+      const { name } = texts.rule(one);
+      meanings.set(name, (meanings.get(name) ?? new Set()).add(one.trait));
+    }
+    for (const [name, traits] of meanings) expect(traits.size, name).toBe(1);
+  });
+
+  it('explains a full stock without a riddle', () => {
+    expect(texts.finding({
+      phase: 3, force: 'strength', why: { cause: 'stockFull', lostInPhase: 0 }, without: { won: false, reached: 0.6, reserveLeft: 0, lastPhase: 4 },
+    })).toBe('In fase 4 miste je de Kracht die in fase 1 verloren ging, omdat je voorraad vol was: lever later, of maak meer ruimte.');
   });
 
   it('reads an order as an ordinary sentence', () => {
@@ -53,7 +73,7 @@ describe('the texts', () => {
       { cause: 'link', giver: 'smith', receiver: 'cook', link: 'heat' },
       { cause: 'order', order: 1 }, { cause: 'stockFull', lostInPhase: 1 },
       { cause: 'effect', source: { from: 'item', id: 'last-banana', carrier: 'cook' } }, { cause: 'effect', source: { from: 'item', id: 'moment-1', carrier: 'self' } },
-      ...(Object.keys(texts.traits) as TraitId[]).map((trait): Cause => ({ cause: 'trait', trait })),
+      ...rules.map((rule): Cause => ({ cause: 'trait', rule })),
     ];
     const said = causes.flatMap((why) => {
       const main = { phase: 2, force: 'focus' as const, why, without };
@@ -180,7 +200,6 @@ describe('the challenges', () => {
   it('are eight and only data', () => {
     expect(ordinary).toHaveLength(8);
     expect(JSON.parse(JSON.stringify(ordinary))).toEqual(ordinary);
-    for (const { traits } of [...ordinary, ...dailyTemplates]) for (const { trait } of traits) expect(keys(texts.traits)).toContain(trait);
   });
 
   it('never ask for a part that does not exist', () => {
