@@ -134,6 +134,7 @@ export const fightUi: Readonly<Record<string, string>> = {
   'step.damage.many': '{hits} keer {n} {type}schade',
   'step.damage.all': ', op alles voor je',
   'step.perStatus': '{n} meer voor elke {status} op hem',
+  'step.whenOpen': '{n} meer als hij open is of uit balans',
   'step.breaks': 'Hard voor zijn balans',
   'step.builds': 'Bouwt snel een status op',
   'step.status': 'Geeft hem {status}',

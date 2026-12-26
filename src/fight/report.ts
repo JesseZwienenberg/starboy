@@ -112,8 +112,9 @@ export function report(input: FightInput, commands: readonly TimedCommand[]): Fi
   const suspects: { cause: FightCause; whatIf?: WhatIf }[] = [];
   const list = [...attacks.values()].sort((a, b) => b.cost - a.cost);
   for (const one of list.filter(({ cost }) => cost > 0).slice(0, 3)) {
-    const { answers } = attackById.get(one.attack)!;
-    const can = answers.evade || answers.guard || answers.interrupt !== undefined;
+    const { answers, weight } = attackById.get(one.attack)!;
+    // The small ones are for the defence, not for an answer.
+    const can = weight !== 'minor' && (answers.evade || answers.guard || answers.interrupt !== undefined);
     suspects.push({ cause: { cause: 'attack', attack: one.attack, answer: !can ? 'none' : one.couldAnswer > 0 ? 'notUsed' : 'notReady' }, whatIf: { withoutAttack: one.attack } });
     const layer = attackById.get(one.attack)!.ignores?.[0];
     if (layer) suspects.push({ cause: { cause: 'layerIgnored', layer, attack: one.attack }, whatIf: { layerHolds: layer } });

@@ -32,6 +32,8 @@ export type PlayerStep =
       builds?: number;
       /** More damage for each of these on the foe. */
       perStatus?: { status: StatusId; bonus: Share };
+      /** More damage while the foe is open or out of balance: worth saving for. */
+      whenOpen?: Share;
     }
   | { do: 'status'; status: StatusId; buildUp: number; to?: 'target' | 'all' }
   /** Uses up a status and does what was left of it at once. */

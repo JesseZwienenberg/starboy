@@ -25,7 +25,7 @@ const PLAIN: Readonly<Record<PlainStat, Row>> = {
 
   maxBreath: number(100, { min: 20 }), breathRegen: perSecond(6, { min: 0 }),
   maxFocus: number(100, { min: 0 }), focusGain: percent(1, { min: 0 }), startFocus: number(0, { min: 0 }),
-  fatigueGain: percent(1, { min: 0.3, lessIsBetter: true }), fatigueRecovery: percent(0.02, { min: 0 }),
+  fatigueGain: percent(1, { min: 0.3, lessIsBetter: true }), fatigueRecovery: percent(0.01, { min: 0 }),
   linkPower: percent(1, { min: 0 }), chainTime: seconds(6, { min: 1, max: 20 }),
   dodgeCharges: number(2, { min: 0, max: 5 }), dodgeRecharge: seconds(14, { min: 6, lessIsBetter: true }),
 };

@@ -119,3 +119,7 @@ Wat de briefing openliet, één regel per keuze.
 - Knoppen lichten op als ze de aangekondigde aanval nu zouden beantwoorden. Dat verklapt geen build, alleen de timing.
 - Elke soort aankondiging heeft een eigen geluid: ontwijken klinkt omhoog, opvangen laag en gelijk, onderbreken onrustig, en wat je alleen kunt ondergaan daalt.
 - Zet je de app weg, dan staat het gevecht stil.
+- Elk element heeft één ability die Focus kost in plaats van Adem, en Focus komt langzamer binnen. Eerst stond Focus bijna altijd vol en was sparen geen keuze.
+- Smash en Gloeiende Klap doen 60% extra als de baas open is of uit balans. Zo is bewaren meer waard dan meteen uitgeven.
+- Eén gemiste Ace overleef je met elke proefbuild vanaf vol leven; niets beantwoorden verlies je nog steeds altijd.
+- Een lichte aanval krijgt in het verslag nooit het advies om er iets voor te bewaren: daar is je verdediging voor.
