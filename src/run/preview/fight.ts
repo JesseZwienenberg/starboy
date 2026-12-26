@@ -3,6 +3,7 @@
  *
  * build: 0, 1 or 2. script: ids of attacks, over and over. careless: the player answers nothing.
  * end: seconds until it ends anyway, with won or without. calm: less movement.
+ * think: seconds he waits for the move of every turn. card: shows where the screens put theirs meanwhile.
  * manual: nothing moves until `preview.to(seconds)`. Tap to stand still.
  */
 import type { FightBossDef } from '../../contracts/fight/index.ts';
@@ -23,11 +24,27 @@ if (query.has('calm')) stage.setCalm(true);
 const view = createFightView(stage);
 view.setInsets({ top: Number(query.get('top') ?? 150), bottom: Number(query.get('bottom') ?? 330) });
 
+const think = Number(query.get('think') ?? 1.5);
+const card = document.createElement('div');
+card.style.cssText = `position:fixed;inset:auto 8px ${query.get('bottom') ?? 330}px;height:150px;border-radius:12px;background:#101635e0;visibility:hidden`;
+document.body.append(card);
+
 const end = Number(query.get('end') ?? Infinity);
-let fighting = false, ended = false, paused = false, fought = 0, steps = 0, time = 0, shown = 0;
+let fighting = false, ended = false, paused = false, fought = 0, steps = 0, time = 0, shown = 0, thinking = 0, thought = 0;
 /** The screens do this from their own clock. */
 function pass(delta: number): void {
   if (!fighting || paused) return;
+  const { turn } = fight.state;
+  if (turn.choosing && thought !== turn.number) {
+    if (thinking === 0) view.setPaused(true);
+    thinking += delta;
+    const chosen = thinking >= think;
+    card.style.visibility = query.has('card') && !chosen ? 'visible' : 'hidden';
+    if (!chosen) return;
+    thinking = 0;
+    thought = turn.number;
+    view.setPaused(false);
+  }
   fought += delta;
   while (fought > (steps + 1) / 10) {
     const { result } = fight.state;
@@ -39,6 +56,7 @@ function pass(delta: number): void {
     steps++;
     const events = fight.step(player(fight.state));
     view.update(fight.state, events);
+    if (fight.state.turn.choosing && !fight.state.result) return;
   }
 }
 void stage.show(view.scene);
