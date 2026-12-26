@@ -1,6 +1,6 @@
 import type { MomentItem, OwnedItem } from '../items.ts';
 import type { HardeningId } from '../vocabulary.ts';
-import type { AbilityDef, ElementDef, LinkDef, ReactionDef, StatusDef } from './abilities.ts';
+import type { AbilityDef, ElementDef, FigureDef, LinkDef, ReactionDef, StatusDef } from './abilities.ts';
 import type { FightBossDef, OpponentDef } from './boss.ts';
 import type { FightBuild, FightItemDef, FightLoadout, FightSkyMap, FightStarDef } from './build.ts';
 import type { Fight, FightInput, FightResult, TimedCommand } from './fight.ts';
@@ -14,6 +14,7 @@ export interface FightCatalog {
   links: readonly LinkDef[];
   statuses: readonly StatusDef[];
   reactions: readonly ReactionDef[];
+  figures?: readonly FigureDef[];
   sky: FightSkyMap;
   stars: readonly FightStarDef[];
   items: readonly FightItemDef[];

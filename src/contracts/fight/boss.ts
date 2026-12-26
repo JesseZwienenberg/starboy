@@ -1,6 +1,6 @@
 import type { ChallengeId, HardeningId, Share } from '../vocabulary.ts';
 import type { BossStep } from './actions.ts';
-import type { AilmentId, AttackId, DamageType, DefenceLayer, ElementId, FoeId, StatusId, Ticks } from './vocabulary.ts';
+import type { AilmentId, AttackId, DamageType, DefenceLayer, ElementId, FoeId, Sign, StatusId, Ticks } from './vocabulary.ts';
 
 /** No fight is longer than this, whatever the data says. */
 export const LONGEST_FIGHT: Ticks = 3000;
@@ -37,6 +37,8 @@ export interface AttackDef {
   always?: readonly BossStep[];
   /** After it he is open for this long, from the next turn on, and takes `bonus` more damage. */
   opening?: { ticks: Ticks; bonus: Share };
+  /** He gathers for this many turns first, in full view. Out of balance in that time, he loses the attack. Left out: none. */
+  gathers?: number;
   /** Which movement the model makes. The Bosses thread draws one for each. */
   motion: AttackMotion;
 }
@@ -66,6 +68,31 @@ export interface FightPhase {
   /** Attacks in a fixed order, over and over. Known order is what makes planning possible. */
   script: readonly AttackId[];
   rules?: readonly FightRule[];
+  forks?: readonly Fork[];
+}
+
+/** What a boss can look at. Always something the player sees and can change with one move. */
+export type Sees =
+  /** The last move of the player had this sign. */
+  | { sees: 'sign'; sign: Sign }
+  | { sees: 'focusAbove'; amount: number }
+  | { sees: 'breathBelow'; amount: number }
+  | { sees: 'hpBelow'; share: Share }
+  | { sees: 'shield' }
+  /** A figure was made last turn. */
+  | { sees: 'figure' }
+  /** He carries this status. */
+  | { sees: 'status'; status: StatusId };
+
+/**
+ * At this place in the script he does `instead` when he sees something. It is settled at the end of the turn
+ * before, and shown from the moment that place is in sight. That makes it a rule to play with, not a surprise.
+ */
+export interface Fork {
+  /** Index in `script`. */
+  at: number;
+  when: Sees;
+  instead: AttackId;
 }
 
 /** The fixed set of building blocks for mean rules, for bosses, hardenings and the Star of the Day. */
@@ -74,6 +101,10 @@ export interface FightRuleParams {
   returnsBigHits: { above: Share; share: Share };
   /** From the turn after this attack he stands ready for a while: a share of what abilities do to him then joins his next hit. */
   returnsWhileReady: { attack: AttackId; ticks: Ticks; share: Share };
+  /** The same ability again within so many turns does `weaker` less, and `share` of what is left joins his next hit. */
+  readsRepeats: { turns: number; weaker: Share; share: Share };
+  /** He takes this much off everything a move does to him. Cracked takes off less. Damage over time goes past it. */
+  absorbsEachMove: { amount: number };
   /** Elements pass nothing on. */
   linksOff: Record<never, never>;
   /** The chain runs from right to left. */

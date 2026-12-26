@@ -17,6 +17,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | `node tools/icon/render.ts` | tekent de app-iconen opnieuw |
 | `node tools/simulate/run.ts 1 40` | een gesimuleerde speler: 60 dagen met 40 pogingen per dag |
 | `node tools/fight-gate/run.ts` | meet de eisen van het nieuwe gevecht met de echte motor in `src/fight` (een paar minuten; `BUILDS=300` duurt er één) |
+| `node tools/fight-depth/run.ts` | vergelijkt de regels van de eerste en de tweede proef in een klein model (ruim een halve minuut); `loops.ts` ernaast herhaalt zes zetten in de echte motor |
 | `node tools/fight-proof/run.ts` | rekent de eerste regels van het nieuwe gevecht na, van vóór de beurten (anderhalve minuut; `BUILDS=1500` gaat sneller) |
 | `npm run gate` | meet de poort opnieuw en schrijft `docs/POORT.md` (ruim twee minuten); nodig na elke wijziging aan regels of getallen van de motor of aan items |
 | `UPDATE_OUTCOMES=1 npx vitest run tests/engine` | legt nieuwe uitkomsten van de motor vast |

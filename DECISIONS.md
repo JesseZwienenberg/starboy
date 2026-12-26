@@ -141,3 +141,13 @@ Wat de briefing openliet, één regel per keuze.
 - Tijdens een beurt staat er één regel tekst tegelijk. Bij de volgende keuze lees je hooguit drie regels terug: jouw zet, zijn klap en het belangrijkste gevolg.
 - Kritiek, balans, vermoeidheid en opbouw van statussen hebben geen eigen balk meer. Ze tellen mee in de voorspelling en staan in de uitleg.
 - Leren gaat in vier korte oefengevechten met steeds meer knoppen, altijd met dezelfde build. Hoe ver je bent staat los van het opgeslagen spel.
+
+### Diepgang (tweede proef)
+
+- Geen kaarten trekken: een sterke combo wordt dan wachten op geluk. Je hebt je abilities altijd en bouwt een combo zelf op. Dit is een advies; Jesse heeft het nog niet bevestigd.
+- Combo's heten sterrenbeelden en bestaan uit tekens, niet uit vaste abilities, zodat dezelfde combo in heel verschillende builds past.
+- Ontwijken en uitrusten hebben ook een teken: een verdedigende beurt is dan nooit een beurt niets.
+- Een gemaakt sterrenbeeld dooft tot je een ander afmaakt, zodat één vaste reeks nooit de beste manier van spelen is.
+- De oplopende bonus van de keten vervalt; doorgeven blijft. Twee soorten combo's tegelijk is te veel om te volgen.
+- Een baas mag op je reageren, maar alleen op wat je zelf ziet en met een regel die er vooraf staat.
+- De tweede proef krijgt een eigen adres, zodat de eerste blijft zoals Jesse hem speelde.

@@ -1,8 +1,8 @@
 import type { Share } from '../vocabulary.ts';
 import type { FightLoadout, FightSource, Slot } from './build.ts';
-import type { OpponentDef } from './boss.ts';
+import type { Fork, OpponentDef } from './boss.ts';
 import type {
-  AbilityId, AilmentId, AttackId, DamageType, DefenceLayer, ElementId, FoeId, ReactionId, StatusId, Ticks,
+  AbilityId, AilmentId, AttackId, DamageType, DefenceLayer, ElementId, FigureId, FoeId, Sign, ReactionId, StatusId, Ticks,
 } from './vocabulary.ts';
 
 /** What the player does. */
@@ -64,6 +64,8 @@ export interface ComingAttack {
   lands: Ticks;
   /** For a later turn: only the order is certain. */
   planned: boolean;
+  /** It may still become another one: what he looks at, and what he then does. `attack` is what it would be now. */
+  fork?: Fork & { otherwise: AttackId };
 }
 
 /** Everything the screens may show. A new object every step; never changed afterwards. */
@@ -96,6 +98,10 @@ export interface FightState {
   elements: readonly { element: ElementId; fatigue: Share; slots: readonly [SlotState, SlotState] }[];
   chain: { steps: number; /** Place that is lit now. */ next?: 0 | 1 | 2 | 3; /** Also lit, for a chain that runs both ways or may skip. */ also: readonly (0 | 1 | 2 | 3)[]; ticks: Ticks };
   burst: Share;
+  /** Only in a fight with figures. `signs`: the last three moves, oldest first; the burst counts as `any`. */
+  signs?: readonly (Sign | 'any')[];
+  /** `missing`: signs still needed after the moves so far. `dark`: turns until it can be made again. */
+  figures?: readonly { figure: FigureId; missing: readonly Sign[]; dark: number }[];
   ailments: readonly { ailment: AilmentId; ticks: Ticks }[];
   buffs: readonly { id: string; stacks: number; ticks: Ticks }[];
   foes: readonly FoeState[];
@@ -127,6 +133,7 @@ export type FightEvent =
   | { type: 'broken'; foe: FoeId }
   | { type: 'opening'; foe: FoeId; ticks: Ticks }
   | { type: 'chain'; steps: number } | { type: 'chainFull' } | { type: 'chainLost' }
+  | { type: 'figure'; figure: FigureId }
   | { type: 'locked'; slot: Slot; ticks: Ticks }
   | { type: 'ailment'; ailment: AilmentId; ticks: Ticks }
   | { type: 'triggered'; source: FightSource }

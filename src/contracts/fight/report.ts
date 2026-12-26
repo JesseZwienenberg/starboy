@@ -1,7 +1,7 @@
 /** What the result screen can tell. Facts only; the sentences are in `src/content`. */
 import type { Share } from '../vocabulary.ts';
 import type { FightResult } from './fight.ts';
-import type { AbilityId, AttackId, DamageType, DefenceLayer, ElementId, ReactionId, Ticks } from './vocabulary.ts';
+import type { AbilityId, AttackId, DamageType, DefenceLayer, ElementId, FigureId, ReactionId, Ticks } from './vocabulary.ts';
 
 export interface AttackReport {
   attack: AttackId;
@@ -34,6 +34,7 @@ export interface FightReport {
   damage: readonly { ability: AbilityId | 'basic' | 'status'; amount: number; uses: number }[];
   reactions: readonly { reaction: ReactionId; times: number }[];
   fullChains: number;
+  figures?: readonly { figure: FigureId; times: number }[];
   /** Life, shield and life of the boss every second, for the line on the result screen. */
   line: readonly { hp: Share; shield: Share; boss: Share }[];
 }

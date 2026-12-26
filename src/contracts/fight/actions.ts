@@ -52,6 +52,8 @@ export type PlayerStep =
   | { do: 'gain'; resource: Resource; amount: number }
   | { do: 'rest'; element: WhichElement; share: Share }
   | { do: 'speedUp'; element: WhichElement; ticks: Ticks }
+  /** Lights the figures that went dark. */
+  | { do: 'relight' }
   /** Effects for a while. The same buff again renews it and adds a stack up to `stacks`. */
   | { do: 'buff'; id: string; effects: readonly Effect[]; ticks: Ticks; stacks?: number };
 
