@@ -145,7 +145,7 @@ export function createFightWorkshop(input: FightWorkshopInput): FightWorkshop {
       home.render();
       void toSky();
       if (!shop.save.begun) desk.layers.open(buildsPage(desk, () => {}));
-      addEventListener('pointerup', () => { void audio.unlock(); void toSky(); }, { once: true });
+      addEventListener('pointerup', () => void audio.unlock(), { once: true });
     },
     test: arena.test,
   };

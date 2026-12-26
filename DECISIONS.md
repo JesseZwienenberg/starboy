@@ -160,3 +160,9 @@ Wat de briefing openliet, één regel per keuze.
 - Een aanval waar hij voor opbouwt, telt pas als aangekondigd in de beurt waarin hij neerkomt. Raakt hij eerder uit balans, dan vervalt hij.
 - De acht items van de tweede proef zijn verdeeld over zak, pols en tas, zodat je er vanzelf drie draagt.
 - In de tweede proef hebben punten geen kleur: elke kleine ster telt precies zoals hij er staat.
+- Op de knop staat het teken van de zet; een gouden teken betekent dat die zet een sterrenbeeld afmaakt. Het teken voor "helpt tegen deze aanval" blijft de gouden rand, zodat de twee niet door elkaar lopen.
+- Onder zijn aanval staat in één regel waar hij op let. Tik je een zet aan, dan staat erbij wat hij daarna doet.
+- Een aanval waar hij voor opbouwt, heet "Dit bouwt hij op" met het aantal beurten erbij. Zolang hij niet neerkomt, krijgt geen knop een gouden rand.
+- In het bouwscherm zie je bij elke keuze alleen de eigenschappen die veranderen, met was en wordt. Er staat nergens of dat goed is tegen deze baas.
+- De tweede proef heeft een eigen opslag. Bewaard wordt alleen hoe ver je kwam; wat je daarmee verdiende, leidt het spel daaruit af.
+- De oefengevechten van de tweede proef gebruiken één vaste build, los van wat je zelf hebt gebouwd. De laatste twee gaan over sterrenbeelden en over een baas die op je let.

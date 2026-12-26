@@ -144,6 +144,9 @@ export const fightUi: Readonly<Record<string, string>> = {
   'call.broken.line': 'Hij doet even niets en krijgt meer schade.',
 
   'threat.now': 'Dit gaat hij doen',
+  'threat.gathers': 'Dit bouwt hij op',
+  'threat.in': 'over {turns}',
+  'threat.gathers.line': 'Breek zijn balans of bereid je voor',
   'threat.cost': 'kost je {n}',
   'threat.shield': 'kost {n} schild',
   'threat.light': 'Lichte klappen, dus tijd om te slaan',

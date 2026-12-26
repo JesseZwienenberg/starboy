@@ -88,7 +88,7 @@ export function workshopLevels(loadout: FightLoadout): readonly Level[] {
       { id: 'dark', when: (state) => (left(state, 'counter')?.dark ?? 0) > 0 && ready(state, 'lullaby'), must: use('lullaby') },
       { id: 'setup', when: (state) => near('set-up')(state) },
     ] },
-    { id: 'forks', hp: 14000, script: ['rally', 'drop-shot', 'rally', 'ace', 'rally'], abilities: loadout.abilities.flat().map(({ id }) => id),
+    { id: 'forks', hp: 11000, script: ['rally', 'drop-shot', 'rally', 'ace', 'rally'], abilities: loadout.abilities.flat().map(({ id }) => id),
       shows: ['chain', 'status', 'focus', 'burst', 'forks'], figures: ['counter', 'set-up', 'rested'], forks: [{ at: 1, when: { sees: 'sign', sign: 'strike' }, instead: 'top-spin' }], cards: [
         { id: 'fork', when: (state) => !!state.coming[1]?.fork },
         { id: 'pass', when: (state) => state.chain.next !== undefined && state.turn.number > 1 },

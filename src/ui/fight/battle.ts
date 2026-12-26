@@ -175,7 +175,8 @@ export class Battle implements Layer {
   /** For tests: time only passes through `advance`. */
   set manual(on: boolean) {
     this.#manual = on;
-    this.#run(this.#now === 'playing');
+    // He arrives in his own time.
+    if (this.#now !== 'arriving') this.#run(this.#now === 'playing');
   }
 
   render() { this.#draw(); }
@@ -218,7 +219,7 @@ export class Battle implements Layer {
     this.#turning = this.#turned();
     this.#run(false);
     const attack = this.#attack();
-    if (attack && wantsAnswer(attack)) this.#sound(attack.answers.interrupt ? 'warnInterrupt' : attack.answers.evade ? 'warnEvade' : attack.answers.guard ? 'warnGuard' : 'warnBrace');
+    if (attack && wantsAnswer(attack) && this.#gathers === 0) this.#sound(attack.answers.interrupt ? 'warnInterrupt' : attack.answers.evade ? 'warnEvade' : attack.answers.guard ? 'warnGuard' : 'warnBrace');
     this.#draw();
   }
 
@@ -264,6 +265,11 @@ export class Battle implements Layer {
     const next = this.state.coming[0];
     return next && this.#kit.attack(next.attack);
   }
+  /** Turns until an attack lands that he takes more than one for. 0: it lands this turn. */
+  get #gathers(): number {
+    const next = this.state.coming[0];
+    return next ? Math.max(0, Math.ceil(next.lands / TICKS_PER_TURN) - 1) : 0;
+  }
   /** The turn as it will go with this move. There is no chance, so this is exact. */
   #forecast(command: Command): Forecast {
     const key = JSON.stringify(command);
@@ -293,7 +299,8 @@ export class Battle implements Layer {
   /** Whether this helps against what he is about to do. */
   #helps(command: Command): boolean {
     const attack = this.#attack();
-    if (!attack || !wantsAnswer(attack)) return false;
+    // Too early is no help: what he gathers for has to be answered when it lands.
+    if (!attack || !wantsAnswer(attack) || this.#gathers > 0) return false;
     return command.do === 'dodge' ? attack.answers.evade : command.do === 'ability' && answersAttack(this.#ability(command.slot.place, command.slot.which), attack);
   }
 
@@ -402,11 +409,12 @@ export class Battle implements Layer {
     // While he arrives there is nothing to work out yet.
     const cost = attack && this.#now === 'choosing' && attack.hits.length > 0 ? this.#forecast(REST) : undefined;
     const signs = attack && wantsAnswer(attack);
+    const gathers = this.#gathers;
     threat.replaceChildren(...(attack ? [
-      h('span', { class: 'threat-top' }, h('span', { class: 'label' }, t('threat.now')), signs && this.#kit.answers(attack, 22)),
-      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), cost && (cost.you >= 1 ? h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost.you) }))
+      h('span', { class: 'threat-top' }, h('span', { class: 'label' }, t(gathers > 0 ? 'threat.gathers' : 'threat.now')), signs && this.#kit.answers(attack, 22)),
+      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), gathers > 0 ? h('b', { class: 'threat-cost soft', test: 'threat-gathers' }, t('threat.in', { turns: turns(t, gathers) })) : cost && (cost.you >= 1 ? h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost.you) }))
         : cost.shield >= 1 && h('b', { class: 'threat-cost shielded' }, t('threat.shield', { n: rounded(cost.shield) })))),
-      h('span', { class: 'threat-call' }, attack.weight === 'minor' ? t('threat.light') : texts.attacks[attack.id]?.call),
+      h('span', { class: 'threat-call' }, attack.weight === 'minor' ? t('threat.light') : gathers > 0 ? t('threat.gathers.line') : texts.attacks[attack.id]?.call),
     ] : []));
     const fork = this.#shows.has('forks') && state.coming[1]?.fork;
     if (fork && texts.sees) {
@@ -564,7 +572,7 @@ export class Battle implements Layer {
       h('b', { class: 'strip-title' }, title), line && h('p', { class: 'move-line' }, line), chips ?? facts.map((fact) => h('p', { class: 'move-link' }, fact)),
       ahead ? h('div', { class: 'ahead', test: 'ahead' },
         h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, t('ahead.foe')), h('b', { class: 'gold' }, ahead.foe >= 1 ? `−${rounded(ahead.foe)}` : '0')),
-        h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, attack && attack.hits.length > 0 ? t('ahead.you.by', { name: this.#kit.attackName(attack.id) }) : t('ahead.you')), ahead.you < 1 && ahead.shield >= 1 ? h('b', { class: 'shielded' }, t('ahead.shield', { n: rounded(ahead.shield) }))
+        h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, attack && attack.hits.length > 0 && this.#gathers === 0 ? t('ahead.you.by', { name: this.#kit.attackName(attack.id) }) : t('ahead.you')), ahead.you < 1 && ahead.shield >= 1 ? h('b', { class: 'shielded' }, t('ahead.shield', { n: rounded(ahead.shield) }))
           : h('b', { class: ahead.you >= 1 ? 'bad' : 'good' }, ahead.you >= 1 ? `−${rounded(ahead.you)}` : '0')),
         h('button', { class: 'button main', test: 'confirm', on: { click: () => this.#confirm() } }, t('move.do')))
         : h('p', { class: 'move-not' }, not),
