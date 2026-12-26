@@ -35,6 +35,8 @@ export interface SlotState {
   charges: number;
   notNow?: NotNow;
   lockedFor?: Ticks;
+  /** What it costs right now, with what the element before it passes on. */
+  cost: { breath: number; focus: number };
 }
 
 export interface FoeState {
@@ -44,6 +46,9 @@ export interface FoeState {
   balance: Share;
   brokenFor: Ticks;
   openFor: Ticks;
+  /** While he stands ready, abilities that hit him add to `stored`: extra damage in his next attack. */
+  readyFor: Ticks;
+  stored: number;
   statuses: readonly { status: StatusId; stacks: number; ticks: Ticks }[];
   /** How close the next stack is, for every status that has begun to build up. */
   buildUp: Readonly<Partial<Record<StatusId, Share>>>;
@@ -74,14 +79,16 @@ export interface FightState {
   evasionMeter: Share;
   dodges: number;
   nextDodge: Ticks;
+  /** How long an ordinary dodge lasts: pressing is in time once the first hit lands within this. */
+  dodgeTicks: Ticks;
   evadeFor: Ticks;
   guardFor: Ticks;
-  /** Time in which nothing new can be started. */
+  /** Time in which no new ability can be started. A dodge has to wait only for a cast. */
   busyFor: Ticks;
   waiting?: Command;
   /** In the order of the row. */
   elements: readonly { element: ElementId; fatigue: Share; slots: readonly [SlotState, SlotState] }[];
-  chain: { steps: number; /** Place that is lit now. */ next?: 0 | 1 | 2 | 3; ticks: Ticks };
+  chain: { steps: number; /** Place that is lit now. */ next?: 0 | 1 | 2 | 3; /** Also lit, for a chain that runs both ways or may skip. */ also: readonly (0 | 1 | 2 | 3)[]; ticks: Ticks };
   burst: Share;
   ailments: readonly { ailment: AilmentId; ticks: Ticks }[];
   buffs: readonly { id: string; stacks: number; ticks: Ticks }[];
@@ -94,9 +101,11 @@ export interface FightState {
 export type FightEvent =
   | { type: 'used'; ability: AbilityId; slot: Slot | 'burst'; linked: boolean }
   | { type: 'refused'; slot: Slot; why: NotNow }
+  /** `ability`: or 'basic', 'reaction', 'burst-…', or 'status' for damage over time, which comes once a second. */
   | { type: 'damage'; to: FoeId; amount: number; damage: DamageType; crit: boolean; ability?: AbilityId; resisted: 'weak' | 'normal' | 'strong' }
   | { type: 'windup'; attack: AttackId; foe: FoeId; lands: Ticks }
-  | { type: 'answered'; attack: AttackId; how: 'evaded' | 'guarded' | 'interrupted' }
+  /** Every hit gives its own `answered` or `hurt`, and a guarded one gives both. `stopped`: damage it saved. */
+  | { type: 'answered'; attack: AttackId; how: 'evaded' | 'guarded' | 'interrupted'; byMeter?: true; stopped?: number }
   /** `stopped`: what each layer took away. */
   | { type: 'hurt'; attack: AttackId; damage: DamageType; hp: number; stopped: Readonly<Partial<Record<DefenceLayer, number>>> }
   | { type: 'healed'; hp: number }

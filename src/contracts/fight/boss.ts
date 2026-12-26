@@ -77,8 +77,8 @@ export interface FightPhase {
 export interface FightRuleParams {
   /** Hits above this share of his life come back. Punishes one huge blow. */
   returnsBigHits: { above: Share; share: Share };
-  /** While he stands ready, every attack of the player adds to his next one. */
-  returnsWhileReady: { ticks: Ticks; every: Ticks; share: Share };
+  /** After this attack he stands ready for a while: a share of what abilities do to him then joins his next hit. */
+  returnsWhileReady: { attack: AttackId; ticks: Ticks; share: Share };
   /** Elements pass nothing on. */
   linksOff: Record<never, never>;
   /** The chain runs from right to left. */
