@@ -1,14 +1,15 @@
 /** The fight itself, in turns: one move, one basic attack, one attack of the boss. No chance, no clock, only plain arithmetic. */
 import type {
   AbilityDef, AbilityEffect, AilmentId, Amount, AttackDef, AttackHit, BossStep, ComingAttack, Command, DamageType, DefenceLayer,
-  Effect, Fight, FightEvent, FightInput, FightResult, FightRuleId, FightRuleParams, FightState, FoeDef, FoeState, NotNow, PlayerStep,
-  Slot, SlotState, StatId, StatusId, TimedCommand, TriggerMoment, WhichElement,
+  Effect, Fight, FightEvent, FightInput, FightResult, FightRuleId, FightRuleParams, FightState, FigureDef, FoeDef, FoeState, Fork,
+  MoveShape, NotNow, PlayerStep, Sees, Sign, Slot, SlotState, StatId, StatusId, TimedCommand, TriggerMoment, WhichElement,
 } from '../contracts/fight/index.ts';
 import { LONGEST_FIGHT, TICKS_PER_SECOND, TICKS_PER_TURN, TRIGGER_WAIT } from '../contracts/fight/index.ts';
 import { bursts } from './data/abilities.ts';
 import { elements, links } from './data/elements.ts';
 import { reactions, statuses } from './data/statuses.ts';
 import { TUNING } from './data/tuning.ts';
+import { createFigures, signsOf, type PlainMove } from './figures.ts';
 import { createNumbers, type About } from './numbers.ts';
 
 /** Changes that only exist to find out what a fight depended on. */
@@ -22,6 +23,10 @@ export interface WhatIf {
   endlessBreath?: boolean;
   /** This place never gets tired. */
   tireless?: number;
+  /** He does not see through repeats. */
+  unread?: boolean;
+  /** Nothing bounces off him. */
+  soft?: boolean;
 }
 
 type Place = 0 | 1 | 2 | 3;
@@ -33,15 +38,21 @@ interface Opponent {
   extraArmor: number; extraFor: number; grown: number;
   /** He was knocked over after his attack, so he has none in the next turn. */
   skips: boolean;
+  /** Share by which his next blow is weaker. */
+  weakened: number;
   statuses: Map<StatusId, OnFoe>; built: Map<StatusId, number>; fellAt: number;
   has(status: StatusId): boolean;
 }
 /** Whoever works through a script: the boss as a whole, or one foe with attacks of his own. They take turns. */
 interface Actor { foe?: Opponent; at: number }
 /** The attack of this turn, known from the moment the player may choose. */
-interface Announced { def: AttackDef; actor: Actor; lock?: number }
+interface Announced {
+  def: AttackDef; actor: Actor; lock?: number;
+  /** Turns in which he still gathers, before the one in which it lands. */
+  gathers: number;
+}
 interface Landing { def: AttackDef; hit: AttackHit; left: number; foe: Opponent; last: boolean; cast: { landed: boolean } }
-interface Holder { ability: AbilityDef; place: Place; which: 0 | 1; charges: number; most: number; wait: number; locked: number; out: boolean }
+interface Holder { ability: AbilityDef; place: Place; which: 0 | 1; charges: number; most: number; wait: number; locked: number; out: boolean; signs: readonly Sign[]; usedIn: number }
 interface Lit { place: Place; from: Place; share: number; skipped: boolean }
 
 const ELEMENT = new Map(elements.map((one) => [one.id, one]));
@@ -85,18 +96,24 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
   let lastUsed = -1; let inTrigger = false;
   let phase = 0; let target = 0;
   const ailments = new Map<AilmentId, number>();
-  const buffs = new Map<string, { effects: readonly Effect[]; left: number; stacks: number; ticks: number }>();
+  const buffs = new Map<string, { effects: readonly Effect[]; left: number; stacks: number; ticks: number; uses: number }>();
   let landings: Landing[] = [];
   let announced: Announced | undefined; let nextActor = 0;
   /** The turn in which two statuses last reacted: at most once a turn. */
   let reactedIn = -1;
+  /** What still bounces off him in this move, the rule by which he saw it coming, and whether it is a strike. */
+  let absorbs = 0; let read: FightRuleParams['readsRepeats'] | undefined; let striking = false;
 
   const numbers = createNumbers(loadout.effects, {
     row, fatigue,
     hpShare: () => hp / maxHp(), breathShare: () => breath / stat('maxBreath'),
     get shield() { return shield; }, get focus() { return focus; }, get chainSteps() { return chainSteps; }, get unhurt() { return unhurt; },
+    get turn() { return turnNumber(); }, signsOf: (ability) => signsOf(ability, countsAs),
   });
   const { rule } = numbers;
+  const countsAs = rule('countsAs');
+  /** With figures the fight goes by the rules of the second proof. */
+  const figures = loadout.figures && createFigures(loadout.figures, rule('oneFigure').length > 0);
   const stat = (id: StatId, about?: About): number => numbers.stat(id, about);
   const onlyShield = rule('onlyShield')[0]?.params;
   const noShield = rule('noShield')[0]?.params;
@@ -122,7 +139,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     const life = def.hp * factorOf('bossHp');
     const on = new Map<StatusId, OnFoe>();
     return {
-      def, hp: life, maxHp: life, balance: def.balance, brokenFor: 0, openFor: 0, openBonus: 0, readyFor: 0, stored: 0, skips: false,
+      def, hp: life, maxHp: life, balance: def.balance, brokenFor: 0, openFor: 0, openBonus: 0, readyFor: 0, stored: 0, skips: false, weakened: 0,
       extraArmor: 0, extraFor: 0, grown: 0, statuses: on, built: new Map(), fellAt: 0, has: (status) => on.has(status),
     };
   });
@@ -151,7 +168,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
 
   const holders: Holder[] = loadout.abilities.flatMap((pair, place) => pair.map((ability, which): Holder => {
     const charges = (ability.charges ?? 1) + numbers.changes({ ability, place }).reduce((sum, one) => sum + (one.extraCharges ?? 0), 0);
-    return { ability, place: place as Place, which: which as 0 | 1, charges, most: charges, wait: 0, locked: 0, out: false };
+    return { ability, place: place as Place, which: which as 0 | 1, charges, most: charges, wait: 0, locked: 0, out: false, signs: signsOf(ability, countsAs), usedIn: -Infinity };
   }));
   const slotOf = (holder: Holder): Slot => ({ place: holder.place, which: holder.which });
   const burstAbility = BURST.get(ELEMENT.get(row[count - 1]!)!.burst)!;
@@ -241,7 +258,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       damage *= 1 + stat('critDamage', about);
     }
     critMeter = Math.min(1, critMeter + stat('critChance', about));
-    if (borrowed > 0) { damage += borrowed; borrowed = 0; }
+    if (borrowed > 0 && (!figures || striking)) { damage += borrowed; borrowed = 0; }
     const built = damage;
     const soft = Math.max(0, 1 - (foe.statuses.get('cracked')?.stacks ?? 0) * (STATUS.get('cracked')!.perStack.softens ?? 0));
     if (type === 'impact') {
@@ -253,10 +270,19 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     if (foe.brokenFor > 0) damage *= 1 + TUNING.brokenBonus;
     if (foe.openFor > 0) damage *= 1 + foe.openBonus;
     if (hidden()) damage = 0;
+    const seen = read !== undefined && how.cause === how.about.ability?.id;
+    if (read && seen) { damage *= 1 - read.weaker; foe.stored += damage * read.share; }
+    let absorbed = 0;
+    if (absorbs > 0 && how.cause !== 'basic' && foe.brokenFor <= 0) {
+      absorbed = Math.min(damage, absorbs * soft);
+      if (soft > 0) absorbs -= absorbed / soft;
+      damage -= absorbed;
+    }
     foe.hp -= damage;
     events.push({
       type: 'damage', to: foe.def.id, amount: damage, damage: type, crit, ability: how.cause,
       resisted: resist >= 0.25 ? 'strong' : resist < 0 ? 'weak' : 'normal',
+      ...(seen ? { read: true } : {}), ...(absorbed > 0 ? { absorbed } : {}),
     });
     const life = stat('lifesteal', about);
     if (life > 0) heal(damage * life, false);
@@ -276,6 +302,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     foe.brokenFor = fromNext(foe.def.brokenFor);
     foe.balance = foe.def.balance;
     foe.readyFor = 0;
+    foe.extraFor = 0; foe.extraArmor = 0;
     if (announced && doer(announced.actor) === foe) announced = undefined; else foe.skips = true;
     events.push({ type: 'broken', foe: foe.def.id });
     fire('foeBroken', undefined, { foe });
@@ -363,9 +390,11 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       case 'gain': if (step.resource === 'focus') gainFocus(step.amount); else breath = Math.min(stat('maxBreath'), breath + step.amount); break;
       case 'rest': for (const i of placesOf(step.element, place)) fatigue[i] = Math.max(0, fatigue[i]! - step.share); break;
       case 'speedUp': { const which = placesOf(step.element, place); for (const holder of holders) if (which.includes(holder.place)) holder.wait -= step.ticks; break; }
+      case 'relight': figures?.relight(); break;
+      case 'weaken': aimed.weakened = Math.max(aimed.weakened, step.share); break;
       case 'buff': {
         const old = buffs.get(step.id);
-        buffs.set(step.id, { effects: step.effects, left: wholeTurns(step.ticks), ticks: step.ticks, stacks: Math.min(step.stacks ?? 1, (old?.stacks ?? 0) + 1) });
+        buffs.set(step.id, { effects: step.effects, left: wholeTurns(step.ticks), ticks: step.ticks, stacks: Math.min(step.stacks ?? 1, (old?.stacks ?? 0) + 1), uses: step.uses ?? Infinity });
         numbers.setBuffs([...buffs.values()]);
         break;
       }
@@ -385,12 +414,14 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     const about: About = { ability, place, foe: foes[target]! };
     const own = numbers.changes(about);
     const passed = linksFor(place);
+    const made = figures?.finishes(holder.signs) ?? [];
     const sum = (key: 'cost' | 'cooldown' | 'strength' | 'fatigue'): number =>
-      own.reduce((total, one) => total + (one[key] ?? 0), 0) + passed.reduce((total, one) => total + (one.gives[key] ?? 0) * one.share, 0);
+      own.reduce((total, one) => total + (one[key] ?? 0), 0) + passed.reduce((total, one) => total + (one.gives[key] ?? 0) * one.share, 0)
+      + made.reduce((total, one) => total + (one.gives[key] ?? 0), 0);
     const price = Math.max(0, 1 + sum('cost'));
     const breathCost = (ability.cost.breath ?? 0) * price * (suffers('heavy') ? TUNING.ailments.heavy.breath : 1);
     const focusCost = (ability.cost.focus ?? 0) * Math.max(0, 1 + own.reduce((total, one) => total + (one.cost ?? 0), 0));
-    return { about, own, passed, sum, breath: onePool ? breathCost + focusCost : breathCost, focus: onePool ? 0 : focusCost };
+    return { about, own, passed, made, sum, breath: onePool ? breathCost + focusCost : breathCost, focus: onePool ? 0 : focusCost };
   }
   function notNow(holder: Holder, price = plan(holder)): NotNow | undefined {
     if (holder.out) return 'out';
@@ -413,20 +444,21 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     lit = [{ place: at(1), from: place, share: 1, skipped: false }];
     if (rule('chainBackwards').length > 0) lit.push({ place: at(-1 + count), from: place, share: 1, skipped: false });
     if (skips > 0 && count > 2) lit.push({ place: at(2), from: place, share: 1, skipped: true });
-    litFor = fromNext(stat('chainTime') * TICKS_PER_SECOND);
+    litFor = (figures ? wholeTurns : fromNext)(stat('chainTime') * TICKS_PER_SECOND);
     farther = farther.filter((one) => one.from !== place && one.place !== place);
     for (const { params } of rule('linkReaches')) if (params.element === row[place]) farther.push({ place: at(2), from: place, share: params.share });
   }
   function use(holder: Holder): void {
     const { ability, place } = holder;
     const price = plan(holder);
-    const { about, own, passed, sum } = price;
+    const { about, own, passed, made, sum } = price;
     if (breath < price.breath) loseLife((price.breath - breath) * maxHp() / 200);
     breath = Math.max(0, breath - price.breath);
     focus -= price.focus;
     if (whatIf.endlessBreath) breath = stat('maxBreath');
     const linked = stepChain(place);
-    const strength = Math.max(0, 1 + sum('strength') + TUNING.chain.strength[Math.min(TUNING.chain.steps, chainSteps) - 1]!)
+    const inRow = figures ? 0 : TUNING.chain.strength[Math.min(TUNING.chain.steps, chainSteps) - 1]!;
+    const strength = Math.max(0, 1 + sum('strength') + inRow)
       * (1 - TUNING.tiredDrag * fatigue[place]!);
     if (holder.charges === holder.most) holder.wait = cooldownOf(holder);
     holder.charges--;
@@ -435,14 +467,19 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     }
     lastUsed = holders.indexOf(holder);
     events.push({ type: 'used', ability: ability.id, slot: slotOf(holder), linked });
-    events.push({ type: 'chain', steps: Math.min(TUNING.chain.steps, chainSteps) });
+    if (figures) chainSteps = 0; else events.push({ type: 'chain', steps: Math.min(TUNING.chain.steps, chainSteps) });
+    const seen = seenThrough(holder) > 0 ? readRule() : undefined;
+    holder.usedIn = turnNumber();
     const becomes = own.find((one) => one.becomes)?.becomes;
     // The target may change during a cast: it goes for whoever is chosen when it happens.
     const happen = (): void => {
       const { foe: _, ...rest } = about;
+      read = seen; striking = holder.signs.includes('strike');
       run(ability.steps, strength, rest, ability.id, becomes);
       for (const one of own) if (one.also) run(one.also, 1, rest, ability.id);
       for (const one of passed) if (one.gives.also) run(one.gives.also, one.share, rest, ability.id);
+      for (const one of made) if (one.gives.also) run(one.gives.also, 1, rest, ability.id);
+      read = undefined; striking = false;
       fire('used', (moment) => !moment.filter || numbers.fits(moment.filter, rest), rest);
     };
     if (chainSteps >= TUNING.chain.steps) {
@@ -453,8 +490,38 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       fire('chainFull', undefined, { place });
     }
     lightNext(place);
+    finishFigures(made, holder.signs, { ability, place });
+    useUp(own);
     if (ability.cast) casting = { at: Math.min(AT.castMost, ability.cast), run: happen }; else happen();
   }
+  /** Buffs that last for a number of uses. */
+  function useUp(changed: readonly AbilityEffect[]): void {
+    for (const [id, one] of buffs) {
+      if (one.uses === Infinity || !one.effects.some((effect) => effect.kind === 'ability' && changed.includes(effect))) continue;
+      if (--one.uses <= 0) { buffs.delete(id); numbers.setBuffs([...buffs.values()]); }
+    }
+  }
+  function readRule(): FightRuleParams['readsRepeats'] | undefined {
+    if (!whatIf.unread) for (const params of bossRules('readsRepeats')) return params;
+    return undefined;
+  }
+  /** Turns, this one included, in which he sees this ability coming. */
+  function seenThrough(holder: Holder): number {
+    const params = readRule();
+    return params ? Math.max(0, holder.usedIn + params.turns - turnNumber() + 1) : 0;
+  }
+  function finishFigures(made: readonly FigureDef[], signs: readonly Sign[], about: About): void {
+    if (!figures) return;
+    figures.add(signs);
+    const own = rule('burstCharge')[0];
+    for (const { id, recipe } of made) {
+      burst = Math.min(1, burst + recipe.length * TUNING.figure.burst / (own ? own.params.chains * TUNING.chain.burst : 1));
+      gainFocus(recipe.length * TUNING.figure.focus);
+      events.push({ type: 'figure', figure: id });
+      fire('figure', (moment) => !moment.figure || moment.figure === id, about);
+    }
+  }
+  const shapeOf = (signs: readonly Sign[]): MoveShape => ({ signs, finishes: figures!.finishes(signs).map(({ id }) => id) });
   function cooldownOf(holder: Holder): number {
     const { about, sum } = plan(holder);
     return wholeTurns(holder.ability.cooldown * Math.max(0.2, 1 + sum('cooldown')) / (1 + stat('haste', about)));
@@ -476,10 +543,23 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     }
   }
   function make(move: Move): void {
-    switch (move.do) {
+    absorbs = 0;
+    if (!whatIf.soft) for (const { amount } of bossRules('absorbsEachMove')) absorbs += amount;
+    if (move.do === 'ability') { use(holderAt(move.slot)!); return; }
+    const signs = signsOf(move.do, countsAs);
+    const made = figures?.finishes(signs) ?? [];
+    const about: About = move.do === 'burst' ? { ability: burstAbility, place: count - 1 } : {};
+    striking = signs.includes('strike');
+    plainMove(move.do, about, made.reduce((sum, one) => sum + (one.gives.strength ?? 0), 1));
+    for (const one of made) if (one.gives.also) run(one.gives.also, 1, about, move.do === 'burst' ? burstAbility.id : move.do);
+    striking = false;
+    finishFigures(made, signs, about);
+  }
+  function plainMove(move: PlainMove, about: About, strength: number): void {
+    switch (move) {
       case 'rest': {
         const before = breath;
-        breath = Math.min(stat('maxBreath'), breath + TUNING.rest.breath);
+        breath = Math.min(stat('maxBreath'), breath + TUNING.rest.breath * rule('restGives').reduce((share, one) => share * one.params.factor, 1));
         for (let i = 0; i < count; i++) fatigue[i] = Math.max(0, fatigue[i]! - TUNING.rest.fatigue);
         events.push({ type: 'rested', breath: breath - before });
         break;
@@ -488,12 +568,10 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       case 'burst': {
         burst = 0;
         events.push({ type: 'used', ability: burstAbility.id, slot: 'burst', linked: false });
-        const about: About = { ability: burstAbility, place: count - 1 };
-        run(burstAbility.steps, 1, about, burstAbility.id);
+        run(burstAbility.steps, strength, about, burstAbility.id);
         fire('used', (moment) => !moment.filter || numbers.fits(moment.filter, about), about);
         break;
       }
-      case 'ability': use(holderAt(move.slot)!);
     }
   }
   const nextDodge = (): number => (dodges >= stat('dodgeCharges') ? 0 : Math.max(1, Math.ceil((stat('dodgeRecharge') * TICKS_PER_SECOND - dodgeWait) / TICKS_PER_TURN)) * TICKS_PER_TURN);
@@ -509,11 +587,36 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     }
     return -1;
   }
+  /** Whether he sees what a fork is about. */
+  function sees(when: Sees, foe: Opponent): boolean {
+    switch (when.sees) {
+      case 'sign': return figures?.before(rule('pokerFace').length > 0 ? 2 : 1).includes(when.sign) ?? false;
+      case 'focusAbove': return (onePool ? breath : focus) >= when.amount;
+      case 'breathBelow': return breath < when.amount;
+      case 'hpBelow': return hp / maxHp() < when.share;
+      case 'shield': return shield > 0;
+      case 'figure': return figures?.made ?? false;
+      case 'status': return foe.has(when.status);
+    }
+  }
+  /** What stands at this place of his script, as things are now. */
+  function scripted(actor: Actor, at: number): { def: AttackDef; fork?: Fork & { otherwise: string } } {
+    const script = scriptOf(actor);
+    const otherwise = script[at % script.length]!;
+    const fork = actor.foe ? undefined : opponent.phases[phase]!.forks?.find((one) => one.at === at % script.length);
+    if (!fork) return { def: attackById.get(otherwise)! };
+    return { def: attackById.get(sees(fork.when, doer(actor)) ? fork.instead : otherwise)!, fork: { ...fork, otherwise } };
+  }
   function announce(): void {
     while (phase + 1 < opponent.phases.length && lifeLeft() / allLife <= opponent.phases[phase + 1]!.from) {
       phase++;
       actors[0]!.at = 0;
       early.push({ type: 'phase', phase });
+    }
+    if (announced && announced.gathers > 0) {
+      announced.gathers--;
+      if (announced.gathers === 0) windUp(announced);
+      return;
     }
     announced = undefined;
     const index = actorFrom(nextActor, (foe) => !foe.skips);
@@ -521,10 +624,12 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     if (index < 0) return;
     nextActor = (index + 1) % actors.length;
     const actor = actors[index]!;
-    const script = scriptOf(actor);
-    const def = attackById.get(script[actor.at++ % script.length]!)!;
+    const { def } = scripted(actor, actor.at++);
     const lock = def.always?.find((step) => step.do === 'lock') ?? def.onLand?.find((step) => step.do === 'lock');
-    announced = { def, actor, ...(lock?.do === 'lock' ? { lock: whoToLock(lock.which) } : {}) };
+    announced = { def, actor, gathers: def.gathers ?? 0, ...(lock?.do === 'lock' ? { lock: whoToLock(lock.which) } : {}) };
+    if (announced.gathers === 0) windUp(announced);
+  }
+  function windUp({ def, actor }: Announced): void {
     early.push({ type: 'windup', attack: def.id, foe: doer(actor).def.id, lands: AT.attack + (def.hits[0]?.at ?? 0) });
   }
   function whoToLock(which: 'lastUsed' | 'longestUnused' | 'nextInChain'): number {
@@ -533,7 +638,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     return holders.reduce((best, one, i) => (one.wait <= holders[best]!.wait && one.charges >= holders[best]!.charges ? i : best), 0);
   }
   function release(): void {
-    if (!announced) return;
+    if (!announced || announced.gathers > 0) return;
     const { def, actor, lock } = announced;
     announced = undefined;
     const foe = doer(actor);
@@ -582,6 +687,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     const fallen = foes.length - alive().length;
     if (fallen > 0) for (const anger of bossRules('fallenAnger')) damage *= 1 + anger.damage * fallen;
     damage += foe.stored; foe.stored = 0;
+    damage *= 1 - foe.weakened;
     damage *= Math.max(0, 1 - (foe.statuses.get('drowsy')?.stacks ?? 0) * (STATUS.get('drowsy')!.perStack.weakens ?? 0));
     if (suffers('exposed')) damage *= TUNING.ailments.exposed.damage;
     const past = (layer: DefenceLayer): boolean =>
@@ -649,6 +755,8 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
   }
   /** What goes on by itself happens once a turn, in the quiet after his attack. */
   function upkeep(): void {
+    /** What a status that stays costs the player. */
+    let burns = 0;
     for (const foe of alive()) {
       if (!foe.has('cracked')) for (const { perSecond } of bossRules('regrowsArmor')) foe.grown = Math.min(foe.def.armor * (TUNING.regrowMost - 1), foe.grown + perSecond * SECONDS);
       if (hidden()) continue;
@@ -658,6 +766,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
         const resist = whatIf.unresisted === type ? Math.min(0, foe.def.resist[type] ?? 0) : foe.def.resist[type] ?? 0;
         const amount = on.perSecond * on.stacks * SECONDS * (1 - resist) * factorOf('damageDone');
         foe.hp -= amount;
+        for (const { params } of rule('statusStays')) if (params.status === id) burns += amount * params.hurtsPlayer;
         events.push({
           type: 'damage', to: foe.def.id, amount, damage: type, crit: false, ability: 'status',
           resisted: resist >= 0.25 ? 'strong' : resist < 0 ? 'weak' : 'normal',
@@ -678,7 +787,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     }
     const grows = regen() * factorOf('healing') * SECONDS;
     if (onlyShield) shield = Math.min(most, shield + grows); else if (hp < maxHp()) hp = Math.min(maxHp(), hp + grows);
-    let lost = 0;
+    let lost = burns;
     if (delayed > 0) { const now = Math.min(delayed, Math.max(delayed * TUNING.delayDrips, TUNING.delayLeast)); delayed -= now; lost += now; }
     if (suffers('bleeding')) lost += TUNING.ailments.bleeding.perSecond * SECONDS;
     if (suffers('scorched')) lost += TUNING.ailments.scorched.perSecond * SECONDS;
@@ -687,9 +796,10 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
   /** Everything that lasts counts down here and nowhere else. */
   function endTurn(): void {
     const less = (left: number): number => Math.max(0, left - TICKS_PER_TURN);
+    figures?.endTurn();
     evadeFor = less(evadeFor); guardFor = less(guardFor); standFor = less(standFor);
     if (guardFor <= 0) riposte = undefined;
-    if (litFor > 0) { litFor = less(litFor); if (litFor <= 0) { events.push({ type: 'chainLost' }); lit = []; farther = []; chainSteps = 0; } }
+    if (litFor > 0) { litFor = less(litFor); if (litFor <= 0) { if (!figures) events.push({ type: 'chainLost' }); lit = []; farther = []; chainSteps = 0; } }
     const slowed = suffers('chilled') ? TUNING.ailments.chilled.speed : 1;
     for (const holder of holders) {
       holder.locked = less(holder.locked);
@@ -709,7 +819,11 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       }
       foe.brokenFor = less(foe.brokenFor); foe.openFor = less(foe.openFor); foe.readyFor = less(foe.readyFor); foe.extraFor = less(foe.extraFor);
       if (foe.extraFor <= 0) foe.extraArmor = 0;
-      for (const [id, on] of foe.statuses) { on.left = less(on.left); if (on.left <= 0) foe.statuses.delete(id); }
+      for (const [id, on] of foe.statuses) {
+        if (rule('statusStays').some(({ params }) => params.status === id)) continue;
+        on.left = less(on.left);
+        if (on.left <= 0) foe.statuses.delete(id);
+      }
     }
     announce();
   }
@@ -721,6 +835,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       if (one.foe.hp <= 0) continue;
       land(one);
       if (one.last) {
+        one.foe.weakened = 0;
         if (one.def.onLand && one.cast.landed) bossSteps(one.def.onLand, one.foe);
         if (one.def.opening) open(one.def, one.foe);
       }
@@ -736,7 +851,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     events.push({ type: 'end', result });
   }
 
-  const turnNumber = (): number => Math.floor(tick / TICKS_PER_TURN) + 1;
+  function turnNumber(): number { return Math.floor(tick / TICKS_PER_TURN) + 1; }
   /** Events that belong to the first step of the next turn. The state shows what they tell already. */
   let early: FightEvent[] = [];
 
@@ -786,24 +901,27 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       ability: holder.ability.id, charges: holder.charges, wait: holder.charges >= 1 ? 0 : Math.ceil(holder.wait / TICKS_PER_TURN) * TICKS_PER_TURN,
       cost: { breath: price.breath, focus: price.focus },
       ...(why ? { notNow: why } : {}), ...(holder.locked > 0 ? { lockedFor: holder.locked } : {}),
+      ...(figures ? { shape: { signs: holder.signs, finishes: price.made.map(({ id }) => id) } } : {}),
+      ...(seenThrough(holder) > 0 ? { read: seenThrough(holder) } : {}),
     };
   }
   function coming(): ComingAttack[] {
     const list: ComingAttack[] = [];
     const at = tick % TICKS_PER_TURN;
     const first = (def: AttackDef): number => AT.attack + (def.hits[0]?.at ?? 0);
-    if (announced) list.push({ attack: announced.def.id, foe: doer(announced.actor).def.id, lands: first(announced.def) - at, planned: false });
+    if (announced) list.push({ attack: announced.def.id, foe: doer(announced.actor).def.id, lands: announced.gathers * TICKS_PER_TURN + first(announced.def) - at, planned: false });
     // The same order in which `announce` will come to them.
     const seen = actors.map((actor) => actor.at);
     let next = nextActor;
+    let gathering = announced?.gathers ?? 0;
     for (let turn = 1; list.length < PLANNED && turn <= PLANNED + 1; turn++) {
       const index = actorFrom(next, (foe) => turn > 1 || !foe.skips);
       if (index < 0) continue;
       next = (index + 1) % actors.length;
       const actor = actors[index]!;
-      const script = scriptOf(actor);
-      const def = attackById.get(script[seen[index]!++ % script.length]!)!;
-      list.push({ attack: def.id, foe: doer(actor).def.id, lands: turn * TICKS_PER_TURN - at + first(def), planned: true });
+      const { def, fork } = scripted(actor, seen[index]!++);
+      gathering += def.gathers ?? 0;
+      list.push({ attack: def.id, foe: doer(actor).def.id, lands: (turn + gathering) * TICKS_PER_TURN - at + first(def), planned: true, ...(fork ? { fork } : {}) });
     }
     return list;
   }
@@ -816,6 +934,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     return {
       id: foe.def.id, hp: Math.max(0, foe.hp), maxHp: foe.maxHp, balance: foe.balance / foe.def.balance,
       brokenFor: foe.brokenFor, openFor: foe.openFor, readyFor: foe.readyFor, stored: foe.stored,
+      ...(foe.extraFor > 0 ? { platedFor: foe.extraFor } : {}), ...(foe.weakened > 0 ? { weakened: foe.weakened } : {}),
       statuses: [...foe.statuses].map(([status, on]) => ({ status, stacks: on.stacks, ticks: on.left })),
       buildUp: buildUps,
     };
@@ -838,6 +957,10 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
         ...(next === undefined ? {} : { next }),
       },
       burst: burst >= 1 - 1e-9 ? 1 : burst,
+      ...(figures ? {
+        ...figures.look(),
+        shapes: { dodge: shapeOf(signsOf('dodge', countsAs)), rest: shapeOf(signsOf('rest', countsAs)), burst: shapeOf(signsOf('burst', countsAs)) },
+      } : {}),
       ailments: [...ailments].map(([ailment, ticks]) => ({ ailment, ticks })),
       buffs: [...buffs].map(([id, one]) => ({ id, stacks: one.stacks, ticks: one.left })),
       foes: foes.map(foeState), target: foes[target]!.def.id, coming: coming(),

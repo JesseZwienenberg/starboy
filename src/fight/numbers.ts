@@ -1,7 +1,7 @@
 /** Reads stats and changes to abilities from everything that is active now. */
 import type {
   AbilityDef, AbilityEffect, AbilityFilter, ConvertEffect, DamageType, Effect, ElementId, FightSource, RuleEffect, RuleId,
-  RuleParams, StatEffect, StatId, StatusId, TriggerEffect, When,
+  RuleParams, Sign, StatEffect, StatId, StatusId, TriggerEffect, When,
 } from '../contracts/fight/index.ts';
 import { statById } from './data/stats.ts';
 
@@ -25,6 +25,9 @@ export interface Situation {
   readonly chainSteps: number;
   /** Ticks. */
   readonly unhurt: number;
+  readonly turn: number;
+  /** What an ability counts as. */
+  signsOf(ability: AbilityDef): readonly Sign[];
 }
 
 export interface Active {
@@ -68,6 +71,7 @@ export function createNumbers(own: readonly Active[], now: Situation) {
     if (filter.element && (about.place === undefined || now.row[about.place] !== filter.element)) return false;
     if (filter.ability && about.ability?.id !== filter.ability) return false;
     if (filter.tag && !about.ability?.tags.includes(filter.tag)) return false;
+    if (filter.sign && !(about.ability && now.signsOf(about.ability).includes(filter.sign))) return false;
     if (filter.type && !(about.type ? about.type === filter.type : about.ability && typesOf(about.ability).includes(filter.type))) return false;
     return true;
   }
@@ -89,6 +93,7 @@ export function createNumbers(own: readonly Active[], now: Situation) {
       if (when.tiredAbove !== undefined && tired <= when.tiredAbove) return false;
       if (when.tiredBelow !== undefined && tired >= when.tiredBelow) return false;
     }
+    if (when.everyTurn !== undefined && now.turn % when.everyTurn !== 0) return false;
     if (when.unhurtFor !== undefined && now.unhurt < when.unhurtFor * 10) return false;
     if (when.after !== undefined && (place < 0 || now.row[(place + now.row.length - 1) % now.row.length] !== when.after)) return false;
     if (when.place !== undefined) {

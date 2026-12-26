@@ -19,6 +19,8 @@ export interface FightCatalog {
   sky: FightSkyMap;
   stars: readonly FightStarDef[];
   items: readonly FightItemDef[];
+  /** Points have no colours yet: every small star counts as it is written. */
+  plainPoints?: true;
 }
 
 export interface FightOwned {
