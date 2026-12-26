@@ -3,7 +3,7 @@ import type {
   AbilityDef, AbilityId, AttackDef, AttackId, ElementDef, ElementId, FightBossDef, FightCatalog, FightEngine, FightLoadout, FightTexts,
 } from '../../contracts/fight/index.ts';
 import type { FightView } from '../../contracts/fight/view.ts';
-import type { Named } from '../../contracts/index.ts';
+import type { Named, RegionId } from '../../contracts/index.ts';
 import type { AudioPort, Stage } from '../../contracts/view.ts';
 import { h, s } from '../dom.ts';
 import { partColor, partSign, sign } from '../signs.ts';
@@ -16,6 +16,8 @@ export interface FightTrialTexts {
   ui: Readonly<Record<string, string>>;
   elements: Readonly<Record<ElementId, Named>>;
   opponents: Readonly<Record<string, Named>>;
+  /** For where a star stands. */
+  regions?: Readonly<Record<RegionId, Named>>;
 }
 
 export interface FightTrialInput {
@@ -56,8 +58,12 @@ export class Kit {
     return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''));
   };
 
+  /** The words for the rules of figures where they differ, and else the same. */
+  readonly by: Say = (key, values) => this.t(this.input.catalog.figures && this.input.texts.ui[`${key}.figures`] !== undefined ? `${key}.figures` : key, values);
+
   element(id: ElementId): ElementDef { return this.#elements.get(id)!; }
   elementName(id: ElementId): string { return this.input.texts.elements[id].name; }
+  ability(id: AbilityId): AbilityDef | undefined { return this.#abilities.get(id); }
   attack(id: AttackId): AttackDef { return this.#attacks.get(id)!; }
   attackName(id: AttackId): string { return this.texts.attacks[id]?.name ?? id; }
   abilityName(id: AbilityId): string { return this.texts.abilities[id]?.name ?? id; }

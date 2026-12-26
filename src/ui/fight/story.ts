@@ -23,6 +23,8 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
   const damageBy = (id: string) => events.reduce((sum, event) => sum + (event.type === 'damage' && event.ability === id ? event.amount : 0), 0);
   const total = (type: 'healed' | 'hurt') => events.reduce((sum, event) => sum + (event.type === type ? event.hp : 0), 0);
 
+  for (const event of events) if (event.type === 'figure') lines.push({ mood: 'gold', main: true, about: event.figure, text: t('story.figure', { name: texts.figures?.[event.figure]?.name ?? event.figure }) });
+
   // The move. Damage of an ability that answers comes later in the turn and still belongs to it.
   const used = events.find((event) => event.type === 'used');
   if (used?.type === 'used') {

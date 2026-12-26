@@ -165,4 +165,10 @@ Wat de briefing openliet, één regel per keuze.
 - In de tweede proef hebben punten geen kleur: elke kleine ster telt precies zoals hij er staat.
 - De kleine boog van de tweede proef: elke stap geeft hetzelfde, namelijk 2 punten, één sterrenbeeld en één item. Dan hoef je maar één regel te onthouden.
 - De tekst van een tweesprong begint met de naam van het teken op de knop ("Na een Uithaal"), zodat je niets hoeft te vertalen.
+- Op de knop staat het teken van de zet; een gouden teken betekent dat die zet een sterrenbeeld afmaakt. Het teken voor "helpt tegen deze aanval" blijft de gouden rand, zodat de twee niet door elkaar lopen.
+- Onder zijn aanval staat in één regel waar hij op let. Tik je een zet aan, dan staat erbij wat hij daarna doet.
+- Een aanval waar hij voor opbouwt, heet "Dit bouwt hij op" met het aantal beurten erbij. Zolang hij niet neerkomt, krijgt geen knop een gouden rand.
+- In het bouwscherm zie je bij elke keuze alleen de eigenschappen die veranderen, met was en wordt. Er staat nergens of dat goed is tegen deze baas.
+- De tweede proef heeft een eigen opslag. Bewaard wordt alleen hoe ver je kwam; wat je daarmee verdiende, leidt het spel daaruit af.
+- De oefengevechten van de tweede proef gebruiken één vaste build, los van wat je zelf hebt gebouwd. De laatste twee gaan over sterrenbeelden en over een baas die op je let.
 - De drie beginbuilds van de tweede proef gebruiken precies de 12 beginpunten en alleen sterrenbeelden die iedereen kent, dus zonder iets te verdienen kun je er meteen mee vechten.
