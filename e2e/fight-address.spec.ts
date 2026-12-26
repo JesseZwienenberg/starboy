@@ -8,7 +8,7 @@ test('the fight proofs have their own address and leave the game alone', async (
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   const cached = await page.evaluate(async () => (await (await caches.open('starboy')).keys()).map((request) => request.url));
   expect(cached.length).toBeGreaterThan(5);
-  expect(cached.filter((url) => url.includes('gevecht'))).toEqual([]);
+  expect(cached.filter((url) => url.includes('gevecht') || url.includes('the-wall-fight'))).toEqual([]);
 
   const saves = () => page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name));
   const before = await saves();
