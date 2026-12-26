@@ -103,7 +103,10 @@ export interface FightRuleParams {
   returnsWhileReady: { attack: AttackId; ticks: Ticks; share: Share };
   /** The same ability again within so many turns does `weaker` less, and `share` of what is left joins his next hit. */
   readsRepeats: { turns: number; weaker: Share; share: Share };
-  /** He takes this much off everything a move does to him. Cracked takes off less. Damage over time goes past it. */
+  /**
+   * He takes this much off everything a move does to him, once per move. Cracked takes off less, and out of balance
+   * he takes off nothing. The basic attack and damage over time go past it.
+   */
   absorbsEachMove: { amount: number };
   /** Elements pass nothing on. */
   linksOff: Record<never, never>;

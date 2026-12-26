@@ -3,6 +3,9 @@ import type { FightCatalog, FightEngine, FightInput, StatSheet } from '../contra
 import { abilities } from './data/abilities.ts';
 import { elements, links } from './data/elements.ts';
 import { stats } from './data/stats.ts';
+import { figures } from './data/figures.ts';
+import { items } from './data/items.ts';
+import { stars } from './data/stars.ts';
 import { reactions, statuses } from './data/statuses.ts';
 import { createFight } from './fight.ts';
 import { withHardenings } from './hardenings.ts';
@@ -32,12 +35,20 @@ export const fightEngine: FightEngine = {
   },
 };
 
-/** Without a sky and items yet: those belong to the next round. */
+/** The first proof has no sky and no items. */
 export const fightCatalog: FightCatalog = {
   stats, elements, abilities, links, statuses, reactions, sky: { stars: [], paths: [] }, stars: [], items: [],
 };
 
+/**
+ * The second proof: signs, figures, 48 stars and 8 items, and every ability known from the start. The places and
+ * paths of the stars come from `src/sky`: put them in `sky` before resolving a build.
+ */
+export const deepCatalog: FightCatalog = {
+  ...fightCatalog, abilities: abilities.map((one) => ({ ...one, known: true })), figures, stars, items, plainPoints: true,
+};
+
 export { bursts } from './data/abilities.ts';
-export { bosses } from './data/bosses.ts';
+export { bosses, deepBosses } from './data/bosses.ts';
 export { trialBuilds } from './data/trial.ts';
 export { createBot, play } from './bot.ts';

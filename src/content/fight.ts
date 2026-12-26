@@ -205,6 +205,9 @@ export const fightTexts: FightTexts = {
       case 'outOfBreath': return `Je zat ${turns(cause.ticks)} zonder genoeg Adem om iets te doen.`;
       case 'tired': return `${parts[cause.element].name} was op het eind doodmoe en sloeg daardoor veel zwakker.`;
       case 'chainRarely': return `Je volgde je keten maar in ${percent(cause.share)} van je zetten. Wat elementen elkaar geven, bleef zo liggen.`;
+      case 'figuresRarely': return `Je maakte maar eens in de ${Math.round(cause.turns)} beurten een sterrenbeeld. Daar zit je meeste kracht.`;
+      case 'readRepeats': return `Hij zag veel aankomen: ${percent(cause.share)} van je schade kwam van een zet die je te snel herhaalde.`;
+      case 'absorbed': return `${percent(cause.share)} van je schade kaatste op hem af. Eén harde klap doet hem meer dan veel kleine.`;
       case 'openingMissed': return `Na ${the(cause.attack)} stond hij ${cause.times === 1 ? 'één keer' : `${cause.times} keer`} open zonder dat je toesloeg.`;
       case 'tooSlow': return `Je bleef overeind, maar hij was nog niet klaar toen de tijd om was. Je kwam tot ${percent(cause.reached)}.`;
     }
