@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FightStarDef } from '../../contracts/fight/index.ts';
 import { REGION_IDS } from '../../contracts/index.ts';
+import { deepCatalog } from '../../fight/index.ts';
 import { createGraph, HEART, trialSky } from './index.ts';
 import { sampleTrialStars } from './sample-fight.ts';
 
@@ -43,6 +44,12 @@ describe('the sky of the second proof', () => {
       const [p, q, r, s] = [at.get(a)!, at.get(b)!, at.get(c)!, at.get(d)!];
       expect(side(p, q, r) * side(p, q, s) < 0 && side(r, s, p) * side(r, s, q) < 0, `${a}-${b} x ${c}-${d}`).toBe(false);
     }));
+  });
+
+  it('gives every star of the proof exactly one place', () => {
+    const real = trialSky(deepCatalog.stars);
+    expect(real.stars.map(({ star }) => star).sort()).toEqual(deepCatalog.stars.map(({ id }) => id).sort());
+    expect(real.paths).toEqual(sky.paths);
   });
 
   it('refuses a list that does not fit', () => {
