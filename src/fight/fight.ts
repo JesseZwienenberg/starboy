@@ -1,7 +1,7 @@
 /** The fight itself, in turns: one move, one basic attack, one attack of the boss. No chance, no clock, only plain arithmetic. */
 import type {
   AbilityDef, AbilityEffect, AilmentId, Amount, AttackDef, AttackHit, BossStep, ComingAttack, Command, DamageType, DefenceLayer,
-  Effect, Fight, FightEvent, FightInput, FightResult, FightRuleId, FightRuleParams, FightState, FigureDef, FoeDef, FoeState, Fork,
+  Effect, Fight, FightEvent, FightInput, FightResult, FightRule, FightRuleId, FightRuleParams, FightState, FigureDef, FoeDef, FoeState, Fork,
   MoveShape, NotNow, PlayerStep, Sees, Sign, Slot, SlotState, StatId, StatusId, TimedCommand, TriggerMoment, WhichElement,
 } from '../contracts/fight/index.ts';
 import { LONGEST_FIGHT, TICKS_PER_SECOND, TICKS_PER_TURN, TRIGGER_WAIT } from '../contracts/fight/index.ts';
@@ -73,6 +73,14 @@ const PLANNED = 4;
 export interface OpenFight extends Fight {
   /** A stat as it is now, for the sheet. */
   stat(id: StatId): number;
+  /** Remembers this moment between two turns. What it returns goes back to it, as often as asked: for thinking ahead. */
+  keep(): () => void;
+}
+
+const NONE: readonly never[] = [];
+function refill<K, V>(map: Map<K, V>, entries: readonly (readonly [K, V])[]): void {
+  map.clear();
+  for (const [key, value] of entries) map.set(key, value);
 }
 
 export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = {}): OpenFight {
@@ -124,11 +132,21 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
 
   // ---- The opponent
 
-  function* bossRules<R extends FightRuleId>(id: R): Generator<FightRuleParams[R]> {
-    for (const one of opponent.rules) if (one.rule === id && tick >= (one.after ?? 0) * TICKS_PER_SECOND) yield one.params as FightRuleParams[R];
-    for (const one of opponent.phases[phase]?.rules ?? []) if (one.rule === id && tick >= (one.after ?? 0) * TICKS_PER_SECOND) yield one.params as FightRuleParams[R];
+  /** Every rule of him, with the phase it belongs to: looked up many times a turn. */
+  const ruleBook = new Map<FightRuleId, { from: number; phase?: number; params: unknown }[]>();
+  opponent.rules.forEach((one) => write(one));
+  opponent.phases.forEach(({ rules = [] }, at) => rules.forEach((one) => write(one, at)));
+  function write({ rule: id, params, after = 0 }: FightRule, at?: number): void {
+    const page = { from: after * TICKS_PER_SECOND, params, ...(at === undefined ? {} : { phase: at }) };
+    const pages = ruleBook.get(id);
+    if (pages) pages.push(page); else ruleBook.set(id, [page]);
   }
-  const hasRule = (id: FightRuleId): boolean => !bossRules(id).next().done;
+  function bossRules<R extends FightRuleId>(id: R): readonly FightRuleParams[R][] {
+    const pages = ruleBook.get(id);
+    if (!pages) return NONE;
+    return pages.filter((one) => tick >= one.from && (one.phase ?? phase) === phase).map((one) => one.params as FightRuleParams[R]);
+  }
+  const hasRule = (id: FightRuleId): boolean => bossRules(id).length > 0;
   function factorOf(id: 'tiring' | 'breathRegen' | 'healing' | 'damageDone' | 'bossDamage' | 'bossHp' | 'bossSpeed' | 'timeLimit'): number {
     let factor = 1;
     for (const params of bossRules(id)) factor *= params.factor;
@@ -267,8 +285,9 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     }
     const resist = whatIf.unresisted === type ? Math.min(0, foe.def.resist[type] ?? 0) : foe.def.resist[type] ?? 0;
     damage *= 1 - (resist > 0 ? resist * soft * (1 - stat('resistPierce', about)) : resist);
-    if (foe.brokenFor > 0) damage *= 1 + TUNING.brokenBonus;
-    if (foe.openFor > 0) damage *= 1 + foe.openBonus;
+    const broken = foe.brokenFor > 0 ? 1 + TUNING.brokenBonus : 1; const open = foe.openFor > 0 ? 1 + foe.openBonus : 1;
+    // With figures only the best of the two counts, or one hit decides the fight.
+    if (figures) damage *= Math.max(broken, open); else { damage *= broken; damage *= open; }
     if (hidden()) damage = 0;
     const seen = read !== undefined && how.cause === how.about.ability?.id;
     if (read && seen) { damage *= 1 - read.weaker; foe.stored += damage * read.share; }
@@ -407,7 +426,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
   function linksFor(place: Place): { gives: AbilityEffect; share: number }[] {
     if (hasRule('linksOff')) return [];
     const from = [...lit.filter((one) => one.place === place && litFor > 0), ...farther.filter((one) => one.place === place)];
-    return from.map((one) => ({ gives: LINK.get(ELEMENT.get(row[one.from]!)!.link)!, share: one.share * stat('linkPower', { place: one.from }) }));
+    return from.map((one) => ({ gives: LINK.get(ELEMENT.get(row[one.from]!)!.link)!, share: one.share * stat('linkPower', { place: one.from }) * (figures ? TUNING.linkWithFigures : 1) }));
   }
   function plan(holder: Holder) {
     const { ability, place } = holder;
@@ -458,7 +477,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     if (whatIf.endlessBreath) breath = stat('maxBreath');
     const linked = stepChain(place);
     const inRow = figures ? 0 : TUNING.chain.strength[Math.min(TUNING.chain.steps, chainSteps) - 1]!;
-    const strength = Math.max(0, 1 + sum('strength') + inRow)
+    const strength = Math.max(0, 1 + sum('strength') + inRow + bonusOf(made))
       * (1 - TUNING.tiredDrag * fatigue[place]!);
     if (holder.charges === holder.most) holder.wait = cooldownOf(holder);
     holder.charges--;
@@ -502,14 +521,14 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     }
   }
   function readRule(): FightRuleParams['readsRepeats'] | undefined {
-    if (!whatIf.unread) for (const params of bossRules('readsRepeats')) return params;
-    return undefined;
+    return whatIf.unread ? undefined : bossRules('readsRepeats')[0];
   }
   /** Turns, this one included, in which he sees this ability coming. */
   function seenThrough(holder: Holder): number {
     const params = readRule();
     return params ? Math.max(0, holder.usedIn + params.turns - turnNumber() + 1) : 0;
   }
+  const bonusOf = (made: readonly FigureDef[]): number => (made.length > 0 ? rule('oneFigure').reduce((sum, one) => sum + one.params.stronger, 0) : 0);
   function finishFigures(made: readonly FigureDef[], signs: readonly Sign[], about: About): void {
     if (!figures) return;
     figures.add(signs);
@@ -550,7 +569,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     const made = figures?.finishes(signs) ?? [];
     const about: About = move.do === 'burst' ? { ability: burstAbility, place: count - 1 } : {};
     striking = signs.includes('strike');
-    plainMove(move.do, about, made.reduce((sum, one) => sum + (one.gives.strength ?? 0), 1));
+    plainMove(move.do, about, made.reduce((sum, one) => sum + (one.gives.strength ?? 0), 1 + bonusOf(made)));
     for (const one of made) if (one.gives.also) run(one.gives.also, 1, about, move.do === 'burst' ? burstAbility.id : move.do);
     striking = false;
     finishFigures(made, signs, about);
@@ -568,7 +587,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       case 'burst': {
         burst = 0;
         events.push({ type: 'used', ability: burstAbility.id, slot: 'burst', linked: false });
-        run(burstAbility.steps, strength, about, burstAbility.id);
+        run(burstAbility.steps, strength * (figures ? TUNING.burstWithFigures : 1), about, burstAbility.id);
         fire('used', (moment) => !moment.filter || numbers.fits(moment.filter, about), about);
         break;
       }
@@ -686,6 +705,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     let damage = hit.damage * factorOf('bossDamage') * speed(foe);
     const fallen = foes.length - alive().length;
     if (fallen > 0) for (const anger of bossRules('fallenAnger')) damage *= 1 + anger.damage * fallen;
+    for (const { perTurn } of bossRules('growsStronger')) damage *= 1 + perTurn * (turnNumber() - 1);
     damage += foe.stored; foe.stored = 0;
     damage *= 1 - foe.weakened;
     damage *= Math.max(0, 1 - (foe.statuses.get('drowsy')?.stacks ?? 0) * (STATUS.get('drowsy')!.perStack.weakens ?? 0));
@@ -698,8 +718,9 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
       stopped[layer] = (stopped[layer] ?? 0) + amount; damage -= amount;
     };
 
-    if (def.answers.evade) {
-      const byHand = evadeFor > 0;
+    // With figures, light attacks are for the meter alone: there are too many of them to step aside for.
+    if (figures ? def.answers.evade || def.weight === 'minor' : def.answers.evade) {
+      const byHand = evadeFor > 0 && def.answers.evade;
       let byMeter = false;
       if (!byHand && def.weight === 'minor' && !past('evasion') && rule('allByHand').length === 0) {
         if (evasionMeter >= 1) { evasionMeter -= 1; byMeter = true; }
@@ -968,9 +989,53 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     };
   }
 
+  function keep(): () => void {
+    const numbersThen = [
+      hp, shield, delayed, breath, focus, focusGathered, critMeter, evasionMeter, dodges, dodgeWait, evadeFor, guardFor, guardShare,
+      unhurt, borrowed, standFor, chainSteps, litFor, skips, burst, lastUsed, phase, target, nextActor, reactedIn, tick,
+    ] as const;
+    const othersThen = [riposte, guardAbout, hurtNow, stood, lit, farther, result, early] as const;
+    const announcedThen = announced && { ...announced };
+    const tiredThen = [...fatigue];
+    const said = [...commands];
+    const suffering = [...ailments];
+    const buffsThen = [...buffs].map(([id, one]) => [id, { ...one }] as const);
+    const held = holders.map(({ charges, wait, locked, usedIn }) => ({ charges, wait, locked, usedIn }));
+    const seen = numbers.triggers.map(({ seen, done, readyAt }) => ({ seen, done, readyAt }));
+    const places = actors.map(({ at }) => at);
+    const bodies = foes.map((foe) => ({ ...foe, statuses: [...foe.statuses].map(([id, on]) => [id, { ...on }] as const), built: [...foe.built] }));
+    const figuresBack = figures?.keep();
+    return () => {
+      [
+        hp, shield, delayed, breath, focus, focusGathered, critMeter, evasionMeter, dodges, dodgeWait, evadeFor, guardFor, guardShare,
+        unhurt, borrowed, standFor, chainSteps, litFor, skips, burst, lastUsed, phase, target, nextActor, reactedIn, tick,
+      ] = numbersThen;
+      [riposte, guardAbout, hurtNow, stood, lit, farther, result] = othersThen;
+      early = [...othersThen[7]];
+      announced = announcedThen && { ...announcedThen };
+      landings = []; casting = undefined; snapshot = undefined;
+      tiredThen.forEach((value, i) => { fatigue[i] = value; });
+      commands.splice(0, commands.length, ...said);
+      refill(ailments, suffering);
+      const buffed = buffs.size > 0 || buffsThen.length > 0;
+      refill(buffs, buffsThen.map(([id, one]) => [id, { ...one }] as const));
+      if (buffed) numbers.setBuffs([...buffs.values()]);
+      held.forEach((one, i) => Object.assign(holders[i]!, one));
+      seen.forEach((one, i) => Object.assign(numbers.triggers[i]!, one));
+      places.forEach((at, i) => { actors[i]!.at = at; });
+      bodies.forEach(({ statuses: on, built, ...plain }, i) => {
+        const foe = foes[i]!;
+        Object.assign(foe, plain);
+        refill(foe.statuses, on.map(([id, one]) => [id, { ...one }] as const));
+        refill(foe.built, built);
+      });
+      figuresBack?.();
+    };
+  }
+
   // Before the first turn: what a build brings along, and his first attack.
   for (const holder of holders) {
-    holder.out = (holder.which === 1 && hasRule('oneAbilityEach')) || [...bossRules('elementOut')].some((one) => one.element === holder.ability.element);
+    holder.out = (holder.which === 1 && hasRule('oneAbilityEach')) || bossRules('elementOut').some((one) => one.element === holder.ability.element);
   }
   fire('fightStart');
   early.push(...events);
@@ -978,7 +1043,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
 
   return {
     get state() { return (snapshot ??= look()); },
-    commands, step,
+    commands, step, keep,
     stat: (id) => (id === 'maxHp' ? maxHp() : id === 'maxShield' ? maxShield() : id === 'regen' ? regen() : stat(id)),
   };
 }

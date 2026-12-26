@@ -47,8 +47,8 @@ const figures: Readonly<Record<string, Named>> = {
 /** Eerst wat er verandert, dan de prijs. */
 const stars: Readonly<Record<string, Named>> = {
   'free-hand': named('Vrije Hand', 'Uitrusten telt in een sterrenbeeld als elk teken. Je krijgt er wel veel minder Adem van.'),
-  'poker-face': named('Pokerface', 'Bij een tweesprong kijkt hij naar je voorlaatste zet in plaats van je laatste. Je begint zonder Focus en verdient er minder.'),
-  'one-masterpiece': named('Eén Meesterwerk', 'Je eerste sterrenbeeld dooft nooit, dus je kunt het steeds opnieuw maken. De andere twee doen niets meer.'),
+  'poker-face': named('Pokerface', 'Bij een tweesprong kijkt hij naar je voorlaatste zet in plaats van je laatste. Je begint zonder Focus.'),
+  'one-masterpiece': named('Eén Meesterwerk', 'Je eerste sterrenbeeld dooft nooit, dus je kunt het steeds opnieuw maken, en het is een stuk sterker. De andere twee doen niets meer.'),
   'fire-with-fire': named('Vuur met Vuur', 'Brand op hem gaat niet meer vanzelf uit. Zolang hij brandt, verlies jij ook elke beurt leven.'),
   'borrowed-force': named('Geleende Kracht', 'Ontwijk je een klap, dan komt een deel van die kracht bij je volgende klap. Je hebt minder leven.'),
   'only-stars': named('Alleen Sterren', 'Je leven wordt Sterrenschild, dat vanzelf terugkomt als je even niet geraakt wordt. Je leven zelf is nog maar 1, en een deel gaat verloren.'),
@@ -56,7 +56,7 @@ const stars: Readonly<Record<string, Named>> = {
   'back-and-forth': named('Heen en Weer', 'Je elementen geven ook door aan hun linkerbuur. Wat ze doorgeven is wel zwakker.'),
   'long-arm': named('Lange Arm', 'De Smid geeft zijn Hitte ook aan het tweede element na hem. De Smid wordt sneller moe.'),
   'one-breath': named('Eén Adem', 'Adem en Focus worden één grotere voorraad, waar je alles uit betaalt. Word je geraakt, dan verlies je er iets van.'),
-  'later-is-later': named('Later is Later', 'De helft van elke klap voel je pas in de beurten erna. Je Sterrenschild is veel kleiner.'),
+  'later-is-later': named('Later is Later', 'Bijna de helft van elke klap voel je pas in de beurten erna. Je Sterrenschild is veel kleiner.'),
   afterglow: named('Nagloeien', 'Na een reactie blijven beide statussen voor de helft op hem staan. Je bouwt statussen wel langzamer op.'),
 };
 
@@ -115,8 +115,8 @@ const smallStars: Readonly<Record<string, Named>> = Object.fromEntries([
   small('well-rested', 'Goed geslapen', 'Je elementen worden {0} minder snel moe.'),
   small('helping-hand', 'Helpende hand', 'Wat je elementen aan elkaar doorgeven is {0} sterker.'),
   small('sleep-on-it', 'Nachtje over slapen', '{0} van elke klap voel je pas in de beurten erna.'),
-  small('dreamy', 'Dromerig', 'Je doet {0} meer schade met Droom.'),
-  small('clear-head', 'Helder hoofd', 'Je begint elk gevecht met {0} Focus.'),
+  small('dreamy', 'Dromerig', 'Je doet {0} meer schade met Droom, en je bouwt statussen {1} sneller op.'),
+  small('clear-head', 'Helder hoofd', 'Je begint elk gevecht met {0} Focus, en je wachttijden zijn wat korter.'),
   small('sly', 'Sluw', 'Je abilities met het teken List werken {0} sterker.'),
 ]);
 

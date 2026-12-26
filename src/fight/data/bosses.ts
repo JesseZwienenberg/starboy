@@ -38,12 +38,12 @@ export const bosses: readonly FightBossDef[] = [
 export const deepBosses: readonly FightBossDef[] = [
   {
     id: 'tennis-player', kind: 'boss', model: 'tennis-player', theme: 'tennis-player', timeLimit: turns(40),
-    foes: [{ id: 'body', hp: 30000, armor: 40, resist: { venom: -0.25, impact: 0.1, dream: 0.2 }, balance: 100, brokenFor: turns(1) }],
+    foes: [{ id: 'body', hp: 21000, armor: 40, resist: { venom: -0.15, spice: -0.35, impact: 0.75, water: 0.5, dream: 0.1 }, balance: 100, brokenFor: turns(1) }],
     attacks: [
-      attack('rally', 'minor', 'impact', 50, both, { hits: volley('impact', 50, 5, 2), motion: 'swing' }),
-      attack('ace', 'deadly', 'impact', 780, evadeOnly, { motion: 'smash', opening: { ticks: turns(1), bonus: 0.5 } }),
-      attack('top-spin', 'major', 'venom', 400, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: turns(1) }] }),
-      attack('drop-shot', 'major', 'impact', 130, evadeOnly, { motion: 'throw', onLand: [{ do: 'drain', resource: 'breath', amount: 25 }] }),
+      attack('rally', 'minor', 'impact', 55, none, { hits: volley('impact', 55, 5, 2), motion: 'swing' }),
+      attack('ace', 'deadly', 'impact', 710, evadeOnly, { motion: 'smash', opening: { ticks: turns(1), bonus: 0.25 } }),
+      attack('top-spin', 'major', 'venom', 360, both, { onLand: [{ do: 'ailment', ailment: 'exposed', ticks: turns(1) }] }),
+      attack('drop-shot', 'major', 'impact', 115, evadeOnly, { motion: 'throw', onLand: [{ do: 'drain', resource: 'breath', amount: 25 }] }),
       attack('ready-stance', 'major', 'impact', 0, none, { hits: [], motion: 'still' }),
     ],
     phases: [
@@ -52,15 +52,16 @@ export const deepBosses: readonly FightBossDef[] = [
         forks: [{ at: 1, when: { sees: 'sign', sign: 'strike' }, instead: 'top-spin' }, { at: 3, when: { sees: 'focusAbove', amount: 40 }, instead: 'ace' }],
       },
       {
-        from: 0.5, script: ['top-spin', 'top-spin', 'rally', 'rally'],
+        from: 0.5, script: ['top-spin', 'rally', 'top-spin', 'rally', 'rally'],
         forks: [
-          { at: 0, when: { sees: 'sign', sign: 'guard' }, instead: 'drop-shot' }, { at: 1, when: { sees: 'focusAbove', amount: 40 }, instead: 'ace' },
-          { at: 3, when: { sees: 'sign', sign: 'strike' }, instead: 'ready-stance' },
+          { at: 0, when: { sees: 'sign', sign: 'guard' }, instead: 'drop-shot' }, { at: 2, when: { sees: 'focusAbove', amount: 40 }, instead: 'ace' },
+          { at: 4, when: { sees: 'sign', sign: 'strike' }, instead: 'ready-stance' },
         ],
       },
     ],
     rules: [
-      { rule: 'readsRepeats', params: { turns: 3, weaker: 0.5, share: 0.15 } }, { rule: 'returnsBigHits', params: { above: 0.08, share: 0.2 } },
+      { rule: 'readsRepeats', params: { turns: 4, weaker: 0.5, share: 0.15 } }, { rule: 'returnsBigHits', params: { above: 0.07, share: 0.35 } },
+      { rule: 'growsStronger', params: { perTurn: 0.16 } },
       { rule: 'returnsWhileReady', params: { attack: 'ready-stance', ticks: turns(1), share: 0.25 } },
     ],
     hardenings: [
@@ -71,21 +72,21 @@ export const deepBosses: readonly FightBossDef[] = [
   },
   {
     id: 'the-wall', kind: 'boss', model: 'the-wall', theme: 'the-wall', timeLimit: turns(40),
-    foes: [{ id: 'body', hp: 26000, armor: 100, resist: { water: -0.25, fire: 0.3, venom: 0.3 }, balance: 150, brokenFor: turns(1) }],
+    foes: [{ id: 'body', hp: 13800, armor: 60, resist: { water: -0.2, dream: -0.4, fire: 0.45, spice: 0.5, venom: 0.6, impact: 0.35 }, balance: 150, brokenFor: turns(1) }],
     attacks: [
-      attack('stone-fist', 'major', 'impact', 460, { evade: false, guard: true }, { motion: 'smash' }),
-      attack('road-ends', 'deadly', 'impact', 950, both, { motion: 'sweep', gathers: 2, opening: { ticks: turns(1), bonus: 0.5 } }),
-      attack('heat-haze', 'major', 'fire', 210, none, { motion: 'breath' }),
+      attack('stone-fist', 'major', 'impact', 265, { evade: false, guard: true }, { motion: 'smash' }),
+      attack('road-ends', 'deadly', 'impact', 650, both, { motion: 'sweep', gathers: 2, opening: { ticks: turns(1), bonus: 0.25 } }),
+      attack('heat-haze', 'major', 'fire', 205, none, { motion: 'breath', onLand: [{ do: 'ailment', ailment: 'scorched', ticks: turns(3) }] }),
       attack('stack-up', 'major', 'impact', 0, { evade: false, guard: false, interrupt: 2 }, { hits: [], motion: 'gather', always: [{ do: 'armorFoe', armor: 200, ticks: turns(4) }] }),
     ],
     phases: [
-      { from: 1, script: ['heat-haze', 'stack-up', 'road-ends'], forks: [{ at: 1, when: { sees: 'sign', sign: 'breathe' }, instead: 'stone-fist' }] },
+      { from: 1, script: ['heat-haze', 'stack-up', 'heat-haze', 'road-ends', 'stone-fist'], forks: [{ at: 1, when: { sees: 'sign', sign: 'breathe' }, instead: 'stone-fist' }] },
       {
-        from: 0.4, script: ['road-ends', 'heat-haze', 'stack-up'], forks: [{ at: 1, when: { sees: 'breathBelow', amount: 40 }, instead: 'stone-fist' }],
+        from: 0.2, script: ['road-ends', 'heat-haze', 'stack-up'], forks: [{ at: 1, when: { sees: 'breathBelow', amount: 40 }, instead: 'stone-fist' }],
         rules: [{ rule: 'linksOff', params: {} }],
       },
     ],
-    rules: [{ rule: 'absorbsEachMove', params: { amount: 450 } }],
+    rules: [{ rule: 'absorbsEachMove', params: { amount: 650 } }, { rule: 'growsStronger', params: { perTurn: 0.25 } }],
     hardenings: [
       hardening('headwind', { rule: 'bossSpeed', params: { factor: 1.2 } }),
       hardening('missed-aid-station', { rule: 'breathRegen', params: { factor: 0.7 } }),

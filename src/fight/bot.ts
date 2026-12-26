@@ -9,6 +9,7 @@ import { TICKS_PER_TURN } from '../contracts/fight/index.ts';
 import { elements, links } from './data/elements.ts';
 import { TUNING } from './data/tuning.ts';
 import { createFight } from './fight.ts';
+import { createPlanner } from './planner.ts';
 
 /** How many turns it thinks through. */
 const DEPTH = 4;
@@ -31,7 +32,10 @@ interface Mind {
   next: number; steps: number; lit: number; burst: number; life: number; shield: number;
 }
 
-export function createBot({ loadout, opponent }: FightInput, style: BotStyle): (state: FightState) => readonly Command[] {
+/** With figures it is another player, who has to be asked from the first turn on: see `planner.ts`. */
+export function createBot(input: FightInput, style: BotStyle): (state: FightState) => readonly Command[] {
+  if (input.loadout.figures) return createPlanner(input, style);
+  const { loadout, opponent } = input;
   const attacks = new Map(opponent.attacks.map((attack) => [attack.id, attack]));
   const count = loadout.row.length;
   const sum = (ability: AbilityDef, read: (step: PlayerStep) => number): number => ability.steps.reduce((total, step) => total + read(step), 0);

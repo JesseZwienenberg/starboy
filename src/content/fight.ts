@@ -182,6 +182,7 @@ export const fightTexts: FightTexts = {
       case 'weather': return named('Omstandigheden', fightTexts.ailments[rule.params.ailment].line);
       case 'damageDone': return rule.params.factor < 1 ? named('Taai', 'Je doet minder schade.') : named('Teer', 'Je doet meer schade.');
       case 'bossDamage': return rule.params.factor > 1 ? named('Harder', 'Zijn klappen zijn zwaarder.') : named('Zachter', 'Zijn klappen zijn lichter.');
+      case 'growsStronger': return named('Hij komt op gang', `Elke beurt slaat hij ${percent(rule.params.perTurn)} harder. Wachten helpt je dus niet.`);
       case 'bossHp': return rule.params.factor > 1 ? named('Groter', 'Hij heeft meer leven.') : named('Kleiner', 'Hij heeft minder leven.');
       case 'bossSpeed': return rule.params.factor > 1 ? named('Sneller', 'Hij valt vaker aan.') : named('Trager', 'Hij valt minder vaak aan.');
       case 'timeLimit': return named('Haast', 'Je hebt minder tijd.');

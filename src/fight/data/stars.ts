@@ -11,11 +11,11 @@ const stronger = (sign: Sign, strength: number): Effect => ({ kind: 'ability', f
 export const stars: readonly FightStarDef[] = [
   // Padel: evading, crits, Focus.
   big('borrowed-force', 'padel', { kind: 'rule', rule: 'borrowForce', params: { share: 1, max: 700 } }, more('maxHp', -0.2)),
-  big('poker-face', 'padel', { kind: 'rule', rule: 'pokerFace', params: {} }, more('focusGain', -0.25), add('startFocus', -100)),
+  big('poker-face', 'padel', { kind: 'rule', rule: 'pokerFace', params: {} }, add('startFocus', -100)),
   small('light-feet', 'padel', add('evasion', 0.12)),
   small('sharp-eye', 'padel', add('critChance', 0.12)),
   small('clean-hit', 'padel', add('critDamage', 0.3)),
-  small('in-the-zone', 'padel', add('focusGain', 0.2)),
+  small('in-the-zone', 'padel', add('focusGain', 0.35)),
   small('split-step', 'padel', add('dodgeRecharge', -4)),
   small('venomous', 'padel', add('damage:venom', 0.2)),
 
@@ -32,8 +32,8 @@ export const stars: readonly FightStarDef[] = [
   small('heat-proof', 'running', add('resist:fire', 0.25)),
 
   // Swimming: the shield, spells, patience.
-  big('only-stars', 'swimming', { kind: 'rule', rule: 'onlyShield', params: { share: 0.75 } }),
-  big('later-is-later', 'swimming', add('delay', 0.5), more('maxShield', -0.5)),
+  big('only-stars', 'swimming', { kind: 'rule', rule: 'onlyShield', params: { share: 0.6 } }),
+  big('later-is-later', 'swimming', add('delay', 0.4), more('maxShield', -0.5)),
   small('air-bubble', 'swimming', add('maxShield', 110)),
   small('back-to-the-surface', 'swimming', add('shieldWait', -3), add('shieldRecharge', 0.05)),
   small('deep-lungs', 'swimming', add('maxBreath', 30)),
@@ -42,7 +42,7 @@ export const stars: readonly FightStarDef[] = [
   small('slow-stroke', 'swimming', stronger('breathe', 0.35)),
 
   // CrossFit: armor, power, his balance.
-  big('body-as-anvil', 'crossfit', { kind: 'convert', from: 'armor', to: 'power', share: 0.4, rate: 1 }, more('evasion', -1)),
+  big('body-as-anvil', 'crossfit', { kind: 'convert', from: 'armor', to: 'power', share: 0.3, rate: 1 }, more('evasion', -1)),
   big('long-arm', 'crossfit', { kind: 'rule', rule: 'linkReaches', params: { element: 'smith', share: 1 } }, {
     kind: 'stat', stat: 'fatigueGain', op: 'increase', value: 0.5, for: { element: 'smith' },
   }),
@@ -65,11 +65,11 @@ export const stars: readonly FightStarDef[] = [
 
   // Sleep: calm, passing on, tricks.
   big('back-and-forth', 'sleep', { kind: 'rule', rule: 'chainBackwards', params: {} }, more('linkPower', -0.3)),
-  big('one-masterpiece', 'sleep', { kind: 'rule', rule: 'oneFigure', params: {} }),
-  small('well-rested', 'sleep', add('fatigueGain', -0.2)),
-  small('helping-hand', 'sleep', add('linkPower', 0.3)),
+  big('one-masterpiece', 'sleep', { kind: 'rule', rule: 'oneFigure', params: { stronger: 0.8 } }),
+  small('well-rested', 'sleep', add('fatigueGain', -0.35)),
+  small('helping-hand', 'sleep', add('linkPower', 0.5)),
   small('sleep-on-it', 'sleep', add('delay', 0.15)),
-  small('dreamy', 'sleep', add('damage:dream', 0.2)),
-  small('clear-head', 'sleep', add('startFocus', 30)),
-  small('sly', 'sleep', stronger('craft', 0.3)),
+  small('dreamy', 'sleep', add('damage:dream', 0.25), add('statusPower', 0.1)),
+  small('clear-head', 'sleep', add('startFocus', 35), add('haste', 0.12)),
+  small('sly', 'sleep', stronger('craft', 0.8)),
 ];
