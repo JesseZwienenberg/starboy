@@ -48,6 +48,8 @@ const STAYS = 1.25;
 const BELOW_WORDS = 24 + 14 + 18;
 /** While you choose, the screens put a card over the bottom of the picture. His face stays above it. */
 const CARD = 150;
+/** During the turn they say there in a few words what happened. You stand above that. */
+const WORDS = 62;
 /** He waits with his arm already back: this share of the windup is done. The rest takes so many seconds. */
 const HELD = 0.7;
 const strikesIn = (def: AttackDef): number => (def.weight === 'minor' ? 0.45 : 0.8);
@@ -158,27 +160,27 @@ export function createFightView(stage: Stage): FightView {
     // His lower half dissolves behind you, so it needs no room of its own.
     const sunk = 0.7;
     // From his chin to the top of his weapon has to fit above the card, if there is room for that at all.
-    const [chin, top] = [0.515 * tall, 0.93 * tall];
+    const [chin, top] = [0.515 * tall, 0.82 * tall];
     const card = insets.bottom + CARD + 6;
     const above = roof - card;
     const fits = above > 70;
     const scale = Math.max(8, Math.min(width / (2 * halfWidth), (roof - bottom) / (tall - sunk), fits ? above / (top - chin) : Infinity));
     const low = bottom + Math.max(0, roof - bottom - scale * (tall - sunk)) * 0.5 - sunk * scale;
-    const foot = fits ? Math.max(low, card - chin * scale) : low;
-    Object.assign(bossAt, { x: width / 2, y: foot + tall * 0.44 * scale, scale, floor: Math.max(bottom, foot) });
+    const foot = fits ? roof - top * scale : low;
+    Object.assign(bossAt, { x: width / 2, y: foot + tall * 0.44 * scale, scale, floor: Math.max(you.y, foot) });
     const distance = height / (2 * HALF * scale);
     camera.userData = { distance, middle: (height / 2 - foot) / scale };
     camera.near = Math.min(distance * 0.1, PLANE * 0.8);
     camera.far = distance + 60;
     camera.updateProjectionMatrix();
     circles.position.set(0, tall * 0.5, -10);
-    Object.assign(you, { x: width / 2, y: bottom });
-    net.position.set(width / 2, bottom + HEIGHT * 0.5, 0);
+    Object.assign(you, { x: width / 2, y: bottom + (fits ? WORDS : 0) });
+    net.position.set(width / 2, you.y + HEIGHT * 0.5, 0);
     net.scale.setScalar(width / 2);
     const up = (y: number): number => (y - height / 2) / (height / 2);
     aura.y = up(bossAt.y);
     aura.radius = Math.max(0.45, (6 * scale) / (height / 2));
-    ground.y = up(bottom + 20);
+    ground.y = up(you.y + 20);
   }
 
   const project = (target: Vector3): Spot => {

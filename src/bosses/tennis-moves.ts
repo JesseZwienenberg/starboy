@@ -118,7 +118,8 @@ function goal({ stance, acting }: Doing): readonly number[] {
   if (stance === 'broken' || stance === 'beaten' || stance === 'won' || !acting) return STANCES[stance];
   const flight = flightOf(acting);
   const late = -acting.until - (acting.hits.at(-1) ?? 0) + flight;
-  if (late > FOLLOW) return STANCES[stance];
+  // Taking his stance is no blow: he keeps it.
+  if (late > (acting.motion === 'still' ? 2 * FOLLOW : FOLLOW)) return STANCES[stance];
   if (acting.light) return rally(acting, flight);
   const windup = Math.max(0.05, acting.since + acting.until - flight);
   return between(HEAVY[acting.motion], -acting.until + flight, windup);
