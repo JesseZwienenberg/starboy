@@ -42,28 +42,8 @@ export const terms: Texts['terms'] = {
   stock: { name: 'Voorraad', line: 'Wat je hebt klaarliggen van elke kracht. Wat niet past, gaat verloren.' },
   order: { name: 'Order', line: 'Een afspraak vooraf: als dit gebeurt, doe dan dat. De bovenste die klopt, telt.' },
   dust: { name: 'Sterrenstof', line: 'Hiermee maak je items sterker. Je krijgt het altijd helemaal terug.' },
-  dayPoint: { name: 'Dagpunt', line: 'Elke dag één punt, wat je ook deed. In zijn eigen gebied schijnt het feller.' },
+  dayPoint: { name: 'Dagpunt', line: 'Elke dag één punt, wat je ook deed. Een ster van zijn eigen kleur werkt er sterker van.' },
   climb: { name: 'De Klim', line: 'Een verslagen baas wordt per trede iets zwaarder. Er is geen laatste trede.' },
-};
-
-export const traits: Texts['traits'] = {
-  shortageHurts: { name: 'Geen genade', line: 'Een tekort kost je hier meer Reserve.' },
-  shortageBuilds: { name: 'Van kwaad tot erger', line: 'Elk tekort doet meer pijn dan het vorige.' },
-  returnsOverflow: { name: 'Alles komt terug', line: 'Wat je te veel geeft, wordt de volgende tel extra gevraagd.' },
-  linksOff: { name: 'Ieder voor zich', line: 'Je onderdelen geven niets meer aan elkaar door.' },
-  rowReversed: { name: 'Andersom', line: 'Je rij werkt van rechts naar links.' },
-  tiring: { name: 'Zware benen', line: 'Werken maakt sneller moe.' },
-  poorRest: { name: 'Slechte nacht', line: 'Pauzeren en Rust helpen minder.' },
-  fatigueStays: { name: 'Geen pauze', line: 'Tussen de fases herstelt niemand.' },
-  emptyStart: { name: 'Lege handen', line: 'Je begint zonder voorraad.' },
-  frozenUntil: { name: 'Bijna stil', line: 'Wie hier niet voor zorgt, levert bijna niets tot er genoeg van gemaakt is.' },
-  stockSize: { name: 'Andere maat', line: 'Er past meer of minder in je voorraad dan je gewend bent.' },
-  stockLeaks: { name: 'Lek', line: 'Elke tel verdwijnt een deel van je voorraad.' },
-  reserveSize: { name: 'Andere Reserve', line: 'Je begint met meer of minder Reserve dan je gewend bent.' },
-  demandScale: { name: 'Een tandje erbij', line: 'Er wordt een tijdlang meer gevraagd.' },
-  demandGrows: { name: 'Vals plat', line: 'De zwaarte verandert met elke fase.' },
-  partOut: { name: 'Afgemeld', line: 'Eén onderdeel blijft thuis.' },
-  ordersLimited: { name: 'Minder afspraken', line: 'Niet al je orders tellen mee.' },
 };
 
 export const activities: Readonly<Record<ActivityId, string>> = {

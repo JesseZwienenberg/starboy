@@ -3,6 +3,7 @@ import type { Texts } from '../contracts/index.ts';
 import { challengeTexts } from './challenge-texts.ts';
 import { discoveryTexts } from './discovery-texts.ts';
 import { itemTexts } from './item-texts.ts';
+import { rule } from './rules.ts';
 import * as sentences from './sentences.ts';
 import { bigStarTexts, duoStarTexts, hardeningTexts, smallKindTexts } from './stars.ts';
 import { ui } from './ui.ts';
@@ -18,6 +19,7 @@ export const texts: Texts = {
   hardenings: hardeningTexts,
   discoveries: discoveryTexts,
   ui,
+  rule,
   ...sentences,
 };
 
