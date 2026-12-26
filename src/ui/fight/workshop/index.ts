@@ -51,7 +51,7 @@ export interface FightWorkshop {
 
 /** The second proof: build, fight, earn something, build again. */
 export function createFightWorkshop(input: FightWorkshopInput): FightWorkshop {
-  const { host, stage, view, sky, audio, engine, catalog, starters, arc, bosses, practice } = input;
+  const { host, stage, view, sky, audio, engine, catalog, starters, arc, bosses, practice, texts } = input;
   const shop = new Workshop({ engine, catalog, starters, arc }, input.store ?? browserStore());
   if (!bosses.some(({ id }) => id === shop.save.boss)) shop.change({ boss: bosses[0]!.id });
   const kitFor = (boss: FightBossDef) => new Kit({ ...input, boss, builds: [] });
@@ -80,6 +80,13 @@ export function createFightWorkshop(input: FightWorkshopInput): FightWorkshop {
       desk.open(treeLayer(desk, () => { homeHost.hidden = false; }));
     },
     guide: () => { const layer: Layer = { element: guidePage(desk.kit, () => layers.close(layer)), render: () => {} }; desk.open(layer); },
+    about() {
+      const boss = bossNow();
+      desk.open(desk.page({ title: texts.opponents[boss.id]!.name, test: 'about-page', size: 'sheet', body: () => boss.rules.flatMap((rule) => {
+        const about = texts.fight.fightRule(rule);
+        return about ? [h('div', { class: 'have' }, h('b', { class: 'strip-title' }, about.name), h('p', {}, about.line))] : [];
+      }) }));
+    },
     boss: (id) => { desk.sound('tap'); shop.change({ boss: id }); },
   });
   homeHost.append(home.element);

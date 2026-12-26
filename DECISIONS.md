@@ -179,3 +179,4 @@ Wat de briefing openliet, één regel per keuze.
 - Staat een baas open én is hij uit balans, dan telt in de tweede proef alleen de beste van de twee. Samen beslisten ze het gevecht in één klap.
 - De Sterrenslag doet in de tweede proef 60% van wat hij deed, omdat hij vaker komt.
 - De tweede proef is afgesteld op 20 punten. Een willekeurige build wint dan zelden; wie zijn build een tijdje verbetert, wint ook zonder ver vooruit te denken.
+- De eigen regels van een baas komen één voor één: elke beurt hooguit één kaart, en elke kaart maar één keer. Teruglezen kan in het bouwscherm onder "Zo is hij".

@@ -25,7 +25,7 @@ interface Bar { element: HTMLElement; at: HTMLElement; value: HTMLElement }
 
 export interface BattleInput {
   loadout: FightLoadout;
-  /** Attacks met before. New ones are added. */
+  /** Attacks and rules met before. New ones are added. */
   seen: Set<AttackId>;
   /** A practice fight: fewer buttons, and a card at the first turns. */
   lesson?: Lesson;
@@ -230,7 +230,10 @@ export class Battle implements Layer {
     this.#events = [];
     this.#lines = [];
     const attack = this.#attack();
-    if (attack) this.#input.seen.add(attack.id);
+    // One thing to learn at a time: his attack gets its card the next time it comes.
+    const rule = this.#unread();
+    if (rule) this.#input.seen.add(rule.key);
+    else if (attack) this.#input.seen.add(attack.id);
     this.#run(true);
     this.#step(this.#target ? [this.#target, command] : [command]);
     this.#target = undefined;
@@ -320,6 +323,18 @@ export class Battle implements Layer {
     const command = this.#chosen;
     if (this.#now !== 'choosing' || !command || !this.#usable(command)) return;
     this.#play(command);
+  }
+
+  /** The next of his own rules that the player has not read, by the second proof. */
+  #unread(): { key: string; about: Named } | undefined {
+    if (!this.#figures || this.#input.lesson || this.#turning) return undefined;
+    const { texts, input: { boss } } = this.#kit;
+    for (const rule of boss.rules) {
+      const key = `rule.${boss.id}.${rule.rule}`;
+      const about = this.#input.seen.has(key) ? undefined : texts.fightRule(rule);
+      if (about) return { key, about };
+    }
+    return undefined;
   }
 
   // What happened
@@ -525,14 +540,13 @@ export class Battle implements Layer {
     const attack = this.#attack();
     const lines = shorten(this.#lines, MOST_LINES);
     const turning = this.#turning;
-    const rule = this.#figures && this.state.turn.number === 1 ? this.#kit.input.boss.rules[0] : undefined;
-    const about = rule && texts.fightRule(rule);
-    const tip = !card && !turning && !this.#input.lesson && attack && attack.weight !== 'minor' && !this.#input.seen.has(attack.id) ? texts.attacks[attack.id] : undefined;
+    const about = card || turning ? undefined : this.#unread()?.about;
+    const tip = !card && !turning && !about && !this.#input.lesson && attack && attack.weight !== 'minor' && !this.#input.seen.has(attack.id) ? texts.attacks[attack.id] : undefined;
     strip.replaceChildren(h('div', { class: 'strip-card' },
       // A card has the word; the news of the last turn then takes one line at most.
       card ? [h('b', { class: 'strip-title', test: `lesson-${card.id}` }, t(`lesson.${card.id}`)), h('p', {}, t(`lesson.${card.id}.line`))]
         : turning ? [h('span', { class: 'label' }, t('strip.turning')), h('b', { class: 'strip-title', test: 'turning' }, turning.name), h('p', {}, turning.line)]
-        : about && !tip ? [h('span', { class: 'label' }, t('strip.rule')), h('b', { class: 'strip-title', test: 'rule' }, about.name), h('p', {}, about.line)]
+        : about ? [h('span', { class: 'label' }, t('strip.rule')), h('b', { class: 'strip-title', test: 'rule' }, about.name), h('p', {}, about.line)]
         : tip ? [h('b', { class: 'strip-title' }, t('strip.new', { name: tip.name })), h('p', {}, tip.tip)]
         : [lines.length > 0 && h('div', { class: 'story last', test: 'last-turn' }, h('span', { class: 'label' }, t('strip.last')), lines.map((line) => this.#line(line))),
           h('b', { class: 'strip-title' }, t(this.state.turn.number === 1 ? 'strip.first' : 'strip.choose')), this.state.turn.number === 1 && h('p', { class: 'move-line' }, t('strip.first.line'))]));

@@ -65,3 +65,6 @@
 @media (max-height: 700px) { .panel.shop > .body { gap: 10px; } .starboy .boss-card { min-height: 78px; } }
 .shop-element > b { white-space: nowrap; }
 @media (max-width: 380px) { .starboy .shop-element { font-size: 12.5px; letter-spacing: -.01em; } .have-signs { flex-wrap: wrap; gap: 5px 16px; justify-content: flex-start; } }
+.about-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.about-row > p { flex: 1; }
+.starboy .about-boss { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px 0 8px; color: var(--gold); }

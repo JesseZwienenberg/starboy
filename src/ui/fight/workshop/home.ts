@@ -15,6 +15,8 @@ export interface HomeActions {
   tree(): void;
   guide(): void;
   boss(id: string): void;
+  /** What the chosen boss does by rules of his own. */
+  about(): void;
 }
 
 /** The workshop: everything that makes up a build on one screen, with the way into the fight below it. */
@@ -34,7 +36,7 @@ export function homePage(desk: Desk, bosses: readonly string[], levels: number, 
   };
   const nextStep = (): Child => {
     const step = shop.steps(shop.save.boss!).find((one) => !shop.has(one));
-    return step && h('p', { class: 'soft small center', test: 'next-step' }, t(`shop.next.${step.at * 100}`, { what: gives(desk, step.gives) }));
+    return step && h('p', { class: 'soft small', test: 'next-step' }, t(`shop.next.${step.at * 100}`, { what: gives(desk, step.gives) }));
   };
 
   const column = (id: ElementId, i: number) => h('div', { class: 'shop-column', style: `--own:${partColor(id)}` },
@@ -58,7 +60,8 @@ export function homePage(desk: Desk, bosses: readonly string[], levels: number, 
     const { scrollTop } = body;
     const left = shop.pointsLeft;
     put(body, [
-      h('div', { class: 'bosses', role: 'radiogroup' }, bosses.map(bossCard)), nextStep(),
+      h('div', { class: 'bosses', role: 'radiogroup' }, bosses.map(bossCard)), h('div', { class: 'about-row' }, nextStep(),
+        h('button', { class: 'about-boss', test: 'about-boss', on: { click: actions.about } }, t('shop.about'), sign('arrow', 16))),
       h('section', { class: 'shop-part' }, h('div', { class: 'shop-row' }, shop.build.row.map(column))),
       h('section', { class: 'shop-part' }, h('h3', { class: 'shop-title' }, t('shop.figures')), h('div', { class: 'slots' }, Array.from({ length: FIGURES_CARRIED }, (_, i) => figureSlot(i)))),
       h('section', { class: 'shop-part' }, h('h3', { class: 'shop-title' }, t('shop.items')), h('div', { class: 'slots' }, shop.slots.map(itemSlot))),
