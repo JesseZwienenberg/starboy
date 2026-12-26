@@ -4,12 +4,21 @@ import {
   LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial,
 } from 'three';
 import { FORCES, PART_IDS, type Force, type PartId } from '../contracts/index.ts';
-import { FORCE_SIGNS, PART_SIGNS } from './signs.ts';
+import { ANSWER_SIGNS, FORCE_SIGNS, PART_SIGNS } from './signs.ts';
 
-export type SignId = Force | PartId;
-const SIGNS: readonly SignId[] = [...FORCES, ...PART_IDS];
-const CELL = 128;
-const MOST = 160;
+export type SignId = Force | PartId | keyof typeof ANSWER_SIGNS;
+/** Drawn as lines like the signs, so no font has to be there in time. */
+const DIGITS = [
+  'M12 4c-3.6 0-5 3.6-5 8s1.4 8 5 8 5-3.6 5-8-1.4-8-5-8z', 'M8.5 7.5L13 4v16', 'M7.3 8.3C7.5 5.6 9.4 4 12 4c2.7 0 4.7 1.7 4.7 4.2 0 3.6-5.2 6.3-9.7 11.8h10',
+  'M7.5 5.6C8.7 4.6 10.2 4 11.8 4c2.7 0 4.6 1.5 4.6 3.8S14.6 11.5 11.5 11.5c3.5 0 5.5 1.6 5.5 4.2S15 20 12 20c-2 0-3.8-.7-5-2', 'M14.5 20V4L6.5 15.2h11.3',
+  'M16 4H8.7l-.9 7.2c1.2-.9 2.5-1.3 3.9-1.3 3.1 0 5.3 2 5.3 5S14.8 20 11.7 20c-1.9 0-3.6-.7-4.7-1.9', 'M15.8 5C14.9 4.3 13.8 4 12.7 4 8.9 4 7 7.5 7 13c0 4.5 1.9 7 5 7 2.9 0 5-2 5-4.9s-2-4.8-4.7-4.8c-2.2 0-4.2 1.2-5.2 3.2',
+  'M7 4h10L10.5 20', 'M12 4c-2.6 0-4.4 1.5-4.4 3.7s1.8 3.7 4.4 3.7 4.4-1.5 4.4-3.7S14.6 4 12 4zM12 11.4c-3 0-5 1.7-5 4.3S9 20 12 20s5-1.7 5-4.3-2-4.3-5-4.3z',
+  'M8.2 19c.9.7 2 1 3.1 1 3.8 0 5.7-3.5 5.7-9 0-4.5-1.9-7-5-7-2.9 0-5 2-5 4.9s2 4.8 4.7 4.8c2.2 0 4.2-1.2 5.2-3.2',
+];
+const PATHS: readonly (readonly [string, string])[] = Object.entries({ ...FORCE_SIGNS, ...PART_SIGNS, ...ANSWER_SIGNS });
+const SIGNS: readonly string[] = [...FORCES, ...PART_IDS, ...Object.keys(ANSWER_SIGNS), ...DIGITS.keys()].map(String);
+const CELL = 96;
+const MOST = 220;
 
 const KIND = { sign: 0, part: 1, ring: 2, arc: 3, glow: 4, star: 5 } as const;
 
@@ -20,10 +29,12 @@ function drawAtlas(): HTMLCanvasElement {
   const g = canvas.getContext('2d')!;
   g.strokeStyle = '#fff';
   g.lineCap = g.lineJoin = 'round';
-  g.lineWidth = 1.9;
+  const paths = new Map(PATHS);
   SIGNS.forEach((sign, i) => {
     g.setTransform(CELL / 28, 0, 0, CELL / 28, i * CELL + (CELL * 2) / 28, (CELL * 2) / 28);
-    g.stroke(new Path2D(({ ...FORCE_SIGNS, ...PART_SIGNS } as Record<SignId, string>)[sign]));
+    const digit = DIGITS[Number(sign)];
+    g.lineWidth = digit ? 2.7 : 1.9;
+    g.stroke(new Path2D(digit ?? paths.get(sign)));
   });
   return canvas;
 }
@@ -111,9 +122,20 @@ void main(){
   sign(sign: SignId, x: number, y: number, size: number, color: Color, strength: number, light = 1): void {
     this.add(KIND.sign, x, y, size / 2, color, strength, light, 0, 0, SIGNS.indexOf(sign));
   }
+  /** A whole number, with its middle at `x`. */
+  number(value: number, x: number, y: number, size: number, color: Color, strength: number, light = 1): void {
+    const digits = String(Math.max(0, Math.round(value)));
+    const step = size * 0.54;
+    [...digits].forEach((digit, i) => this.add(
+      KIND.sign, x + (i - (digits.length - 1) / 2) * step, y, size / 2, color, strength, light, 0, 0, SIGNS.indexOf(digit)));
+  }
   /** `state`: 0 working, 1 idle, 2 exhausted, 3 resting on order, 4 out. `radius` is that of the disc. */
   part(part: PartId, x: number, y: number, radius: number, color: Color, strength: number, flash: number, fresh: number, state: number): void {
     this.add(KIND.part, x, y, radius * 2, color, strength, flash, fresh, state, SIGNS.indexOf(part));
+  }
+  /** Any sign on a dark disc in a ring, so it can be read on top of anything. */
+  badge(sign: SignId, x: number, y: number, radius: number, color: Color, strength: number, flash = 0): void {
+    this.add(KIND.part, x, y, radius * 2, color, strength, flash, 1, 0, SIGNS.indexOf(sign));
   }
   ring(x: number, y: number, radius: number, width: number, color: Color, strength: number): void {
     this.add(KIND.ring, x, y, radius / 0.86, color, strength, width);
