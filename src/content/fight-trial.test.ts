@@ -34,7 +34,7 @@ describe('the texts of the second proof', () => {
 
 describe('the words of the second proof', () => {
   /** Only the first proof shows these: it has a chain and no figures. */
-  const FIRST_ONLY = /^(build\.|end\.chains|end\.reactions$|level\.chain|level\.guard\.next$|level\.moment|lesson\.(chain|burst)|guide\.(chain|breath|burst)(\.line)?$|move\.burst\.none$|story\.chainFull$)/;
+  const FIRST_ONLY = /^(build\.|end\.chains|end\.reactions$|level\.chain|level\.guard\.next$|level\.moment|lesson\.chain|lesson\.burst(\.line)?$|guide\.(chain|breath|burst)(\.line)?$|move\.burst\.none$|story\.chainFull$)/;
   const data = deepBosses.flatMap(({ rules, phases }) => [...rules, ...phases.flatMap((phase) => phase.rules ?? [])]);
   const causes: FightCause[] = [
     ...deepBosses.flatMap(({ attacks }) => attacks.flatMap(({ id }) => (['notUsed', 'notReady', 'none'] as const).map((answer) => ({ cause: 'attack', attack: id, answer }) as const))),

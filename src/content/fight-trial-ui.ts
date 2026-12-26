@@ -26,6 +26,7 @@ export const trialUi: Readonly<Record<string, string>> = {
   'threat.why.exposed': 'je staat uit positie',
   'fight.limit': 'Versla hem binnen {n} beurten',
   'fight.ready.line': 'Een deel van wat je hem nu aandoet, komt terug in een klap die je kunt ontwijken. Rusten en genezen kan wel.',
+  'call.broken.line': 'Alles komt harder aan. Raak je hem uit balans vóór zijn klap, dan gaat die niet door.',
   'pause.not.out': 'Deze figuur doet niet mee.',
 
   'lesson.pass': 'Een figuur licht op',
