@@ -7,6 +7,7 @@ import './workshop.css';
 import type {
   AbilityDef, AttackId, FightBossDef, FightCatalog, FightEngine, FightLoadout, FightResult, FightStarter, TimedCommand, TrialArc, TrialReward,
 } from '../../../contracts/fight/index.ts';
+import { TICKS_PER_TURN } from '../../../contracts/fight/index.ts';
 import type { FightSkyView, FightView } from '../../../contracts/fight/view.ts';
 import type { AudioPort, Stage } from '../../../contracts/view.ts';
 import { h, type Child } from '../../dom.ts';
@@ -82,10 +83,10 @@ export function createFightWorkshop(input: FightWorkshopInput): FightWorkshop {
     guide: () => { const layer: Layer = { element: guidePage(desk.kit, () => layers.close(layer)), render: () => {} }; desk.open(layer); },
     about() {
       const boss = bossNow();
-      desk.open(desk.page({ title: texts.opponents[boss.id]!.name, test: 'about-page', size: 'sheet', body: () => boss.rules.flatMap((rule) => {
+      desk.open(desk.page({ title: texts.opponents[boss.id]!.name, test: 'about-page', size: 'sheet', body: () => [h('div', { class: 'have' }, h('b', { class: 'strip-title' }, desk.t('fight.limit', { n: Math.round(boss.timeLimit / TICKS_PER_TURN) })), h('p', {}, desk.t('fight.limit.line'))), ...boss.rules.flatMap((rule) => {
         const about = texts.fight.fightRule(rule);
         return about ? [h('div', { class: 'have' }, h('b', { class: 'strip-title' }, about.name), h('p', {}, about.line))] : [];
-      }) }));
+      })] }));
     },
     boss: (id) => { desk.sound('tap'); shop.change({ boss: id }); },
   });

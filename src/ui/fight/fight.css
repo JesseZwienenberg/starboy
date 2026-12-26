@@ -220,3 +220,13 @@
 }
 .ahead-one:first-child > .small { white-space: nowrap; }
 .about-move .ahead { align-items: flex-end; }
+.still-list { display: flex; flex-direction: column; gap: 10px; }
+.still-list li { display: flex; align-items: flex-start; gap: 12px; }
+.still-list .grow { display: flex; flex-direction: column; gap: 1px; }
+.still-list .dot { flex: none; margin-top: 7px; }
+.starboy .threat .threat-cost.bad { color: var(--bad); }
+.ahead .deadly-word { font-size: 16px; line-height: 1.2; }
+.by-signs .sign-spot { display: inline-flex; flex: none; gap: 1px; }
+.by-signs .ability-kind:has(.mark + .mark) { font-size: 0; }
+.by-signs .fight-name h2 { font-size: 19px; }
+.by-signs .fight-time { font-size: 14px; white-space: nowrap; }

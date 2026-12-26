@@ -391,7 +391,8 @@ export class Battle implements Layer {
     fill(this.#el.life, left / total);
     say(this.#el.share, percent(left > 0 ? Math.max(0.01, left / total) : 0));
     const last = Math.floor(state.timeLeft / TICKS_PER_TURN);
-    say(this.#el.turn, last <= 5 ? t('fight.turnsLeft', { n: last }) : t('fight.turn', { n: state.turn.number }));
+    const all = Math.round(this.#kit.input.boss.timeLimit / TICKS_PER_TURN);
+    say(this.#el.turn, last <= 5 ? t('fight.turnsLeft', { n: last }) : this.#figures && !this.#input.lesson ? t('fight.turnOf', { n: state.turn.number, all }) : t('fight.turn', { n: state.turn.number }));
     mark(this.#el.turn, 'low', last <= 5);
     const foe = foeOf(state);
     const chips: { key: string; text: string; class: string }[] = [];
@@ -427,9 +428,9 @@ export class Battle implements Layer {
     const gathers = this.#gathers;
     threat.replaceChildren(...(attack ? [
       h('span', { class: 'threat-top' }, h('span', { class: 'label' }, t(gathers > 0 ? 'threat.gathers' : 'threat.now')), signs && this.#kit.answers(attack, 22)),
-      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), gathers > 0 ? h('b', { class: 'threat-cost soft', test: 'threat-gathers' }, t('threat.in', { turns: turns(t, gathers * TICKS_PER_TURN) })) : cost && (cost.you >= 1 ? h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost.you) }))
+      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), gathers > 0 ? h('b', { class: 'threat-cost soft', test: 'threat-gathers' }, t('threat.in', { turns: turns(t, gathers * TICKS_PER_TURN) })) : cost?.deadly ? h('b', { class: 'threat-cost bad', test: 'threat-cost' }, t('threat.deadly')) : cost && (cost.you >= 1 ? h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost.you) }))
         : cost.shield >= 1 && h('b', { class: 'threat-cost shielded' }, t('threat.shield', { n: rounded(cost.shield) })))),
-      h('span', { class: 'threat-call' }, attack.weight === 'minor' ? t('threat.light') : gathers > 0 ? t('threat.gathers.line') : texts.attacks[attack.id]?.call),
+      h('span', { class: 'threat-call' }, attack.weight === 'minor' ? t(this.#figures && cost && (cost.deadly || cost.you > state.maxHp * 0.15) ? 'threat.alone' : 'threat.light') : gathers > 0 ? t('threat.gathers.line') : texts.attacks[attack.id]?.call),
     ] : []));
     const fork = this.#shows.has('forks') && state.coming[1]?.fork;
     if (fork && texts.sees) {
@@ -454,6 +455,7 @@ export class Battle implements Layer {
     bar(this.#bars.focus, state.focus, state.maxFocus);
     this.#chips(this.#el.own, [
       ...(state.shield >= 1 && state.maxShield <= 0 ? [{ key: 'maxShield', text: `${this.#kit.t('fight.shield')} ${rounded(state.shield)}`, class: 'on' }] : []),
+      ...(state.delayed >= 1 ? [{ key: 'later', text: this.#kit.t('fight.later', { n: rounded(state.delayed) }), class: 'bad' }] : []),
       ...state.ailments.map(({ ailment }) => ({ key: ailment, text: texts.ailments[ailment].name, class: 'bad' })),
       ...state.buffs.filter(({ id }) => texts.abilities[id]).map(({ id }) => ({ key: id, text: this.#kit.abilityName(id), class: 'on' })),
     ]);
@@ -586,9 +588,9 @@ export class Battle implements Layer {
       h('b', { class: 'strip-title' }, title), line && h('p', { class: 'move-line' }, line), chips ?? facts.map((fact) => h('p', { class: 'move-link' }, fact)),
       ahead ? h('div', { class: 'ahead', test: 'ahead' },
         h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, t('ahead.foe')), h('b', { class: 'gold' }, ahead.foe >= 1 ? `−${rounded(ahead.foe)}` : '0')),
-        h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, attack && attack.hits.length > 0 && this.#gathers === 0 ? t('ahead.you.by', { name: this.#kit.attackName(attack.id) }) : t('ahead.you')), ahead.you < 1 && ahead.shield >= 1 ? h('b', { class: 'shielded' }, t('ahead.shield', { n: rounded(ahead.shield) }))
+        h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, attack && attack.hits.length > 0 && this.#gathers === 0 ? t('ahead.you.by', { name: this.#kit.attackName(attack.id) }) : t('ahead.you')), ahead.deadly ? h('b', { class: 'bad deadly-word', test: 'deadly' }, t('threat.fatal')) : ahead.you < 1 && ahead.shield >= 1 ? h('b', { class: 'shielded' }, t('ahead.shield', { n: rounded(ahead.shield) }))
           : h('b', { class: ahead.you >= 1 ? 'bad' : 'good' }, ahead.you >= 1 ? `−${rounded(ahead.you)}` : '0')),
-        h('button', { class: 'button main', test: 'confirm', on: { click: () => this.#confirm() } }, t('move.do')))
+        h('button', { class: `button ${ahead.deadly ? 'quiet' : 'main'}`, test: 'confirm', on: { click: () => this.#confirm() } }, t('move.do')))
         : h('p', { class: 'move-not' }, not),
     ];
   }
@@ -604,6 +606,7 @@ export class Battle implements Layer {
     const chips = [
       ...ahead.figures.map((id) => h('span', { class: 'mini-chip gold', test: 'makes' }, signMark('any', 13), texts.figures?.[id]?.name ?? id)),
       ...facts.map((fact) => chip(fact, 'on')),
+      ahead.absorbed >= 1 && chip(t('move.absorbed', { n: rounded(ahead.absorbed) }), 'bad'),
       reads && chip(t('move.read'), 'bad'),
       // Only where it depends on this move: otherwise it is above already.
       this.#shows.has('forks') && next?.fork && then && !ahead.after.result && h('span', { class: 'mini-chip', test: 'then-ahead' }, t('move.then', { name: this.#kit.attackName(then.attack) })),
@@ -619,6 +622,7 @@ export class Battle implements Layer {
     const words: Readonly<Record<string, Named | undefined>> = {
       ...texts.stats, ...texts.abilities, ...texts.statuses, ...texts.ailments, ...texts.reactions, ...texts.figures,
       open: { name: t('fight.open'), line: t('call.open.line') }, broken: { name: t('fight.broken'), line: t('call.broken.line') },
+      later: { name: t('fight.later', { n: rounded(this.state.delayed) }), line: t('fight.later.line') },
       ready: { name: t('fight.ready'), line: t('fight.ready.line') }, basic: { name: t('basic.title'), line: t('basic.line') },
       threat: attack && texts.attacks[attack.id] && { name: this.#kit.attackName(attack.id), line: `${texts.attacks[attack.id]!.line} ${texts.attacks[attack.id]!.tip}` },
     };

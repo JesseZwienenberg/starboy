@@ -90,12 +90,17 @@ export function workshopLevels(loadout: FightLoadout): readonly Level[] {
       { id: 'dark', when: (state) => (left(state, 'counter')?.dark ?? 0) > 0 && ready(state, 'lullaby'), must: use('lullaby') },
       { id: 'setup', when: (state) => near('set-up')(state) },
     ] },
-    { id: 'forks', hp: 7200, script: ['rally', 'drop-shot', 'rally', 'ace', 'rally'], abilities: loadout.abilities.flat().map(({ id }) => id),
-      shows: ['chain', 'status', 'focus', 'burst', 'forks'], figures: ['counter', 'set-up', 'rested'], forks: [{ at: 1, when: { sees: 'sign', sign: 'strike' }, instead: 'top-spin' }], cards: [
+    { id: 'forks', hp: 5600, script: ['rally', 'drop-shot', 'rally'], abilities: [...guard.abilities, 'pepper', 'nap'],
+      shows: ['chain', 'status', 'forks'], figures: ['counter', 'set-up'], forks: [{ at: 1, when: { sees: 'sign', sign: 'strike' }, instead: 'top-spin' }], cards: [
         { id: 'fork', when: (state) => !!state.coming[1]?.fork },
         { id: 'pass', when: (state) => state.chain.next !== undefined && state.turn.number > 1 },
+      ] },
+    { id: 'finale', hp: 6000, script: ['rally', 'top-spin', 'ace', 'rally', 'top-spin'], abilities: loadout.abilities.flat().map(({ id }) => id),
+      shows: ['chain', 'status', 'focus', 'burst', 'forks'], figures: ['counter', 'set-up', 'rested'], cards: [
+        { id: 'focus', when: (state) => state.turn.number >= 1 },
         { id: 'ace', when: (state) => state.coming[0]?.attack === 'ace' && state.dodges > 0, must: { do: 'dodge' } },
         { id: 'open', when: (state) => state.foes[0]!.openFor > 0 },
+        { id: 'burst.figures', when: (state) => state.burst >= 0.999 },
       ] },
   ];
 }
@@ -141,14 +146,14 @@ export function practiceOf(boss: FightBossDef, level: Level): FightBossDef {
   };
 }
 
-/** In the last level one chain already fills the burst, so it gets used. */
+/** In the last level the burst fills quickly, so it gets used. */
 export function lessonLoadout(loadout: FightLoadout, level: Level, known: readonly FigureDef[] = []): FightLoadout {
-  if (level.figures) return { ...loadout, figures: level.figures.flatMap((id) => known.filter((one) => one.id === id)) };
-  if (!level.shows.includes('burst')) return loadout;
+  const now = level.figures ? { ...loadout, figures: level.figures.flatMap((id) => known.filter((one) => one.id === id)) } : loadout;
+  if (!level.shows.includes('burst')) return now;
   const source = { from: 'big', id: 'lesson' } as const;
   return {
-    ...loadout,
-    effects: [...loadout.effects,
+    ...now,
+    effects: [...now.effects,
       { source, strength: 1, effect: { kind: 'rule', rule: 'burstCharge', params: { chains: 1 } } },
       { source, strength: 1, effect: { kind: 'stat', stat: 'startFocus', op: 'add', value: 20 } }],
   };
