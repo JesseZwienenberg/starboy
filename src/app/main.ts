@@ -6,31 +6,17 @@ import { createEngineWorker } from '../engine/worker/index.ts';
 import { engine } from '../engine/index.ts';
 import { createRunView } from '../run/index.ts';
 import { createSaveStore } from '../save/index.ts';
-import { createSkyView, createStage } from '../sky/index.ts';
+import { createSkyView } from '../sky/index.ts';
 import { createScreens } from '../ui/index.ts';
 import { clock } from './clock.ts';
 import { createInstallPort } from './pwa/install.ts';
 import { keepUpToDate } from './pwa/updates.ts';
 import { rules } from './rules.ts';
+import { openStage } from './stage.ts';
 
 const host = document.querySelector<HTMLElement>('#app')!;
 const install = createInstallPort();
-const stage = openStage();
-
-/** A phone without WebGL cannot draw the sky. Say so, instead of staying dark. */
-function openStage() {
-  try {
-    return createStage(document.querySelector<HTMLCanvasElement>('#sky')!);
-  } catch (error) {
-    host.className = 'starboy';
-    const message = document.createElement('p');
-    message.className = 'trouble';
-    message.setAttribute('role', 'alert');
-    message.textContent = texts.ui['trouble.noPicture'] ?? '';
-    host.append(message);
-    throw error;
-  }
-}
+const stage = openStage(host);
 const names = Object.fromEntries(REGION_IDS.map((region) => [region, texts.regions[region].name])) as Record<RegionId, string>;
 
 const sky = createSkyView(stage, { names });
