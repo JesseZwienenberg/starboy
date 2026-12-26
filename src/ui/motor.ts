@@ -43,10 +43,11 @@ export function motorPanel(app: App) {
     return h('span', { class: `preview ${mood}`, test: 'trade-preview' }, sign(mood === 'better' ? 'up' : mood === 'worse' ? 'back' : 'minus', 18),
       h('span', {}, h('b', {}, t(`trade.${mood}`)), h('small', {}, t('preview.against', { name: words.challenge(session.target.challenge.id) }))));
   };
+  const leadText = () => t(session.reversed ? 'motor.leadReversed' : 'motor.lead');
   /** While a part is dragged over another, the line on top says what letting go would do. */
   const hover = (part: PartId, over?: PartId) => {
     const real = over && exchange(session.build.parts, part, over) !== session.build.parts;
-    put(lead, real ? outlook(part, over) : t('motor.lead'));
+    put(lead, real ? outlook(part, over) : leadText());
   };
 
   const tile = (part: PartId) => {
@@ -63,7 +64,7 @@ export function motorPanel(app: App) {
     const row = session.build.parts;
     const inRow = row.includes(part);
     const passes = words.texts.links[link];
-    const next = inRow ? row[row.indexOf(part) + 1] : undefined;
+    const next = inRow ? row[row.indexOf(part) + (session.reversed ? -1 : 1)] : undefined;
     return h('div', { class: 'card', test: 'part-about', style: `--own:${partColor(part)}` },
       h('h3', {}, words.part(part)),
       h('p', {}, words.rich(words.texts.parts[part].line)),
@@ -85,7 +86,8 @@ export function motorPanel(app: App) {
   const layer = app.panel({
     title: t('motor.title'), test: 'motor',
     body: () => {
-      put(lead, t('motor.lead'));
+      put(lead, leadText());
+      const { reversed } = session;
       const row = session.build.parts;
       const bench = PART_IDS.filter((part) => !row.includes(part));
       const showOrders = session.opened('orders');
@@ -93,8 +95,8 @@ export function motorPanel(app: App) {
       return [
         lead,
         h('div', { class: 'row', test: 'row' }, row.flatMap((part, i): Child[] => [
-          i > 0 && h('span', { class: 'passes', style: `--own:${partColor(row[i - 1]!)}` }, sign('arrow', 18)), tile(part)])),
-        h('div', { class: 'links' }, row.slice(0, 3).map((part) => h('span', { style: `color:${partColor(part)}` }, words.texts.links[partDef(app, part).link].name))),
+          i > 0 && h('span', { class: `passes${reversed ? ' reversed' : ''}`, style: `--own:${partColor(row[reversed ? i : i - 1]!)}` }, sign('arrow', 18)), tile(part)])),
+        h('div', { class: 'links' }, (reversed ? row.slice(1) : row.slice(0, 3)).map((part) => h('span', { style: `color:${partColor(part)}` }, words.texts.links[partDef(app, part).link].name))),
         chosen ? about(chosen) : null,
         h('div', { class: 'bench' }, h('span', { class: 'label' }, t('motor.bench')), bench.map(tile)),
         showOrders && ordersSection(app),

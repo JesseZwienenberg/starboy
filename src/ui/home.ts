@@ -17,8 +17,8 @@ import { resultPanel } from './result.ts';
 import { isBoss, strengthOf, type Target } from './session.ts';
 import { partColor, partSign, sign } from './signs.ts';
 
-/** Ideas that are explained once, the first time they can be used. */
-export const TIPS = ['stars', 'result', 'ordinary', 'day', 'orders', 'items', 'hardenings'] as const;
+/** Ideas that are explained once, the first time they can be used. The first that fits is shown. */
+export const TIPS = ['ordinary', 'stars', 'result', 'day', 'orders', 'items', 'hardenings'] as const;
 type Tip = (typeof TIPS)[number];
 /** Lit stars at which the music of the sky is at its fullest. */
 const FULL_SKY = 150;
@@ -125,7 +125,7 @@ export class Home {
       stars: true,
       result: progress.some(({ best }) => best > 0) && this.#session.lit.size > 0,
       // A lost boss is the moment to hear that there are shorter roads too.
-      ordinary: this.#session.data.bosses.some(({ id }) => state.challenges[id]) && !this.#session.data.ordinary.some(({ id }) => state.challenges[id]),
+      ordinary: this.#session.data.bosses.some(({ id }) => state.challenges[id]?.won === false) && !this.#session.data.ordinary.some(({ id }) => state.challenges[id]),
       day: this.#session.rules.waitingDays(state, this.#session.input.clock.today()).length > 0 && progress.some(({ milestones }) => milestones.length > 0),
       orders: this.#session.opened('orders') && progress.some(({ milestones }) => milestones.length > 0),
       items: this.#session.opened('items'),
@@ -143,7 +143,7 @@ export class Home {
       case 'starters': return this.#starters();
       case 'playing':
     }
-    const { target, state, build } = this.#session;
+    const { target, state, build, reversed } = this.#session;
     const { challenge } = target;
     const daily = challenge.kind === 'daily';
     const tip = this.#tip();
@@ -157,7 +157,7 @@ export class Home {
       h('div', { class: 'dock-card' },
         h('button', { class: 'strip', test: 'open-motor', 'aria-label': t('motor.title'), on: { click: () => this.#openMotor() } },
           !tip && (this.#session.isNew('orders') || this.#session.isNew('items')) && h('span', { class: 'news', test: 'news' }, t('news')),
-          build.parts.map((part, i) => [i > 0 && h('i', { class: 'link', style: `--from:${partColor(build.parts[i - 1]!)};--to:${partColor(part)}` }), app.token(part, { size: 50 })])),
+          build.parts.map((part, i) => [i > 0 && h('i', { class: `link${reversed ? ' reversed' : ''}`, style: `--from:${partColor(build.parts[i - 1]!)};--to:${partColor(part)}` }, reversed && sign('arrow', 16)), app.token(part, { size: 50 })])),
         h('div', { class: 'go' },
           h('button', { class: 'against', test: 'open-opponents', on: { click: () => this.#openOpponents() } },
             h('span', { class: 'small soft' }, t(daily ? 'daily.title' : 'opponents.against'), target.height !== undefined ? ` · ${t('climb.step', { n: target.height })}` : target.hardenings.length > 0 && ` · ${words.count('hardenings', target.hardenings.length)}`),

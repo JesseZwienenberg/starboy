@@ -37,6 +37,7 @@
 
 /* Words that always mean the same */
 .starboy .term { display: inline; position: relative; color: inherit; border-bottom: 1px dotted var(--gold); }
+.together { white-space: nowrap; }
 .starboy .term::after { content: ''; position: absolute; inset: -14px -6px; }
 .bubble { position: fixed; z-index: 9; left: 20px; right: 20px; padding: 14px 16px; border-radius: 14px; background: #262c54; border: 1px solid var(--line); box-shadow: 0 10px 40px #000a; pointer-events: auto; animation: rise .16s ease-out; }
 .bubble b { display: block; color: var(--gold); }
@@ -102,6 +103,7 @@
 .panels:not(:empty) { position: absolute; inset: 0; pointer-events: none; }
 .panel { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: auto; background: radial-gradient(120% 50% at 50% 0, #1d2147, transparent), var(--panel); animation: rise .2s ease-out; }
 .panel.sheet { top: auto; max-height: 88%; border-radius: 24px 24px 0 0; border-top: 1px solid var(--line); box-shadow: 0 -20px 60px #000b; }
+.panel.sheet::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; }
 .panel > header { display: flex; align-items: center; gap: 4px; padding: calc(var(--top) + 8px) 16px 8px 6px; border-bottom: 1px solid transparent; }
 .panel.sheet > header { padding-top: 10px; }
 .panel > header .icon { color: var(--gold); }
@@ -153,6 +155,9 @@ details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 
 /* The motor */
 .row { display: flex; align-items: flex-start; justify-content: space-between; margin: 4px -8px 0; }
+.passes.reversed .sign { transform: scaleX(-1); }
+.link { position: relative; }
+.link .sign { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scaleX(-1); color: #fff; }
 .row .passes { flex: none; margin: 22px -9px 0; color: var(--own); opacity: .9; pointer-events: none; }
 .tile { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 82px; touch-action: none; user-select: none; }
 .tile-name { white-space: nowrap; font-size: 14px; line-height: 1.15; text-align: center; }
@@ -281,6 +286,8 @@ details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .find-bar, .find > .chips { pointer-events: auto; }
 .find-bar { display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding-left: 16px; border-radius: 26px; background: var(--raised); border: 1px solid var(--line); }
 .find-bar input { flex: 1; min-width: 0; height: 50px; border: 0; background: none; outline: 0; font-size: 17px; user-select: text; -webkit-user-select: text; }
+.starboy .find-bar input:focus-visible { outline: 0; }
+.find-bar:focus-within { border-color: var(--gold); }
 .find-bar input::-webkit-search-cancel-button { display: none; }
 .chips.scroll { flex-wrap: nowrap; overflow: auto hidden; padding: 0 12px; scrollbar-width: none; }
 .chips.scroll .chip { flex: none; }
@@ -292,6 +299,10 @@ details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .activities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .activity { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 84px; padding: 8px 4px; border-radius: 18px; border: 1px solid #ffffff1c; background: var(--raised); font-size: 15px; line-height: 1.15; text-align: center; }
 .activity.on { border-color: var(--own); background: color-mix(in srgb, var(--own) 20%, var(--raised)); box-shadow: 0 0 18px color-mix(in srgb, var(--own) 28%, transparent); }
+.colors .chips { margin: 0 -16px; padding: 0 16px; }
+.colors.away { visibility: hidden; }
+.colors:not(:has(.chip)) .chips { min-height: 48px; }
+.color-does { min-height: 2.8em; }
 .colors { display: flex; flex-direction: column; gap: 8px; }
 
 /* More */
