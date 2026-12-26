@@ -57,7 +57,7 @@ export function lessonLevels(loadout: FightLoadout): readonly Level[] {
       { id: 'chain3', when: (state) => state.chain.steps >= 2 },
       { id: 'status', when: (state) => state.foes[0]!.statuses.length > 0 && state.turn.number > 4 },
     ] },
-    { id: 'moment', hp: 14000, script: ['rally', 'top-spin', 'ace', 'rally', 'ready-stance', 'top-spin'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth', 'pepper', 'nap', 'smash-return'], shows: ['chain', 'status', 'focus', 'burst'], cards: [
+    { id: 'moment', hp: 13400, script: ['rally', 'top-spin', 'ace', 'rally', 'ready-stance', 'top-spin'], abilities: ['hammer', 'sting', 'anvil-guard', 'lullaby', 'broth', 'pepper', 'nap', 'smash-return'], shows: ['chain', 'status', 'focus', 'burst'], cards: [
       { id: 'focus', when: turn(1) },
       { id: 'ace', when: (state) => against('ace')(state) && state.dodges > 0, must: { do: 'dodge' } },
       { id: 'open', when: open },
