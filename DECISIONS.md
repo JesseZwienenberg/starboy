@@ -59,6 +59,7 @@ Wat de briefing openliet, één regel per keuze.
 
 - Na het eerste bezoek staat de hele game op je telefoon, ook de bazen die je nog niet gezien hebt.
 - Een nieuwe versie wordt op de achtergrond klaargezet en pas gebruikt als je de app even verlaat of opnieuw opent, nooit tijdens een poging.
+- De gevechtsproef heeft een eigen build in `dist/gevecht`, ná die van het spel: zo is een nieuwe proef geen update voor wie het spel speelt, en blijft hij uit de offline kopie.
 
 ## Inhoud en beloningen
 
