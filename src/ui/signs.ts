@@ -37,7 +37,7 @@ const SIGN = {
 } as const;
 export type SignId = keyof typeof SIGN;
 
-const draw = (path: string, size: number, color?: string) =>
+export const draw = (path: string, size: number, color?: string) =>
   s('svg', { viewBox: '0 0 24 24', width: size, height: size, class: 'sign', 'aria-hidden': 'true', ...(color ? { style: `color:${color}` } : {}) }, s('path', { d: path }));
 
 export const PART_REGION: Readonly<Record<PartId, RegionId>> = {
