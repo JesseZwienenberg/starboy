@@ -119,7 +119,7 @@ export const fightTexts: FightTexts = {
   },
   abilities: {
     sting: named('Steek', 'Twee snelle prikken met Gif, en wat Focus.'),
-    'smash-return': named('Smash', 'Een harde uithaal, harder per keer dat hij vergiftigd is.'),
+    'smash-return': named('Smash', 'Een harde uithaal, harder per keer dat hij vergiftigd is. Bewaar hem voor als hij open is.'),
     sidestep: named('Zijstap', 'Een snelle ontwijking die Focus oplevert.'),
     'steady-burn': named('Doorbranden', 'Vier keer Vuur achter elkaar.'),
     overtake: named('Inhalen', 'Een tijd lang ben je veel sneller.'),
@@ -129,7 +129,7 @@ export const fightTexts: FightTexts = {
     'deep-breath': named('Diepe Teug', 'In één keer veel Adem terug.'),
     hammer: named('Hamerslag', 'Een zware klap die zijn balans breekt.'),
     'anvil-guard': named('Aambeeld', 'Je vangt een klap op en slaat meteen terug.'),
-    'glowing-blow': named('Gloeiende Klap', 'Je allerzwaarste klap, nog zwaarder als hij brandt.'),
+    'glowing-blow': named('Gloeiende Klap', 'Je allerzwaarste klap, nog zwaarder als hij brandt of open is.'),
     lullaby: named('Slaaplied', 'Maakt hem slaperig en kan zijn aanval onderbreken.'),
     nap: named('Dutje', 'Je geneest, en alle elementen rusten uit.'),
     'dream-veil': named('Droomsluier', 'Een dik schild om je heen.'),

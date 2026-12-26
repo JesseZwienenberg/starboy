@@ -9,13 +9,13 @@ export const TUNING = {
   /** What is left of an ability of a completely tired element. */
   tiredDrag: 0.5,
   /** `strength`: extra for the first, second, third and fourth in a row. */
-  chain: { strength: [0, 0.2, 0.5, 1.4], steps: 4, focus: 20, burst: 1 / 3 },
+  chain: { strength: [0, 0.2, 0.5, 1.4], steps: 4, focus: 12, burst: 1 / 3 },
   burstBusy: 10,
-  hitFocus: 1, critFocus: 3, evadeFocus: 4, meterFocus: 2, guardFocus: 6, interruptFocus: 12,
+  hitFocus: 0.5, critFocus: 1.5, evadeFocus: 4, meterFocus: 2, guardFocus: 6, interruptFocus: 12,
   /** `to: 'all'` against more than one foe. */
   spread: 0.45,
   /** Balance per hit. */
-  breaks: 3, brokenBonus: 0.35,
+  breaks: 3, brokenBonus: 0.5,
   basic: { breaks: 1, builds: 0.6 },
   /** Armor of a foe that halves impact. */
   foeArmor: 150,

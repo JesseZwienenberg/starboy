@@ -342,7 +342,8 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
         const all = step.to === 'all' ? alive() : [aimed];
         for (const foe of all) for (let i = 0; i < (step.hits ?? 1); i++) {
           const bonus = step.perStatus ? 1 + (foe.statuses.get(step.perStatus.status)?.stacks ?? 0) * step.perStatus.bonus : 1;
-          strike(foe, type, each * bonus * (all.length > 1 ? TUNING.spread : 1), {
+          const waited = foe.openFor > 0 || foe.brokenFor > 0 ? 1 + (step.whenOpen ?? 0) : 1;
+          strike(foe, type, each * bonus * waited * (all.length > 1 ? TUNING.spread : 1), {
             breaks: (step.breaks ?? 1) * TUNING.breaks, builds: quiet ? 0 : step.builds ?? 1, about, cause,
           });
         }

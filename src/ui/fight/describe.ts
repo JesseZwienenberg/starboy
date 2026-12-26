@@ -69,6 +69,7 @@ export class Describer {
         return [
           say((step.hits ?? 1) > 1 ? 'step.damage.many' : 'step.damage.one', values) + (step.to === 'all' ? say('step.damage.all') : ''),
           ...(step.perStatus ? [say('step.perStatus', { n: percent(step.perStatus.bonus), status: this.#texts.statuses[step.perStatus.status].name })] : []),
+          ...(step.whenOpen ? [say('step.whenOpen', { n: percent(step.whenOpen) })] : []),
           ...((step.breaks ?? 1) >= 2 ? [say('step.breaks')] : []),
           ...((step.builds ?? 1) >= 1.5 ? [say('step.builds')] : []),
         ];

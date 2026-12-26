@@ -25,6 +25,6 @@ export const trialBuilds: readonly TrialBuild[] = [
     star('trial-body-as-anvil', { kind: 'convert', from: 'armor', to: 'power', share: 0.2, rate: 0.8 })),
   // Shield between the blows, and spells.
   build('trial-dreamer', [['sleeper', 'lullaby', 'dream-veil'], ['swimmer', 'wave', 'dive'], ['cook', 'pepper', 'clear-the-table'], ['diesel', 'steady-burn', 'overtake']],
-    points({ maxShield: 420, shieldRecharge: 0.16, shieldWait: -1.5, abilityPower: 90, statusPower: 0.36, haste: 0.16, breathRegen: 1.6 }),
+    points({ maxShield: 420, shieldRecharge: 0.16, shieldWait: -1.5, abilityPower: 90, statusPower: 0.36, haste: 0.16, breathRegen: 2.4 }),
     star('trial-starlight', { kind: 'trigger', moment: { on: 'chainFull' }, steps: [{ do: 'shield', amount: { ofMaxShield: 0.25 } }] })),
 ];

@@ -236,7 +236,9 @@ describe('every rule', () => {
     const plain = end([]);
     for (const one of list) expect(end([one]), one.rule).not.toBe(plain);
     const shielded = { ...trialBuilds[2]!.loadout };
-    const withShield = (rules: readonly FightRule[]) => JSON.stringify(play({ loadout: shielded, opponent: { ...tennis, rules } }, careful, true).events);
+// Time between the hits, or the shield never gets to come back.
+    const calm: OpponentDef = { ...tennis, phases: [{ ...tennis.phases[0]!, between: 80, script: ['top-spin'] }] };
+    const withShield = (rules: readonly FightRule[]) => JSON.stringify(play({ loadout: shielded, opponent: { ...calm, rules } }, { ...careful, answers: false }, true).events);
     expect(withShield([{ rule: 'noShieldRecharge', params: {} }])).not.toBe(withShield([]));
   });
 
