@@ -3,16 +3,17 @@
  * /src/sky/preview/?lit=60. Not part of the game.
  *
  * fight: the large sky of the new fight instead of the one that is live now.
- * trial: the 48 stars of the second proof.
+ * trial: the 48 stars of the second proof, the real ones.
  * lit: how many stars are lit. rings: 13 gives 3,000 stars. bosses: ids of beaten bosses.
  * focus: a star, a region, heart or all. filter: a kind of star, or the id of a small one. asleep, calm, manual: on when present.
  */
 import '@fontsource/cormorant-garamond/latin-600.css';
 import type { PointColor, StarId } from '../../contracts/index.ts';
 import type { SkyViewState } from '../../contracts/view.ts';
+import { deepCatalog } from '../../fight/index.ts';
 import { createFightSkyView, createGraph, createSkyView, createStage, generateFightSky, generateSky, trialSky, visibleSky } from '../index.ts';
 import { hash } from '../map/hash.ts';
-import { sampleFightInput, sampleTrialStars } from '../map/sample-fight.ts';
+import { sampleFightInput } from '../map/sample-fight.ts';
 import { sampleInput } from '../map/sample.ts';
 import { chartOf } from '../view/chart-star.ts';
 
@@ -20,7 +21,7 @@ const query = new URLSearchParams(location.search);
 const beaten = (query.get('bosses') ?? '').split(',');
 const trial = query.has('trial');
 const fight = trial || query.has('fight');
-const defs = trial ? sampleTrialStars : sampleFightInput.stars;
+const defs = trial ? deepCatalog.stars : sampleFightInput.stars;
 const rings = query.has('rings') ? { rings: Number(query.get('rings')) } : {};
 const largeMap = trial ? trialSky(defs) : visibleSky(generateFightSky({ ...sampleFightInput, ...rings }), beaten);
 const oldMap = visibleSky(generateSky({ ...sampleInput, ...rings }), beaten);
