@@ -2,80 +2,77 @@ import { describe, expect, it } from 'vitest';
 import { fightUi } from '../../content/fight-ui.ts';
 import type { Command, FightEvent, FightState } from '../../contracts/fight/index.ts';
 import { bosses, fightEngine, trialBuilds } from '../../fight/index.ts';
-import { answerOf, covered, dodgeAnswer, timing, winding } from './answers.ts';
-import { Lesson, LESSON_BUILD, lessonLoadout, lessonSteps, practiceOf } from './lesson.ts';
+import { answersAttack } from './answers.ts';
+import { forecast } from './forecast.ts';
+import { Lesson, LESSON_BUILD, lessonLevels, lessonLoadout, practiceOf, slotOf, type Level } from './lesson.ts';
+import { sumTurn } from './story.ts';
 
-const loadout = lessonLoadout(trialBuilds.find(({ id }) => id === LESSON_BUILD)!.loadout);
-const boss = practiceOf(bosses.find(({ id }) => id === 'tennis-player')!);
-const steps = lessonSteps(loadout);
-const attack = (id: string) => boss.attacks.find((one) => one.id === id)!;
-const allMoves: Command[] = [0, 1, 2, 3].flatMap((place) => [0, 1].map((which) => ({ do: 'ability', slot: { place, which } }) as Command));
+const build = trialBuilds.find(({ id }) => id === LESSON_BUILD)!.loadout;
+const boss = bosses.find(({ id }) => id === 'tennis-player')!;
+const levels = lessonLevels(build);
 
-/** Plays the practice fight like the screen does: every card gets what it asks for, `free` chooses in between. */
-function play(free: (state: FightState, allowed: readonly Command[]) => Command | undefined) {
-  const fight = fightEngine.start({ loadout, opponent: boss });
-  const lesson = new Lesson(steps, ({ place, which }) => boss.attacks.some((one) => ['evade', 'guard'].includes(answerOf(loadout.abilities[place]![which], one)?.kind ?? '')));
-  const timely = (command: Command) => {
-    const coming = winding(fight.state);
-    if (!coming) return false;
-    const slot = command.do === 'ability' ? command.slot : undefined;
-    if (slot ? fight.state.elements[slot.place]!.slots[slot.which].notNow : fight.state.dodges < 1) return false;
-    const answer = slot ? answerOf(loadout.abilities[slot.place]![slot.which], attack(coming.attack)) : dodgeAnswer(attack(coming.attack), fight.state.dodgeTicks);
-    return !!answer && !covered(fight.state, attack(coming.attack), coming.lands) && timing(answer, attack(coming.attack), coming.lands) === 'now';
-  };
-  const cards: { id: string; tick: number }[] = [];
-  const hurtBy: string[] = [];
-  let events: readonly FightEvent[] = [];
-  let queue: Command[] = [];
-  while (!fight.state.result && fight.state.tick < 3000) {
-    while (lesson.turn({ state: fight.state, events, timely })) {
-      const card = lesson.card!;
-      cards.push({ id: card.id, tick: fight.state.tick });
-      expect(lesson.take(fight.state.tick, card.press)).toBe(true);
-      events = [];
-      if (card.press && card.press.do !== 'pause') { queue = [card.press]; break; }
-    }
-    if (queue.length === 0) {
-      const chosen = free(fight.state, allMoves.filter((move) => lesson.allows(move)));
-      if (chosen) queue = [chosen];
-    }
-    events = fight.step(queue);
-    queue = [];
-    for (const event of events) if (event.type === 'hurt' && cards.length < steps.length) hurtBy.push(event.attack);
+/** Plays a level turn by turn: what a card asks for, and else what `choose` picks from what can be used. */
+function play(level: Level, choose: (state: FightState, able: readonly Command[]) => Command) {
+  const input = { loadout: lessonLoadout(build, level), opponent: practiceOf(boss, level) };
+  const fight = fightEngine.start(input);
+  const lesson = new Lesson(level);
+  const cards: string[] = [];
+  while (!fight.state.result) {
+    const { state } = fight;
+    const card = lesson.card(state);
+    if (card && cards.at(-1) !== card.id) cards.push(card.id);
+    const able: Command[] = [
+      ...level.abilities.map((id): Command => ({ do: 'ability', slot: slotOf(build, id) })).filter((move) => move.do === 'ability' && !state.elements[move.slot.place]!.slots[move.slot.which].notNow),
+      ...(state.dodges > 0 ? [{ do: 'dodge' } as const] : []), ...(state.burst >= 0.999 && level.shows.includes('burst') ? [{ do: 'burst' } as const] : []), { do: 'rest' },
+    ];
+    const move = card?.must ?? choose(state, able);
+    expect(able, `${level.id}: ${card?.id}`).toContainEqual(move);
+    const said = forecast(fightEngine, input, fight.commands, state.tick, move);
+    const events: FightEvent[] = [...fight.step([move])];
+    while (!fight.state.turn.choosing && !fight.state.result) events.push(...fight.step());
+    const { foe, you } = sumTurn(events);
+    expect(said.foe).toBeCloseTo(foe, 6);
+    expect(said.you).toBeCloseTo(you, 6);
   }
-  return { cards, hurtBy, result: fight.state.result };
+  return { cards, result: fight.state.result, turns: fight.state.turn.number };
 }
-const canUse = (state: FightState, move: Command) => move.do === 'ability' && !state.elements[move.slot.place]!.slots[move.slot.which].notNow;
+/** Answers a heavy blow when he can, follows the chain, and else uses the first thing that hurts. */
+const sensible = (state: FightState, able: readonly Command[]): Command => {
+  const attack = boss.attacks.find(({ id }) => id === state.coming[0]?.attack)!;
+  const abilityOf = (move: Command) => (move.do === 'ability' ? build.abilities[move.slot.place]![move.slot.which] : undefined);
+  const hurts = able.filter((move) => abilityOf(move)?.steps.some((step) => step.do === 'damage'));
+  return (attack.weight !== 'minor' && able.find((move) => (move.do === 'dodge' ? attack.answers.evade : abilityOf(move) && answersAttack(abilityOf(move)!, attack))))
+    || able.find(({ do: what }) => what === 'burst') || hurts.find((move) => move.do === 'ability' && move.slot.place === state.chain.next) || hurts[0] || { do: 'rest' };
+};
 
-describe('the practice fight', () => {
-  it('has words for every card', () => {
-    const wanted = steps.flatMap(({ id, press }) => [`lesson.${id}`, `lesson.${id}.line`, ...(press ? [`lesson.${id}.do`] : [])]);
+describe('the practice fights', () => {
+  it('have words for every level and card', () => {
+    const wanted = levels.flatMap(({ id, cards }, i) => [`level.${id}`, `level.${id}.learned`, ...(i < levels.length - 1 ? [`level.${id}.next`] : []), ...cards.flatMap((card) => [`lesson.${card.id}`, `lesson.${card.id}.line`])]);
     expect(wanted.filter((key) => fightUi[key] === undefined)).toEqual([]);
   });
 
-  it('shows every card once and in order, also to who only watches in between', () => {
-    const { cards, hurtBy } = play(() => undefined);
-    expect(cards.map(({ id }) => id)).toEqual(steps.map(({ id }) => id));
-    // Never a long wait in between, and what the cards let him dodge does not land.
-    expect(Math.max(...cards.slice(1).map(({ tick }, i) => tick - cards[i]!.tick))).toBeLessThan(65);
-    expect(hurtBy).not.toContain('ace');
+  it('only ever add buttons', () => {
+    for (const [i, level] of levels.entries()) if (i > 0) expect(level.abilities).toEqual(expect.arrayContaining([...levels[i - 1]!.abilities]));
   });
 
-  it('is won by whoever just presses what works', () => {
-    const { cards, result } = play((state, allowed) => (state.busyFor > 0 ? undefined
-      : allowed.find((move) => canUse(state, move) && move.do === 'ability' && move.slot.place === state.chain.next) ?? allowed.find((move) => canUse(state, move))));
-    expect(cards).toHaveLength(steps.length);
-    expect(result).toMatchObject({ won: true });
-    expect(result!.hpLeft).toBeGreaterThan(0.4);
+  it.each(levels)('$id is short, shows its cards and is won by playing sensibly', (level) => {
+    const { cards, result, turns } = play(level, sensible);
+    expect(result!.won).toBe(true);
+    expect(turns).toBeGreaterThanOrEqual(4);
+    expect(turns).toBeLessThanOrEqual(12);
+    expect(cards).toEqual(expect.arrayContaining(level.cards.filter(({ id }) => id !== 'status').map(({ id }) => id)));
   });
 
-  it('takes only what a card asks for', () => {
-    const lesson = new Lesson([{ id: 'dodge', when: () => true, spots: [], press: { do: 'dodge' } }], () => false);
-    const { state } = fightEngine.start({ loadout, opponent: boss });
-    expect(lesson.turn({ state, events: [], timely: () => false })).toBe(true);
-    expect(lesson.take(0)).toBe(false);
-    expect(lesson.take(0, { do: 'burst' })).toBe(false);
-    expect(lesson.take(0, { do: 'dodge' })).toBe(true);
+  it('forgive someone who just taps', () => {
+    let n = 0;
+    for (const level of levels.slice(0, 2)) expect(play(level, (_, able) => able[n++ % able.length]!).result!.won).toBe(true);
+  });
+
+  it('take only what a card asks for', () => {
+    const lesson = new Lesson(levels[0]!);
+    const { state } = fightEngine.start({ loadout: build, opponent: boss });
+    expect(lesson.card(state)?.id).toBe('hit');
     expect(lesson.allows({ do: 'dodge' })).toBe(false);
+    expect(lesson.allows({ do: 'ability', slot: slotOf(build, 'hammer') })).toBe(true);
   });
 });

@@ -4,8 +4,8 @@ import type { AbilityKind } from './answers.ts';
 import type { Kit } from './kit.ts';
 import { kindSign } from './signs.ts';
 
-const CHAPTERS = ['turn', 'basic', 'abilities', 'breath', 'chain', 'coming', 'heavy', 'status', 'life', 'burst', 'crit', 'tired'] as const;
-const KINDS: readonly AbilityKind[] = ['strike', 'heavy', 'evade', 'guard', 'interrupt', 'heal', 'shield', 'breath', 'speed'];
+export const CHAPTERS = ['turn', 'basic', 'abilities', 'breath', 'chain', 'coming', 'heavy', 'status', 'life', 'burst', 'crit', 'tired'] as const;
+export const KINDS: readonly AbilityKind[] = ['strike', 'heavy', 'evade', 'guard', 'interrupt', 'heal', 'shield', 'breath', 'speed'];
 
 /** Everything about fighting in one place, to look up whenever something is unclear. */
 export function guidePage(kit: Kit, back: () => void) {

@@ -16,7 +16,7 @@ import type { Kit } from './kit.ts';
 import { sameMove, type Card, type Feature, type Lesson } from './lesson.ts';
 import { statSheet } from './sheet.ts';
 import { kindSign } from './signs.ts';
-import { tellTurn, type Line } from './story.ts';
+import { shorten, tellTurn, type Line } from './story.ts';
 
 type Place = 0 | 1 | 2 | 3;
 type Which = 0 | 1;
@@ -33,7 +33,7 @@ export interface BattleInput {
 
 const ALL: readonly Feature[] = ['chain', 'status', 'focus', 'burst'];
 /** More than this at once is no longer read. */
-const MOST_LINES = 4;
+const MOST_LINES = 3;
 const REST: Command = { do: 'rest' };
 const DODGE: Command = { do: 'dodge' };
 const BURST: Command = { do: 'burst' };
@@ -442,7 +442,7 @@ export class Battle implements Layer {
         draw(button, { do: 'ability', slot: { place: place as Place, which } });
         mark(button, 'poor', slot.notNow === 'breath' || slot.notNow === 'focus');
         const wait = slot.lockedFor ?? slot.wait;
-        say(note, wait > 0 && slot.charges < 1 || slot.lockedFor ? t('fight.wait', { turns: turns(t, wait) }) : this.#price(slot));
+        say(note, wait > 0 && slot.charges < 1 || slot.lockedFor ? t('fight.wait', { n: Math.ceil(wait / TICKS_PER_TURN) }) : this.#price(slot));
       }
     });
 
@@ -470,8 +470,8 @@ export class Battle implements Layer {
     const { strip } = this.#el;
     if (this.#now === 'arriving' || this.#now === 'over') return strip.replaceChildren();
     if (this.#now === 'playing') {
-      // The words come as it happens. What did not change stays, so nothing flickers.
-      const lines = this.#tell().filter(({ mood }) => mood !== 'soft').slice(-MOST_LINES);
+      // One line at a time: what happens now. All of it can be read back while choosing.
+      const lines = this.#tell().filter(({ mood }) => mood !== 'soft').slice(-1);
       const old = strip.firstElementChild;
       const key = lines.map(({ text }) => text).join('|');
       if (old instanceof HTMLElement && old.dataset.said === key) return;
@@ -483,7 +483,7 @@ export class Battle implements Layer {
     if (this.#word) return strip.replaceChildren(h('div', { class: 'strip-card' }, h('b', { class: 'strip-title' }, this.#word.name), h('p', {}, this.#word.line)));
     if (chosen) return strip.replaceChildren(h('div', { class: 'strip-card about-move', test: 'move' }, this.#aboutMove(chosen)));
     const attack = this.#attack();
-    const lines = this.#lines.slice(0, MOST_LINES + 1);
+    const lines = shorten(this.#lines, MOST_LINES);
     const tip = !card && !this.#input.lesson && attack && attack.weight !== 'minor' && !this.#input.seen.has(attack.id) ? texts.attacks[attack.id] : undefined;
     strip.replaceChildren(h('div', { class: 'strip-card' },
       // A card has the word; the news of the last turn then takes one line at most.

@@ -133,8 +133,9 @@ Wat de briefing openliet, één regel per keuze.
 - Terwijl jij kiest staat de baas stil met zijn arm al naar achteren. Aan zijn houding en de kleur van zijn racket zie je welke aanval komt.
 - Getallen staan naast de baas, niet op hem, zodat je zijn beweging blijft zien.
 - Staat hij open, dan hangt zijn racket en gloeit hij goud. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
-- Het nieuwe gevecht begint met een oefengevecht: dezelfde Tennisser, met zachtere klappen en meer rust ertussen. Kaarten zetten alles stil en alleen wat de kaart vraagt werkt, tot de laatste kaart.
-- Het oefengevecht heeft altijd dezelfde build (het Aambeeld), want de kaarten noemen de abilities bij naam. Eén volle keten vult er de Sterrenslag, zodat je hem echt gebruikt.
-- De gewone aanval heeft een eigen balk die bij elke klap oplicht met de schade. De Ontwijkmeter is weg uit het vaste beeld: je ziet alleen nog dat de volgende lichte klap mist.
-- Boven een element dat oplicht staat wat het meekrijgt, en op elke ability staat in één woord waar hij voor is.
-- Bij een zware aanval zegt de aankondiging of je moet wachten of nu kunt tikken. Welke van de gouden knoppen het beste is, zegt het spel niet.
+- Het nieuwe gevecht gaat in beurten van vier seconden met één zet per keer. In de doorlopende versie deed je bijna één ability per seconde, en was niet te volgen wat er gebeurde.
+- Tik je een zet aan, dan rekent het spel de beurt echt vooruit en toont het wat jullie allebei verliezen. Dat mag, want het zegt niets over latere beurten: vooruitdenken doe je zelf.
+- Een gouden rand om een knop betekent dat die tegen deze aanval helpt. Of het slim is om hem nu te gebruiken, zegt het spel niet.
+- Tijdens een beurt staat er één regel tekst tegelijk. Bij de volgende keuze lees je hooguit drie regels terug: jouw zet, zijn klap en het belangrijkste gevolg.
+- Kritiek, balans, vermoeidheid en opbouw van statussen hebben geen eigen balk meer. Ze tellen mee in de voorspelling en staan in de uitleg.
+- Leren gaat in vier korte oefengevechten met steeds meer knoppen, altijd met dezelfde build. Hoe ver je bent staat los van het opgeslagen spel.

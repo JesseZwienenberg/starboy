@@ -90,7 +90,7 @@
 .column { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .column-name { height: 13px; font-size: 12px; line-height: 13px; text-align: center; white-space: nowrap; color: var(--soft); }
 .column.worn .column-name { color: var(--bad); }
-.column.lit .column-name { color: #fff; font-weight: 600; }
+.column.lit .column-name { border-radius: 7px; background: color-mix(in srgb, var(--own) 45%, #0e1228); color: #fff; font-weight: 600; }
 .starboy .ability { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 64px; padding: 2px 1px; overflow: hidden; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--own) 34%, transparent); background: linear-gradient(color-mix(in srgb, var(--own) 13%, #12162e), #12162e); text-align: center; touch-action: manipulation; }
 .ability-kind { display: flex; align-items: center; gap: 3px; font-size: 11.5px; line-height: 15px; color: color-mix(in srgb, var(--own) 70%, #fff); white-space: nowrap; }
 .ability .sign { color: var(--own); flex: none; width: 14px; height: 14px; }
@@ -100,7 +100,7 @@
 .ability.off { border-color: #ffffff1a; }
 .ability.off .ability-kind, .ability.off .ability-name { opacity: .5; }
 .ability.poor .ability-note { color: var(--bad); }
-.column.lit .ability:not(.off) { border-color: var(--own); box-shadow: 0 0 14px color-mix(in srgb, var(--own) 60%, transparent); }
+.column.lit .ability:not(.off) { border-color: var(--own); }
 .starboy .column .ability.chosen.chosen, .starboy .fight-buttons .button.quiet.chosen { border: 2px solid var(--good); box-shadow: 0 0 16px rgb(185 232 106 / .5); }
 .fight-buttons { display: grid; grid-template-columns: 1.12fr 1fr 1fr; gap: 6px; margin-top: 8px; }
 .fight-buttons.two { grid-template-columns: 1fr 1fr; }

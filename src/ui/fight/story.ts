@@ -4,7 +4,7 @@ import type { FightTexts } from '../../contracts/fight/texts.ts';
 import { rounded, type Say } from './describe.ts';
 
 export type Mood = 'you' | 'good' | 'bad' | 'gold' | 'soft';
-export interface Line { mood: Mood; text: string; /** What a tap on it explains. */ about?: string }
+export interface Line { mood: Mood; text: string; /** What a tap on it explains. */ about?: string; /** Your move or his attack. */ main?: true }
 
 export interface Teller {
   t: Say;
@@ -12,6 +12,9 @@ export interface Teller {
   abilityName(id: AbilityId): string;
   attackName(id: AttackId): string;
 }
+
+/** Less healing than this only distracts. */
+const WORTH_TELLING = 10;
 
 /** In the order in which it happened: your move, what goes by itself, his attack, and what that leads to. */
 export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] {
@@ -26,10 +29,10 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
     const amount = damageBy(used.ability);
     const crit = events.some((event) => event.type === 'damage' && event.ability === used.ability && event.crit);
     const name = teller.abilityName(used.ability);
-    lines.push({ mood: 'you', about: used.ability, text: amount >= 1 ? t(crit ? 'story.hits.crit' : 'story.hits', { name, n: rounded(amount) }) : name });
+    lines.push({ main: true, mood: 'you', about: used.ability, text: amount >= 1 ? t(crit ? 'story.hits.crit' : 'story.hits', { name, n: rounded(amount) }) : name });
   }
   const healed = total('healed');
-  if (healed >= 1) lines.push({ mood: 'good', text: t('story.healed', { n: rounded(healed) }) });
+  if (healed >= WORTH_TELLING) lines.push({ mood: 'good', text: t('story.healed', { n: rounded(healed) }) });
   const reactions = events.filter((event) => event.type === 'reaction');
   const extra = damageBy('reaction');
   if (reactions.length > 0) {
@@ -47,10 +50,11 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
     const name = teller.attackName(attack);
     const lost = total('hurt');
     const how = answers.find((event) => !event.byMeter)?.how;
-    lines.push(how === 'interrupted' ? { mood: 'good', text: t('story.interrupted', { name }) }
+    const told: Line = how === 'interrupted' ? { mood: 'good', text: t('story.interrupted', { name }) }
       : how === 'evaded' && lost < 1 ? { mood: 'good', text: t('story.evaded', { name }) }
       : how === 'guarded' ? { mood: 'good', text: t(lost >= 1 ? 'story.guarded' : 'story.guarded.all', { name, n: rounded(lost) }) }
-      : lost >= 1 ? { mood: 'bad', text: t('story.hurt', { name, n: rounded(lost) }) } : { mood: 'good', text: t('story.nothing', { name }) });
+      : lost >= 1 ? { mood: 'bad', text: t('story.hurt', { name, n: rounded(lost) }) } : { mood: 'good', text: t('story.nothing', { name }) };
+    lines.push({ ...told, main: true });
   }
   for (const event of events) {
     if (event.type === 'opening') lines.push({ mood: 'gold', about: 'open', text: t('story.open') });
@@ -74,4 +78,11 @@ export function sumTurn(events: readonly FightEvent[]) {
     else if (event.type === 'healed') healed += event.hp;
   }
   return { foe, you, healed };
+}
+
+/** The few lines worth remembering: your move and his attack first, then what they led to. In the order they were told. */
+export function shorten(lines: readonly Line[], most: number): Line[] {
+  const rank = ({ mood, main }: Line) => (main ? 0 : mood === 'gold' || mood === 'bad' ? 1 : mood === 'soft' ? 3 : 2);
+  const kept = new Set([...lines].sort((a, b) => rank(a) - rank(b)).slice(0, most));
+  return lines.filter((line) => kept.has(line));
 }

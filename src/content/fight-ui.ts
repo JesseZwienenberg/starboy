@@ -130,7 +130,7 @@ export const fightUi: Readonly<Record<string, string>> = {
   'fight.stop': 'Stoppen met dit gevecht',
   'fight.rest': 'Uitrusten',
   'fight.worn': 'doodmoe',
-  'fight.wait': 'over {turns}',
+  'fight.wait': 'klaar over {n}',
   'fight.then': 'Daarna: {list}',
   'fight.open': 'Staat open',
   'fight.broken': 'Uit balans',

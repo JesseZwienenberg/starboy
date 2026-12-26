@@ -20,17 +20,22 @@ De invulling hieronder is een ontwerpkeuze en mag veranderen als meten of spelen
 
 ## Een gevecht
 
-1. **De baas kondigt aan.** Elke zware aanval heeft een aanloop van minstens twee seconden. Je ziet de naam, wanneer hij landt en wat ertegen werkt: ontwijken, opvangen, onderbreken, of alleen je voorbereiding. Ook de twee aanvallen daarna staan er al. Ze komen in een vaste volgorde, dus je kunt vooruit plannen.
-2. **Jij kiest.** Je hebt acht abilities, een gewone ontwijking met twee ladingen, en de Sterrenslag. Je gewone aanval gaat vanzelf.
-3. **Na zijn aanval is hij open.** Na een geslaagde of mislukte klap is hij soms een paar seconden kwetsbaar. Daar bewaar je je grote uithaal voor.
+Een gevecht gaat in **beurten**. De eerste proef liep door terwijl je koos, en dat was te chaotisch om te volgen.
+
+1. **Hij laat zien wat hij gaat doen.** Je ziet de naam, wat het je kost als je niets doet en wat ertegen werkt. Ook de twee aanvallen daarna staan er al. Ze komen in een vaste volgorde, dus je kunt vooruit plannen.
+2. **Jij kiest één zet.** Een ability, ontwijken, uitrusten of je Sterrenslag. Alles staat stil, zo lang je wilt. Tik je iets aan, dan lees je wat het doet en zie je precies wat jullie allebei verliezen.
+3. **De beurt speelt zich af.** Eerst jouw zet, dan een gewone aanval die vanzelf gaat, dan zijn klap. Daarna lees je wat er gebeurde en waardoor.
 
 ### Zo blijft het strategisch
 
-- **Stilzetten** mag altijd en zo vaak je wilt. Je bekijkt alles, kiest een zet en gaat verder.
-- **Eén zet mag klaarstaan.** Druk je te vroeg, dan gebeurt het zodra het kan.
-- **Ruime vensters.** Ontwijken duurt twee seconden en opvangen bijna drie.
-- **Lichte aanvallen** hoef je niet te beantwoorden. Die zijn voor je verdediging.
-- **Geen toeval.** Dezelfde build met dezelfde zetten geeft altijd hetzelfde gevecht.
+- **Verdedigen kost je beurt.** De vraag is dus steeds welke aanval je laat komen.
+- **Een zet geldt de hele beurt.** Binnen een beurt valt er niets te timen. Timing gaat over welke beurt.
+- **De keten loopt over beurten.** Ontwijken en uitrusten breken hem niet. Zo leg je je rij langs zijn vaste volgorde.
+- **Openingen en wachttijden** tellen in hele beurten.
+- **Geen toeval.** Dezelfde build met dezelfde zetten geeft altijd hetzelfde gevecht. Daarom kan het spel een zet eerlijk voorspellen.
+- **Op het scherm vraagt één ding tegelijk aandacht.** Vier korte oefengevechten beginnen met twee abilities en voegen er steeds een paar toe.
+
+Waar dit document verder over seconden spreekt, is vier seconden één beurt.
 
 ### Middelen
 
