@@ -95,15 +95,18 @@ const HEAVY: Readonly<Record<AttackMotion, readonly Key[]>> = {
 
 const SIDES = [[forehandBack, forehand, forehandDone], [backhandBack, backhand, backhandDone]] as const;
 
-/** A rally: forehand, backhand, forehand. Where one blow ends is where the next begins. */
+/** A rally: forehand, backhand, forehand. Where one blow ends is where the next begins. A quick one stays on one side. */
 function rally({ since, until, hits }: Acting, flight: number): readonly number[] {
   const keys: Key[] = [];
+  const quick = hits.length > 1 && hits[1]! - hits[0]! < 0.35;
+  const sideOf = (i: number): (typeof SIDES)[number] => SIDES[quick ? 0 : i % 2]!;
   hits.forEach((hit, i) => {
-    const [back, blow, done] = SIDES[i % 2]!;
+    const [back, blow, done] = sideOf(i);
     const room = Math.min(0.5, hits[i + 1] === undefined ? 0.5 : hits[i + 1]! - hit);
     if (i === 0) keys.push({ at: -1, pose: idle }, { at: -0.35, pose: back });
-    keys.push({ at: hit, pose: blow, ease: 1.8 }, { at: hit + room * 0.35, pose: done });
-    if (hits[i + 1] !== undefined) keys.push({ at: hit + room * 0.62, pose: SIDES[(i + 1) % 2]![0] });
+    keys.push({ at: hit, pose: blow, ease: 1.8 });
+    if (!quick || hits[i + 1] === undefined) keys.push({ at: hit + room * 0.35, pose: done });
+    if (hits[i + 1] !== undefined) keys.push({ at: hit + room * 0.62, pose: sideOf(i + 1)[0] });
   });
   return between(keys, -until + flight, Math.max(0.05, since + until - flight));
 }
