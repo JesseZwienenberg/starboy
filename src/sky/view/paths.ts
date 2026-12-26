@@ -1,8 +1,9 @@
 import { DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Color } from 'three';
-import type { SkyMap, StarId } from '../../contracts/index.ts';
+import type { StarId } from '../../contracts/index.ts';
 import { HEART, type SkyGraph } from '../map/index.ts';
 import { COOL } from '../palette.ts';
 import { LIGHT } from '../stage/finish.ts';
+import type { ChartMap, ChartStar } from './chart-star.ts';
 import type { SkyUniforms } from './lines.ts';
 import { colorOf } from './stars.ts';
 
@@ -22,7 +23,7 @@ export class PathField {
   readonly ends: readonly (readonly [StarId, StarId])[];
   private readonly look: InstancedBufferAttribute;
 
-  constructor(map: SkyMap, graph: SkyGraph, uniforms: SkyUniforms) {
+  constructor(map: ChartMap, graph: SkyGraph<ChartStar>, uniforms: SkyUniforms) {
     const stars = new Map(map.stars.map((star) => [star.id, star]));
     this.ends = map.paths.map(([a, b]) => (graph.depth(a) <= graph.depth(b) ? [a, b] : [b, a]));
     // The distance light has travelled when it reaches a star.

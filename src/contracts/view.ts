@@ -108,7 +108,11 @@ export interface RunView {
 }
 
 export type SoundId =
-  | 'tap' | 'starLit' | 'starReturned' | 'partWorks' | 'link' | 'shortage' | 'phase' | 'won' | 'lost' | 'reward';
+  | 'tap' | 'starLit' | 'starReturned' | 'partWorks' | 'link' | 'shortage' | 'phase' | 'won' | 'lost' | 'reward'
+  // The new fight. A warning per kind of answer, so the ear knows what to do before the eye has read it.
+  | 'warnEvade' | 'warnGuard' | 'warnInterrupt' | 'warnBrace'
+  | 'evaded' | 'guarded' | 'interrupted' | 'hurt' | 'hurtLight' | 'shieldBroken'
+  | 'crit' | 'reaction' | 'chainFull' | 'opening' | 'burst' | 'refused' | 'pause';
 
 export interface AudioPort {
   /** Browsers only allow sound after a tap; safe to call more than once. */

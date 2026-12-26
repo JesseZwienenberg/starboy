@@ -39,6 +39,10 @@ Wat de briefing openliet, één regel per keuze.
 - Een gekleurd of wit punt laat zijn eigen kleur achter in de stralen van de ster, zodat je later nog ziet van welke dag hij kwam.
 - De beeldkwaliteit zakt alleen als dat echt sneller is; een telefoon die zelf op 30 beelden per seconde staat houdt het scherpe beeld.
 - De verticale strepen uit de stijlproef kwamen doordat de gloed in één sprong werd verkleind; hij wordt nu stap voor stap gehalveerd en weer opgebouwd.
+- Nieuw gevecht: een ability is een wiel van zes kleine sterren met de abilityster in het midden en zijn wendingen daarachter; abilities die je al kent hebben een wiel met alleen wendingen, dicht bij het Hart.
+- Nieuw gevecht: elk sterrenbeeld gaat over hooguit drie soorten kleine sterren, zodat de weg die je kiest ook een keuze is.
+- Nieuw gevecht: elke soort ster heeft een eigen vorm (ring, ruit, driehoek, twee kleuren), niet alleen een eigen kleur.
+- Nieuw gevecht: kies je een ster buiten bereik, dan tekent de hemel de kortste weg erheen in goud. Dat is een route, geen advies.
 
 ## Motor
 
@@ -106,6 +110,11 @@ Wat de briefing openliet, één regel per keuze.
 - Orders vervallen: jij beslist nu zelf tijdens het gevecht.
 - Een ster laat zien wat hij met je eigenschappen doet en nooit hoeveel hij tegen een baas scheelt; `compare` in het contract krijgt daarom geen tegenstander mee.
 - Het nieuwe gevecht wordt naast het oude spel gebouwd en vervangt het pas als alles klopt.
+- Kies je tijdens het stilzetten een verdediging terwijl het nog te vroeg is, dan komt die vanzelf op het juiste moment. Wie stilzet, hoeft dus nooit te klokken.
+- De eerste keer dat een zware aanval komt, staat het gevecht vanzelf stil met uitleg. Dat kan uit.
+- Knoppen lichten op als ze de aangekondigde aanval nu zouden beantwoorden. Dat verklapt geen build, alleen de timing.
+- Elke soort aankondiging heeft een eigen geluid: ontwijken klinkt omhoog, opvangen laag en gelijk, onderbreken onrustig, en wat je alleen kunt ondergaan daalt.
+- Zet je de app weg, dan staat het gevecht stil.
 
 ### Het gevecht in beeld
 

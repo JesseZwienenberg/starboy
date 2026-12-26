@@ -1,12 +1,14 @@
 import { Color, Mesh, PerspectiveCamera, Scene, Vector3, type WebGLRenderer } from 'three';
 import {
-  REGION_IDS, type ChallengeId, type PointColor, type RegionId, type SkyMap, type SkyStar, type StarId,
+  REGION_IDS, type ChallengeId, type PointColor, type RegionId, type StarId,
 } from '../../contracts/index.ts';
+import type { FightSkyState, FightSkyView } from '../../contracts/fight/view.ts';
 import type { SkyView, SkyViewState, Stage, StageLook, StageScene } from '../../contracts/view.ts';
 import { createGraph, HEART, regionAngle, type SkyGraph } from '../map/index.ts';
 import { GOLD } from '../palette.ts';
 import { Backdrop, type Aura } from '../stage/index.ts';
-import { Chart } from './chart.ts';
+import { bandScale, Chart } from './chart.ts';
+import { chartOf, type ChartMap, type ChartStar } from './chart-star.ts';
 import { Burst, createDust, createRain } from './dust.ts';
 import { listenToGestures } from './gestures.ts';
 import { lineGeometry, lineMaterial, type Point, type SkyUniforms } from './lines.ts';
@@ -28,8 +30,8 @@ const LOOK: StageLook = { glow: [0.55, 0.36], threshold: 0.5, exposure: 1.2, vig
 const FAR = [21, 29] as const;
 const READING = 62;
 const TITLE_FONT = '"Cormorant Garamond", Georgia, serif';
-/** Lit stars in a region after which its drawing glows at its strongest. */
-const FULL_REGION = 26;
+/** The share of a region that has to be lit for its drawing to glow at its strongest. */
+const FULL_REGION = 0.4;
 /** Space around the ring for its marks and the stars of beaten bosses. */
 const MARGIN = 2.1;
 
@@ -47,9 +49,31 @@ interface Moment {
   done(): void;
 }
 
-interface ShownStar { star: SkyStar; away: number; now: StarLook; goal: StarLook }
+/** Too small to see from far away. */
+const isFine = (star: ChartStar) => star.kind === 'small' || star.kind === 'twist';
 
-export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyView {
+interface ShownStar { star: ChartStar; away: number; now: StarLook; goal: StarLook }
+
+interface ChartState extends Omit<SkyViewState, 'map'> { map: ChartMap }
+interface ChartView extends Omit<SkyView, 'set'> { set(state: ChartState): void }
+
+/** The sky of the game as it is live now. */
+export const createSkyView = (stage: Stage, options: SkyViewOptions = {}): SkyView => createChartView(stage, options, false);
+
+/** The large sky of the new fight. */
+export function createFightSkyView(stage: Stage, options: SkyViewOptions = {}): FightSkyView {
+  const view = createChartView(stage, options, true);
+  let last: { map: FightSkyState['map']; stars: FightSkyState['stars']; chart: ChartMap } | undefined;
+  return {
+    ...view,
+    set({ map, stars, ...state }) {
+      if (last?.map !== map || last.stars !== stars) last = { map, stars, chart: chartOf(map, stars) };
+      view.set({ ...state, map: last.chart });
+    },
+  };
+}
+
+function createChartView(stage: Stage, options: SkyViewOptions, showsWay: boolean): ChartView {
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.5, 500);
   const look: StageLook = { ...LOOK };
@@ -63,8 +87,8 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
   const sight = createSight(uniforms);
   scene.add(burst.points, wave.mesh, sight.mesh);
 
-  let state: SkyViewState = { map: { stars: [], paths: [] }, lit: {} };
-  let graph: SkyGraph = createGraph(state.map);
+  let state: ChartState = { map: { stars: [], paths: [] }, lit: {} };
+  let graph: SkyGraph<ChartStar> = createGraph(state.map);
   let shown = new Map<StarId, ShownStar>();
   let world: ReturnType<typeof buildWorld> | undefined;
   let navigator = new Navigator(12);
@@ -77,10 +101,11 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
   /** Stars that a moment shows as lit, or lines it is still drawing, until the next `set`. */
   const early = new Map<StarId, PointColor>();
   const lines = new Map<number, number>();
+  let way: ReturnType<typeof createWay> | undefined;
   const listeners = new Set<(star: StarId | undefined) => void>();
   const spot = new Vector3();
 
-  function buildWorld(map: SkyMap) {
+  function buildWorld(map: ChartMap) {
     // The ring goes around the regions. What a boss leaves behind breaks out of it.
     let radius = 0;
     let extent = 0;
@@ -90,7 +115,8 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
       extent = Math.max(extent, away);
     }
     radius += 0.45;
-    extent = Math.max(extent + 0.4, radius + MARGIN);
+    extent = Math.max(extent + 0.4, radius + MARGIN * bandScale(radius));
+    const counts = new Map(REGION_IDS.map((region) => [region, map.stars.filter((star) => star.kind !== 'heart' && star.region === region).length]));
     const chart = new Chart(radius, uniforms);
     const stars = new StarField(map, uniforms);
     const paths = new PathField(map, graph, uniforms);
@@ -98,7 +124,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
     const objects = [chart.group, paths.mesh, stars.mesh, dust];
     scene.add(...objects);
     return {
-      radius, extent, chart, stars, paths,
+      radius, extent, counts, chart, stars, paths,
       dispose() {
         scene.remove(...objects);
         chart.dispose();
@@ -117,7 +143,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
     if (world?.chart === chart) chart.setNames(options.names, TITLE_FONT);
   }
 
-  function rebuild(map: SkyMap) {
+  function rebuild(map: ChartMap) {
     const before = shown;
     graph = createGraph(map);
     world?.dispose();
@@ -158,9 +184,49 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
       world?.stars.setPoint(star, point);
     }
     revealGoal = heart ? 100 : 0;
+    drawWay(lit);
   }
 
-  function set(next: SkyViewState) {
+  /** The shortest way to a chosen star that is out of reach. */
+  function drawWay(lit: ReadonlySet<StarId>) {
+    if (way) {
+      scene.remove(way.mesh);
+      way.dispose();
+      way = undefined;
+    }
+    const target = state.selected;
+    if (!showsWay || !target || state.asleep || lit.has(target)) return;
+    const steps = graph.route(lit, target);
+    if (steps.length < 2) return;
+    const whole = graph.litPath(new Set([...lit, ...steps]), target);
+    const points = whole.slice(-steps.length - 1).map((id): Point => {
+      const { x, y } = shown.get(id)!.star;
+      return [x, y];
+    });
+    for (const id of steps) {
+      const { goal } = shown.get(id)!;
+      goal.choosable = 1;
+      goal.attention = Math.max(1, goal.attention);
+    }
+    way = createWay(points);
+    scene.add(way.mesh);
+  }
+
+  function createWay(points: readonly Point[]) {
+    const material = lineMaterial(uniforms, '.75+1.9*pow(.5+.5*sin(along*7.-time*4.),4.)');
+    const mesh = new Mesh(lineGeometry([{ points, color: new Color(GOLD), width: 0.085 }], 0.02), material);
+    mesh.renderOrder = 3;
+    mesh.frustumCulled = false;
+    return {
+      mesh,
+      dispose() {
+        mesh.geometry.dispose();
+        material.dispose();
+      },
+    };
+  }
+
+  function set(next: ChartState) {
     const mapChanged = next.map !== state.map;
     const selectedChanged = next.selected !== state.selected;
     const first = !world;
@@ -173,7 +239,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
       for (const { now, goal } of shown.values()) Object.assign(now, goal);
     }
     const chosen = next.selected ? shown.get(next.selected)?.star : undefined;
-    if (chosen) sight.place([chosen.x, chosen.y], { heart: 0.55, big: 0.72, duo: 0.52, small: 0.27 }[chosen.kind]);
+    if (chosen) sight.place([chosen.x, chosen.y], { heart: 0.55, big: 0.72, ability: 0.78, duo: 0.52, twist: 0.33, small: 0.27 }[chosen.kind]);
     if (selectedChanged) keepInView();
     show(0, true);
   }
@@ -193,7 +259,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
   /** Moves every star and path towards its goal. */
   function show(delta: number, force = false) {
     if (!world) return;
-    const { stars, paths, chart } = world;
+    const { stars, paths, chart, counts } = world;
     const ease = 1 - Math.exp(-delta * 6);
     const fade = 1 - Math.exp(-delta * 2.2);
     let changed = force;
@@ -224,7 +290,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
     REGION_IDS.forEach((region, i) => {
       let sum = 0;
       for (const { star, now } of shown.values()) if (star.kind !== 'heart' && star.region === region) sum += now.lit;
-      const share = Math.min(1, Math.sqrt(sum / FULL_REGION));
+      const share = Math.min(1, Math.sqrt(sum / Math.max(1, counts.get(region)! * FULL_REGION)));
       chart.setShare(region, share, smooth(6, 14, reveal));
       backdrop.auras[i]!.strength = (0.006 + 0.034 * share) * smooth(1, 8, reveal);
     });
@@ -290,7 +356,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
     },
   };
 
-  const position = (star: SkyStar) => {
+  const position = (star: ChartStar) => {
     spot.set(star.x, star.y, 0).project(camera);
     return { x: ((spot.x + 1) / 2) * size.width, y: ((1 - spot.y) / 2) * size.height };
   };
@@ -299,8 +365,8 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
     const far = uniforms.far.value > 0.5;
     for (const [id, { star, now }] of shown) {
       if (now.present < 0.5) continue;
-      if (far && star.kind === 'small' && now.attention <= 1.5) continue;
-      yield { id, ...position(star), important: star.kind !== 'small' };
+      if (far && isFine(star) && now.attention <= 1.5) continue;
+      yield { id, ...position(star), important: !isFine(star) };
     }
   }
 
@@ -377,7 +443,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
     const { star, now } = target;
     const point: Point = [star.x, star.y];
     const own = colorOf(star);
-    const special = star.kind !== 'small';
+    const special = !isFine(star);
     const back = { x: navigator.x, y: navigator.y, scale: navigator.scale };
     const heart = star.kind === 'heart';
     const scale = heart ? 74 : special ? 70 : 82;
@@ -538,6 +604,7 @@ export function createSkyView(stage: Stage, options: SkyViewOptions = {}): SkyVi
     dispose() {
       endMoment();
       release?.();
+      way?.dispose();
       world?.dispose();
       world = undefined;
       backdrop.dispose();

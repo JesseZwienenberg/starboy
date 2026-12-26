@@ -118,7 +118,6 @@ export function createFightView(stage: Stage): FightView {
   let act: { what: Act; until: number } = { what: 'stand', until: 0 };
   let side: 1 | -1 = 1;
   let openFrom = 1;
-  let readyUntil = 0;
   let trailAt = 0;
   const feel = { rage: 0, shake: 0, hurt: 0, flinch: 0, push: 0, dome: 0, dodge: 0, shield: 0, hp: 1, flare: 0, turn: 0, ready: 0, open: 0, dim: 0 };
   const lights = [0, 0, 0, 0];
@@ -532,7 +531,9 @@ export function createFightView(stage: Stage): FightView {
     }
     if (feel.ready > 0.02) {
       const at = on('strike');
-      marks.glow(...at, bossAt.scale * 3.4, RED, 0.5 * feel.ready);
+      // What you gave him to return makes it glow harder.
+      const stored = clamp((foe.stored ?? 0) / (0.3 * state.maxHp));
+      marks.glow(...at, bossAt.scale * (3.2 + 1.4 * stored), RED, (0.4 + 0.7 * stored) * feel.ready);
       front.ring(...at, bossAt.scale * (2 + 0.08 * Math.sin(clock * 8)), 3, RED, 1.2 * feel.ready);
       front.ring(...at, bossAt.scale * 2.35, 1.2, WHITE, 0.6 * feel.ready);
     }
@@ -592,7 +593,7 @@ export function createFightView(stage: Stage): FightView {
     const state = fight?.state;
     const foe = state?.foes[0];
     const current = coming.at(-1);
-    const stance: Doing['stance'] = !foe ? 'idle' : foe.brokenFor > 0 ? 'broken' : clock < readyUntil ? 'ready' : foe.openFor > 0 ? 'open' : 'idle';
+    const stance: Doing['stance'] = !foe ? 'idle' : foe.brokenFor > 0 ? 'broken' : (foe.readyFor ?? 0) > 0 ? 'ready' : foe.openFor > 0 ? 'open' : 'idle';
     if (!current) return { stance };
     const { def, began, lands } = current;
     return {
@@ -665,7 +666,7 @@ export function createFightView(stage: Stage): FightView {
     feel.dodge = follow(feel.dodge, dodging ? side * (1 + 0.16 * Math.sin(clock * 9)) : 0, 15, step);
     feel.hp = follow(feel.hp, ending ? (ending.won ? 1 : 0) : state ? state.hp / state.maxHp : 1, 7, step);
     feel.open = follow(feel.open, foe && foe.openFor > 0 ? 1 : 0, 9, step);
-    feel.ready = follow(feel.ready, clock < readyUntil && !ending ? 1 : 0, 11, step);
+    feel.ready = follow(feel.ready, foe && (foe.readyFor ?? 0) > 0 && !ending ? 1 : 0, 11, step);
 
     const shown = smooth(-ARRIVAL * 0.7, -0.1, clock);
     const breath = stage.calm ? 0.35 : 1;
@@ -769,7 +770,7 @@ export function createFightView(stage: Stage): FightView {
     sparks.clear();
     lights.fill(0);
     tossed = undefined;
-    trailAt = chargeAt = statusAt = readyUntil = 0;
+    trailAt = chargeAt = statusAt = 0;
     act = { what: 'stand', until: 0 };
     side = 1;
     paused = false;
@@ -838,15 +839,7 @@ export function createFightView(stage: Stage): FightView {
       let hits = 0;
       for (const event of events) {
         react(event, state, event.type === 'damage' ? hits++ : 0);
-        if (event.type === 'opening' && before) openFrom = Math.max(1, event.ticks);
       }
-      const stands = fight.opponent.rules.concat(fight.opponent.phases[state.phase]?.rules ?? []).find((rule) => rule.rule === 'returnsWhileReady');
-      const still = coming.find((one) => one.def.motion === 'still' && one.lands <= clock + 0.05);
-      if (still && stands?.rule === 'returnsWhileReady' && still.gone === 0) {
-        still.gone = 1;
-        readyUntil = still.lands + stands.params.ticks / TICKS_PER_SECOND;
-      }
-      if (state.foes[0] && state.foes[0].brokenFor > 0) readyUntil = 0;
     },
     setPaused(next) { paused = next; },
     end(won) {
@@ -854,7 +847,6 @@ export function createFightView(stage: Stage): FightView {
       ending?.done();
       coming = [];
       shots = [];
-      readyUntil = 0;
       return new Promise((resolve) => {
         let told = false;
         ending = { won, from: clock, salvos: 0, done: () => { if (!told) { told = true; resolve(); } } };
