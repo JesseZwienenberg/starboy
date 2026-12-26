@@ -2,6 +2,8 @@
 
 Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in `docs/BRIEF.md`: lees die helemaal voordat je iets bouwt. Keuzes die de briefing openlaat staan in `DECISIONS.md`, één regel per keuze.
 
+**Het gevecht wordt vernieuwd.** `docs/GEVECHT.md` is de opdracht daarvoor en gaat vóór de briefing waar ze botsen. De nieuwe contracten staan in `src/contracts/fight`. Het oude spel blijft live en ongewijzigd tot Geheel het in één keer vervangt.
+
 ## Commando's
 
 | Commando | Doet |
@@ -13,6 +15,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | `npm run e2e` | Playwright op 390 × 800 tegen de echte build |
 | `node tools/icon/render.ts` | tekent de app-iconen opnieuw |
 | `node tools/simulate/run.ts 1 40` | een gesimuleerde speler: 60 dagen met 40 pogingen per dag |
+| `node tools/fight-proof/run.ts` | rekent de regels van het nieuwe gevecht na (anderhalve minuut; `BUILDS=1500` gaat sneller) |
 | `npm run gate` | meet de poort opnieuw en schrijft `docs/POORT.md` (ruim twee minuten); nodig na elke wijziging aan regels of getallen van de motor of aan items |
 | `UPDATE_OUTCOMES=1 npx vitest run tests/engine` | legt nieuwe uitkomsten van de motor vast |
 
@@ -23,6 +26,7 @@ Nederlandstalige RPG voor Android, als PWA op GitHub Pages. De opdracht staat in
 | Thread | Mappen |
 |---|---|
 | Motor | `src/engine`, `tools/gate`, `docs/POORT.md` (rapport), `src/contracts/effects.ts` en `challenge.ts` |
+| Motor, nieuw gevecht | `src/fight`, `tools/fight-gate`, `src/contracts/fight` (behalve `view.ts`, `save.ts` en `texts.ts`) |
 | Hemel | `src/sky` (ook `src/sky/stage`: de ene renderer met nabewerking) |
 | Bazen | `src/bosses`, `src/run`, `tools/models`, `public/models` |
 | Schermen | `src/ui`, `src/audio`, `src/save`, `docs/KOPPELING.md` |

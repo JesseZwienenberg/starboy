@@ -4,6 +4,6 @@
   // that may, and the two files that start the worker need one.
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023"], "types": [] },
-  "include": ["src/contracts", "src/engine"],
-  "exclude": ["src/contracts/view.ts", "src/engine/worker/entry.ts", "src/engine/worker/index.ts"]
+  "include": ["src/contracts", "src/engine", "src/fight"],
+  "exclude": ["src/contracts/view.ts", "src/contracts/fight/view.ts", "src/fight/worker/entry.ts", "src/fight/worker/index.ts", "src/engine/worker/entry.ts", "src/engine/worker/index.ts"]
 }

@@ -1,0 +1,21 @@
+import type { Named } from '../texts.ts';
+import type { FightRule } from './boss.ts';
+import type { FightCause, FightReport } from './report.ts';
+import type { StatId } from './stats.ts';
+import type { AbilityId, AilmentId, AttackId, DamageType, DefenceLayer, ReactionId, StatusId } from './vocabulary.ts';
+
+/** Comes next to the existing `Texts`. Every id in the data has a text. */
+export interface FightTexts {
+  stats: Readonly<Record<StatId, Named>>;
+  layers: Readonly<Record<DefenceLayer, Named>>;
+  damageTypes: Readonly<Record<DamageType, Named>>;
+  statuses: Readonly<Record<StatusId, Named>>;
+  ailments: Readonly<Record<AilmentId, Named>>;
+  reactions: Readonly<Record<ReactionId, Named>>;
+  abilities: Readonly<Record<AbilityId, Named>>;
+  /** `call`: two or three words on screen during the windup. `tip`: what the file on the boss says once seen. */
+  attacks: Readonly<Record<AttackId, Named & { call: string; tip: string }>>;
+  fightRule(rule: FightRule): Named;
+  cause(cause: FightCause): string;
+  headline(report: FightReport): string;
+}

@@ -1,5 +1,7 @@
 # Bouw Starboy
 
+> Aanvulling van 26 december 2026: het gevecht verandert. Waar `docs/GEVECHT.md` iets anders zegt, geldt dat.
+
 Bouw **Starboy**, een Nederlandstalige RPG voor mijn Android-telefoon. Ik laat ster voor ster een enorme skilltree oplichten in de vorm van een sterrenhemel. Daarmee bouw ik een motor die het opneemt tegen mythische eindbazen uit het gewone leven: een marathon, een Hyrox, een tennisser die nooit een fout maakt, een lege pagina. Het draait om builds, combinaties en strategie, nooit om snel reageren. De toon is licht.
 
 Bouw de complete eerste versie die hier staat, geen demo. Na deze ene prompt wil ik hem installeren, er vanavond een uur aan blijven hangen, en over een maand nog steeds aan mijn build sleutelen.

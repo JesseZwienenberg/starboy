@@ -94,3 +94,14 @@ Wat de briefing openliet, één regel per keuze.
 - De uitslag raadt alleen iets aan (rustiger beginnen, meer ruimte, een andere volgorde) als de motor heeft nagerekend dat het in deze poging verder komt. Welke wissel dat is, zegt hij niet.
 - De Ster van de Dag wordt zwaarder als een build die je al hebt, in welke volgorde ook, hem met meer dan 15% Reserve over zou halen. Diezelfde build kan hem dan nog net winnen.
 - De Laatste Trein is lichter dan zijn plek in de rij: het zware stuk zit alleen aan het eind, dus veel pogingen zouden daar op elkaar lijken.
+
+## Nieuw gevecht (docs/GEVECHT.md)
+
+- Je kunt het gevecht altijd stilzetten en dan rustig je volgende zet kiezen, zodat snelle vingers nooit nodig zijn.
+- Eén zet mag alvast klaarstaan; te vroeg drukken is dus nooit fout.
+- Kritieke treffers en ontwijken lopen via een meter die volloopt in plaats van via kans, zodat dezelfde zetten altijd dezelfde uitkomst geven.
+- De eerste plek in je rij bepaalt je gewone aanval, de laatste je Sterrenslag, en elk element geeft zijn buurman iets door.
+- Bonussen op één eigenschap worden opgeteld en nooit vermenigvuldigd, omdat vermenigvuldigen eerder tot één build voor alles leidde.
+- Orders vervallen: jij beslist nu zelf tijdens het gevecht.
+- Een ster laat zien wat hij met je eigenschappen doet en nooit hoeveel hij tegen een baas scheelt; `compare` in het contract krijgt daarom geen tegenstander mee.
+- Het nieuwe gevecht wordt naast het oude spel gebouwd en vervangt het pas als alles klopt.
