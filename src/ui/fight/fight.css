@@ -10,10 +10,11 @@
 .fight-name h2 { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fight-time { font-weight: 600; }
 .fight-time.low { color: var(--bad); }
-.foe-life { position: relative; height: 12px; margin-top: 6px; border-radius: 6px; overflow: hidden; background: #ffffff1c; }
+.foe-life { position: relative; display: flex; align-items: center; justify-content: space-between; height: 18px; padding: 0 9px; font-size: 13px; line-height: 1; text-shadow: 0 1px 3px #000c, 0 0 2px #000a; margin-top: 6px; border-radius: 6px; overflow: hidden; background: #ffffff1c; }
+.foe-life > span, .foe-life > b { position: relative; }
 .foe-life .fill { background: linear-gradient(#ffcb85, #f39a45); }
 .phase-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; }
-.foe-balance { position: relative; height: 3px; margin-top: 3px; border-radius: 2px; overflow: hidden; background: #ffffff14; }
+.foe-balance { position: relative; height: 4px; margin-top: 3px; border-radius: 2px; overflow: hidden; background: #ffffff14; }
 .foe-balance .fill { background: #dfe6ff; }
 .foe-chips, .own-chips { display: flex; gap: 5px; height: 24px; margin-top: 6px; overflow: hidden; }
 .mini-chip { position: relative; flex: none; overflow: hidden; padding: 0 9px; border-radius: 12px; border: 1px solid #ffffff30; background: #12162ee0; font-size: 13px; line-height: 22px; white-space: nowrap; }
@@ -34,6 +35,7 @@
 .coming.good { border-color: var(--good); }
 .coming.bad { border-color: var(--bad); }
 .coming.bad .coming-title { color: var(--bad); }
+.coming.act .coming-call { color: #ffe2b0; font-weight: 600; }
 .coming.told { align-items: center; }
 .coming-time { margin-left: 7px; font-weight: 600; font-size: 17px; }
 .coming-call { font-size: 15px; line-height: 1.25; }
@@ -99,12 +101,21 @@
 .meter { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 3px; font-size: 13px; line-height: 17px; color: var(--soft); white-space: nowrap; }
 .meter .track { position: relative; flex: 1; min-width: 12px; height: 4px; border-radius: 2px; overflow: hidden; background: #ffffff1c; }
 .meter .fill { background: #cfd6f2; }
+.gauges.meters { grid-template-columns: 2.1fr 1fr; }
+.meter.basic { --own: #cfd6f2; position: relative; height: 20px; padding: 0 9px; border-radius: 7px; overflow: hidden; color: var(--text); background: #ffffff10; }
+.meter.basic > span:first-child { position: relative; z-index: 1; text-shadow: 0 1px 3px #000c, 0 0 2px #000a; }
+.meter.basic .track { position: absolute; inset: 0; height: auto; border-radius: 0; background: none; }
+.meter.basic .fill { background: color-mix(in srgb, var(--own) 42%, #0e1228); }
+.meter.basic.hit { background: color-mix(in srgb, var(--own) 75%, #0e1228); box-shadow: 0 0 12px color-mix(in srgb, var(--own) 55%, transparent); font-weight: 600; }
 .meter.full { color: #ffe2b0; }
 .meter.full .fill { background: var(--gold); }
 
 .abilities { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .column { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.column-head { position: relative; display: flex; flex-direction: column; gap: 2px; height: 9px; }
+.column-head { position: relative; display: flex; flex-direction: column; gap: 2px; height: 24px; border-radius: 6px; }
+.column-name { height: 13px; font-size: 12px; line-height: 13px; text-align: center; white-space: nowrap; color: var(--soft); }
+.column.worn .column-name { color: var(--bad); }
+.column.lit .column-name { color: #fff; font-weight: 600; }
 .tired, .lit-left { position: relative; display: block; border-radius: 2px; overflow: hidden; }
 .tired { height: 4px; background: #ffffff1c; }
 .tired .fill { background: #aab3d6; }
@@ -113,14 +124,15 @@
 .lit-left .fill { background: var(--own); }
 .column.did .lit-left { background: color-mix(in srgb, var(--own) 55%, transparent); }
 .starboy .ability { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 64px; padding: 2px 1px; overflow: hidden; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--own) 34%, transparent); background: linear-gradient(color-mix(in srgb, var(--own) 13%, #12162e), #12162e); text-align: center; touch-action: manipulation; }
-.ability .sign { color: var(--own); width: 19px; height: 19px; }
+.ability-kind { display: flex; align-items: center; gap: 3px; font-size: 11.5px; line-height: 15px; color: color-mix(in srgb, var(--own) 70%, #fff); white-space: nowrap; }
+.ability .sign { color: var(--own); flex: none; width: 14px; height: 14px; }
 .ability-name { font-size: 13.5px; font-weight: 600; line-height: 1.02; letter-spacing: -.01em; }
 .ability-name.long { font-size: 12.5px; letter-spacing: -.02em; }
 .ability-note { font-size: 13px; line-height: 1.1; color: var(--soft); }
 .ability > :not(.shade) { position: relative; }
 .ability .shade { position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(var(--at, 0)); transition: transform .1s linear; background: #04060ec4; }
 .ability.off { border-color: #ffffff1a; }
-.ability.off .sign, .ability.off .ability-name { opacity: .5; }
+.ability.off .ability-kind, .ability.off .ability-name { opacity: .5; }
 .ability.poor .ability-note { color: var(--bad); }
 .ability.struck::after { content: ''; position: absolute; left: 8%; right: 8%; top: 44%; height: 2px; background: var(--bad); transform: rotate(-7deg); }
 .column.lit .ability:not(.off) { border-color: var(--own); box-shadow: 0 0 14px color-mix(in srgb, var(--own) 60%, transparent); }
@@ -146,7 +158,25 @@
 .fight.ending .fight-top, .fight.ending .fight-bottom > :not(.fight-buttons), .fight.ending .dodge, .fight.ending .burst { opacity: 0; transition: opacity .5s; }
 .fight.ending .dodge, .fight.ending .burst { pointer-events: none; }
 
+/* The practice fight: a card speaks about what is lit, and the rest steps back. */
+.pointed.pointed { z-index: 2; animation: pointed 1.1s ease-in-out infinite; }
+.aside { opacity: .28; }
+.fight .resting { opacity: .4; }
+@keyframes pointed { 0%, 100% { box-shadow: 0 0 0 2px #ffe2b0, 0 0 10px 2px rgb(255 214 140 / .35); } 50% { box-shadow: 0 0 0 3px #ffe2b0, 0 0 24px 7px rgb(255 214 140 / .6); } }
+.lesson-card { gap: 8px; border-color: #ffe2b066; }
+.lesson-card > p { font-size: 16.5px; line-height: 1.36; }
+.lesson-do { color: #ffe2b0; font-weight: 600; }
+.lesson-card .still-buttons { align-items: center; }
+.meter.crit.full .track { display: none; }
+.starboy .still-buttons .lesson-next { justify-content: center; text-align: center; min-width: 104px; margin: 5px 8px 5px 0; min-height: 44px; border-radius: 22px; background: linear-gradient(#ffdc9f, #e6ae5c); color: #1c1530; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .pointed.pointed { animation: none; box-shadow: 0 0 0 3px #ffe2b0; } }
+
 /* Choosing */
+.new-here { padding: 12px 16px; border-radius: 16px; border: 1px solid var(--gold); background: #2c2744; }
+.panel > footer.choose-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.guide .chapter { display: flex; flex-direction: column; gap: 9px; padding-bottom: 14px; line-height: 1.42; }
+.guide .chapter .sign { flex: none; color: #ffe2b0; }
+.dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--own); }
 .choose { animation: none; }
 .panel.choose > .body { padding-top: calc(var(--top) + 26px); }
 .panel.outcome > .body { padding-top: calc(var(--top) + 34px); }
@@ -181,7 +211,9 @@
 /* A short screen keeps everything, only closer together. */
 @media (max-height: 700px) {
   .starboy .ability { height: 56px; gap: 1px; }
-  .ability .sign { width: 15px; height: 15px; }
+  .ability-kind { line-height: 13px; }
+  .ability .sign { width: 12px; height: 12px; }
+  .foe-life { height: 16px; }
   .ability-name { font-size: 13px; }
   .between { z-index: 1; }
   /* The bars give their room away while everything stands still. */
@@ -191,5 +223,10 @@
   .fight-name h2 { font-size: 20px; }
   .starboy .fight-buttons .button { min-height: 48px; }
   .bar, .bar.life, .bar.shield { height: 20px; }
-  .column { gap: 5px; }
+  .column { gap: 4px; }
+  .column-head { height: 20px; gap: 1px; }
+  .meter.basic { height: 18px; }
+  .lesson-card { gap: 6px; padding-top: 8px; }
+  .lesson-card > p { font-size: 15px; line-height: 1.3; }
+  .starboy .lesson-card .still-buttons button { min-height: 42px; }
 }

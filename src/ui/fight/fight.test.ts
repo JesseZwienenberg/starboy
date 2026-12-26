@@ -18,7 +18,7 @@ describe('texts of the fight', () => {
     .map((file) => readFileSync(new URL(file, folder), 'utf8')).join('\n');
 
   it('has every text that is asked for', () => {
-    const wanted = [...code.matchAll(/'((?:choose|how|fight|sign|call|tip|pause|end|stats|step|which)\.[\w.]+)'/g)].map(([, key]) => key!);
+    const wanted = [...code.matchAll(/'((?:choose|how|fight|sign|call|coach|lesson|basic|balance|guide|tip|pause|end|stats|step|which)\.[\w.]+)'/g)].map(([, key]) => key!);
     expect(wanted.length).toBeGreaterThan(80);
     expect(wanted.filter((key) => fightUi[key] === undefined)).toEqual([]);
   });
@@ -33,8 +33,8 @@ describe('texts of the fight', () => {
       ...['evaded', 'guarded', 'interrupted'].map((how) => `call.${how}`),
       ...['self', 'next', 'previous', 'mostTired', 'all'].map((which) => `which.${which}`),
       ...['chain', 'burst', 'breath'].flatMap((id) => [`tip.${id}`, `tip.${id}.line`]),
-      ...['life', 'shield', 'breath', 'focus', 'crit', 'evasion', 'critReady', 'evasionReady'].map((id) => `fight.${id}`),
-      ...[1, 2, 3, 4].map((n) => `how.${n}`), ...['basic', 'status', 'reaction'].map((id) => `end.damage.${id}`), 'step.gain.breath', 'step.gain.focus',
+      ...['life', 'shield', 'breath', 'focus', 'basic', 'crit', 'critReady', 'evasionReady'].map((id) => `fight.${id}`),
+      ...links.map(({ id }) => `lit.${id}`), ...[1, 2, 3, 4].map((n) => `lesson.end.${n}`), ...['basic', 'status', 'reaction'].map((id) => `end.damage.${id}`), 'step.gain.breath', 'step.gain.focus',
     ];
     expect(made.filter((key) => fightUi[key] === undefined)).toEqual([]);
   });
