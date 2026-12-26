@@ -41,7 +41,9 @@ varying vec3 vPos,vNorm; // as the model was made, so the pattern stays on the s
 varying vec3 vAt; // where it is now
 varying float vPart,vSway,vMark;
 uniform float uTime,uLineKind,uLineStrength,uBody,uMarkStrength,uEmbers,uPartColors,uFocus,uGone,uHasFace,uRage,uActive;
-uniform vec2 uMist;
+uniform vec2 uMist,uSunk;
+// How high a point counts for the mist. Arms are whole, feet are not.
+float raised(vec3 p){float out_=abs(p.x)-uSunk.y;return p.y-uSunk.x+9.*max(0.,out_)*step(2.6,p.y+9.*max(0.,out_-4.));}
 uniform vec3 uBodyColor,uMarkColor,uFog,uRegions[6],uFaceCenter,uFaceRight,uFaceUp;
 ${NOISE}
 vec3 partColor(float i){
@@ -56,7 +58,7 @@ void main(){
   vec3 N=normalize(gl_FrontFacing?vNorm:-vNorm);
   // The bottom, and all of him once beaten, dissolves into stars.
   float drift=fb(vec3(vPos.xz*.5+uTime*.06,uTime*.05));
-  float mist=smoothstep(uMist.x,uMist.y,vPos.y+(drift-.5)*2.6);
+  float mist=smoothstep(uMist.x,uMist.y,raised(vPos)+(drift-.5)*2.6);
   float burn=uGone*1.5-fb(vPos*.8+3.)-.04*vPos.y;
   mist=max(mist,smoothstep(-.02,.22,burn)*step(.001,uGone));
   if(mist>.12+.88*h1(vec3(gl_FragCoord.xy,floor(uTime*8.))))discard;
@@ -111,14 +113,16 @@ void main(){
 export const constellationVertex = /* glsl */ `
 ${SWAY}
 uniform float uPixels,uGone;
-uniform vec2 uMist;
+uniform vec2 uMist,uSunk;
+// How high a point counts for the mist. Arms are whole, feet are not.
+float raised(vec3 p){float out_=abs(p.x)-uSunk.y;return p.y-uSunk.x+9.*max(0.,out_)*step(2.6,p.y+9.*max(0.,out_-4.));}
 varying float vAlpha;
 void main(){
   vec3 p=swayed(position)+turned(normal)*uGone*uGone*(1.+3.*fract(position.x*17.+position.z*5.));
   vec4 v=modelViewMatrix*vec4(p,1.);
   v.xyz*=1.+.12/v.z; // a little towards you, so the skin does not cover it
   gl_Position=projectionMatrix*v;
-  vAlpha=smoothstep(.2,2.4,position.y)*(1.-smoothstep(.75,1.,uGone));
+  vAlpha=smoothstep(.2,2.4,raised(position))*(1.-smoothstep(.75,1.,uGone));
   #ifdef POINTS
   gl_PointSize=uPixels*(.10+.34*pow(fract(position.x*37.+position.y*91.),4.))*(1.+uGone)/-v.z;
   #else

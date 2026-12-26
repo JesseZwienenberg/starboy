@@ -8,7 +8,7 @@ import {
   AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, PerspectiveCamera, Scene, Vector3,
 } from 'three';
 import { createBossFigure, flightOf, loadBossModel, type BossFigure, type Doing } from '../bosses/index.ts';
-import { TICKS_PER_SECOND } from '../contracts/fight/index.ts';
+import { TICKS_PER_SECOND, TICKS_PER_TURN } from '../contracts/fight/index.ts';
 import type {
   AbilityDef, AttackDef, ComingAttack, DamageType, FightEvent, FightLoadout, FightState, FoeId, OpponentDef,
 } from '../contracts/fight/index.ts';
@@ -18,6 +18,7 @@ import { GOLD } from '../sky/palette.ts';
 import { Backdrop, type Aura } from '../sky/stage/index.ts';
 import { createCircles } from './circles.ts';
 import { partColor, STATUS_TYPE, typeColor, WARM } from './colors.ts';
+import { FigureSky } from './figure-sky.ts';
 import { Fighter, type Act } from './fighter.ts';
 import { Marks } from './marks.ts';
 import { Sparks } from './sparks.ts';
@@ -53,6 +54,12 @@ const WORDS = 62;
 /** He waits with his arm already back: this share of the windup is done. The rest takes so many seconds. */
 const HELD = 0.7;
 const strikesIn = (def: AttackDef): number => (def.weight === 'minor' ? 0.45 : 0.8);
+/** A boss who had to be made again to move. The old one stays for the old game. */
+const MODELS: Readonly<Record<string, string>> = { 'the-wall': 'the-wall-fight' };
+/** The tick of a turn at which he does what he does, as he shows it: the middle of the turn. */
+const HIS_MOMENT = 20;
+/** Seconds the fight belongs to him when he changes. */
+const TURNING = 1.8;
 const RED = new Color('#ff4a3a');
 const WHITE = new Color('#fff3df');
 const HEAL = new Color('#7dffb0');
@@ -73,6 +80,8 @@ interface Coming {
   lands: number;
   /** How many of its hits have left him. */
   gone: number;
+  /** What it piled up on him has been counted. */
+  stacked?: true;
 }
 /** Something he sent your way. */
 interface Shot { def: AttackDef; type: DamageType; from: Spot; start: number; length: number; bow: number; big: number; met?: boolean }
@@ -102,6 +111,8 @@ export function createFightView(stage: Stage): FightView {
   const circles = createCircles();
   circles.material.opacity = 0.13;
   const net = createNet();
+  const road = createRoad();
+  const figures = new FigureSky();
   const plane = new Group();
   const marks = new Marks();
   const front = new Marks();
@@ -109,15 +120,15 @@ export function createFightView(stage: Stage): FightView {
   const walker = new Walker();
   const ghosts = [new Walker(), new Walker()];
   const body = new Fighter();
-  net.renderOrder = 20;
+  net.renderOrder = road.renderOrder = 20;
   marks.mesh.renderOrder = 21;
   for (const ghost of ghosts) ghost.mesh.renderOrder = 22;
   walker.mesh.renderOrder = 23;
   front.mesh.renderOrder = 24;
   sparks.points.renderOrder = 25;
-  plane.add(net, marks.mesh, ...ghosts.map((ghost) => ghost.mesh), walker.mesh, front.mesh, sparks.points);
+  plane.add(net, road, marks.mesh, ...ghosts.map((ghost) => ghost.mesh), walker.mesh, front.mesh, sparks.points);
   camera.add(plane);
-  scene.add(backdrop.object, circles);
+  scene.add(backdrop.object, circles, figures.group);
 
   const look: StageLook = { ...LOOK };
   let size = { width: 390, height: 800 };
@@ -144,7 +155,13 @@ export function createFightView(stage: Stage): FightView {
   let side: 1 | -1 = 1;
   let swingSide: 1 | -1 = 1;
   let trailAt = 0;
-  const feel = { rage: 0, shake: 0, hurt: 0, flinch: 0, push: 0, dome: 0, dodge: 0, shield: 0, hp: 1, flare: 0, turn: 0, ready: 0, open: 0, dim: 0, poised: 0 };
+  /** Seconds left of the moment he changes. It goes on while you choose. */
+  let turning = 0;
+  /** What he stacked on himself falls off at this time. */
+  let stackedUntil = -Infinity;
+  /** How many turns he still gathers, and how far that has come. */
+  let gathered = 0;
+  const feel = { rage: 0, shake: 0, hurt: 0, flinch: 0, push: 0, dome: 0, dodge: 0, shield: 0, hp: 1, flare: 0, turn: 0, ready: 0, open: 0, dim: 0, poised: 0, fury: 0, gather: 0 };
   const bossAt = { x: 195, y: 500, scale: 30, floor: 300 };
   const you = { x: 195, y: 340 };
   const spot = new Vector3();
@@ -160,7 +177,7 @@ export function createFightView(stage: Stage): FightView {
     // His lower half dissolves behind you, so it needs no room of its own.
     const sunk = 0.7;
     // From his chin to the top of his weapon has to fit above the card, if there is room for that at all.
-    const [chin, top] = [0.515 * tall, 0.82 * tall];
+    const [chin, top] = (fight?.boss?.look.face ?? [0.515, 0.82]).map((share) => share * tall) as [number, number];
     const card = insets.bottom + CARD + 6;
     const above = roof - card;
     const fits = above > 70;
@@ -174,9 +191,13 @@ export function createFightView(stage: Stage): FightView {
     camera.far = distance + 60;
     camera.updateProjectionMatrix();
     circles.position.set(0, tall * 0.5, -10);
+    figures.group.position.set(0, tall * 0.62, -9);
+    figures.group.scale.setScalar((width / 2 / scale) * ((distance + 9) / distance));
     Object.assign(you, { x: width / 2, y: bottom + (fits ? WORDS : 0) });
     net.position.set(width / 2, you.y + HEIGHT * 0.5, 0);
     net.scale.setScalar(width / 2);
+    road.position.copy(net.position);
+    road.scale.copy(net.scale);
     const up = (y: number): number => (y - height / 2) / (height / 2);
     aura.y = up(bossAt.y);
     aura.radius = Math.max(0.45, (6 * scale) / (height / 2));
@@ -221,7 +242,7 @@ export function createFightView(stage: Stage): FightView {
     });
   };
   /** Numbers stand beside him, or they would hide what he is doing: your move above, your plain attack below. */
-  const beside = (kind: 'move' | 'plain'): Spot => [bossAt.x + bossAt.scale * 5.4, bossAt.y + bossAt.scale * (kind === 'move' ? 3 : -0.6)];
+  const beside = (kind: 'move' | 'plain'): Spot => [bossAt.x + bossAt.scale * 5.4, bossAt.y + bossAt.scale * (kind === 'move' ? 3 : fight?.boss?.fists ? 1.1 : -0.6)];
 
   /** Your light flies to him; what it does shows when it arrives. */
   function send(color: Color, weight: number, tail: number, land: (at: Spot) => void): void {
@@ -388,7 +409,14 @@ export function createFightView(stage: Stage): FightView {
         ripple([bossAt.x, bossAt.y], bossAt.scale * 6, 0.8, WARM, 1.2, 5);
         sparks.burst([bossAt.x, bossAt.y], few(26), bossAt.scale * 6, clock, 0.9, WARM, 11, 1.1);
         break;
+      case 'figure': {
+        const made = fight!.loadout.figures?.find(({ id }) => id === event.figure);
+        if (made) figures.show(made.recipe, clock);
+        break;
+      }
       case 'phase':
+        // With figures it already happened, while you were choosing.
+        if (fight!.loadout.figures) break;
         feel.rage = 1.8;
         feel.shake = 0.7;
         feel.turn += 3;
@@ -403,6 +431,20 @@ export function createFightView(stage: Stage): FightView {
   const dodging = (): boolean => !ending && ((act.what === 'dodge' && clock < act.until)
     || ((fight?.state?.evadeFor ?? 0) > 0 && coming !== undefined && coming.def.hits.length > 0 && clock > coming.lands - 0.3 && clock < lastHit(coming) + 0.3));
 
+  /** He changes for good. It shows at once, also while you choose; the engine reports it only with your next move. */
+  const changesNow = (before: FightState | undefined, state: FightState): boolean =>
+    fight?.loadout.figures !== undefined && before !== undefined && state.phase > before.phase;
+
+  /** What he piled up stays on him for as long as it protects him. */
+  function stack(): void {
+    if (!coming || clock < lastHit(coming) - 0.05 || coming.stacked) return;
+    coming.stacked = true;
+    const { always = [], onLand = [], hits } = coming.def;
+    for (const step of hits.length > 0 ? always : [...always, ...onLand]) {
+      if (step.do === 'armorFoe') stackedUntil = Math.max(stackedUntil, clock + step.ticks / TICKS_PER_SECOND);
+    }
+  }
+
   /** Follows what the engine says comes next, once the attack before it is over. */
   function expect(next: ComingAttack | undefined): void {
     if (coming && clock <= lastHit(coming) + 0.7) {
@@ -414,16 +456,80 @@ export function createFightView(stage: Stage): FightView {
     else coming = undefined;
   }
 
+  /** Seconds between his movement and you being hit. */
+  const flightFor = ({ motion, weight }: AttackDef): number => {
+    const acting = { motion, light: weight === 'minor' };
+    return fight?.boss?.flight(acting) ?? flightOf(acting);
+  };
+  const breathes = ({ motion }: AttackDef): boolean => motion === 'breath' || motion === 'beam';
+  /** Where an attack leaves him: his weapon, his fist, or the mouth of one who strikes with his fists. */
+  const source = (def: AttackDef): Spot => on(fight?.boss?.fists && breathes(def) ? 'free' : 'strike');
+
+  /** Turns he still only gathers, if he does. He goes one further in the middle of a turn, when he would have struck. */
+  const gathersFor = ({ def, lands }: Coming): number =>
+    (def.gathers ? Math.max(0, Math.round(((lands - clock) * TICKS_PER_SECOND - HIS_MOMENT) / TICKS_PER_TURN)) : 0);
+
+  /** Shows that he took one more turn of strength: light is drawn into his fist. */
+  function gather(): void {
+    const left = coming && !ending ? gathersFor(coming) : 0;
+    if (coming && left > 0 && left < gathered) {
+      const at = source(coming.def);
+      const color = typeColor(coming.def.hits[0]?.type ?? 'impact');
+      for (let i = 0; i < few(16); i++) {
+        const angle = sparks.random(0, 6.283), far = sparks.random(60, 110);
+        sparks.fly({ from: [at[0] + Math.cos(angle) * far, at[1] + Math.sin(angle) * far], to: at, start: clock + sparks.random(0, 0.35), length: 0.55, color, size: sparks.random(8, 14), light: 1.1, dies: true });
+      }
+    }
+    gathered = left;
+  }
+
+  /** A fist or a whole arm: nothing flies, the ground at your feet breaks up. */
+  function pound(def: AttackDef, wait: number): void {
+    const from = source(def);
+    const heavy = def.weight === 'deadly' ? 1.5 : def.weight === 'minor' ? 0.5 : 1;
+    const sweeps = def.motion === 'sweep' || def.motion === 'swing';
+    soon(wait, () => {
+      const at: Spot = [you.x, you.y + 4];
+      feel.shake = Math.max(feel.shake, 0.4 * heavy);
+      ripple(at, 80 * heavy, 0.5, WARM, 0.7, 4);
+      for (let i = 0; i < few(18 * heavy); i++) {
+        const way = sparks.random(-1, 1);
+        const start: Spot = sweeps ? [at[0] - 150 + 300 * (i / (18 * heavy)), at[1] + sparks.random(-6, 10)] : [at[0] + way * 34, at[1]];
+        sparks.fly({
+          from: start, to: [start[0] + (sweeps ? 60 : way * 80), start[1] + sparks.random(-10, 26)], start: clock + (sweeps ? 0.12 * (i / (18 * heavy)) : 0),
+          length: sparks.random(0.45, 0.8), color: i % 3 ? WARM : WHITE, size: sparks.random(6, 13), light: 0.9, bow: sparks.random(-40, 40), dies: true,
+        });
+      }
+    });
+    for (let i = 0; i < few(7); i++) sparks.fly({ from, to: [you.x + sparks.random(-40, 40), you.y + sparks.random(0, 20)], start: clock, length: wait + 0.06, color: WARM, size: 16, light: 0.8, dies: true });
+  }
+
+  /** Heat rolls over you as one broad wave. */
+  function blow(type: DamageType, from: Spot, length: number): void {
+    const color = typeColor(type);
+    for (let i = 0; i < few(26); i++) {
+      const aside = sparks.random(-1, 1);
+      sparks.fly({ from: [from[0] + aside * 8, from[1]], to: [you.x + aside * 130, you.y + sparks.random(-14, 40)], start: clock + sparks.random(0, 0.12), length: length + sparks.random(0, 0.25), color, size: sparks.random(22, 40), light: 0.45, dies: true });
+    }
+  }
+
   /** Lets go of what he struck, a little before it lands on you. */
   function release(one: Coming): void {
     const { def, lands } = one;
     if (def.hits.length === 0) return;
     const light = def.weight === 'minor';
-    const flight = flightOf({ motion: def.motion, light });
+    const flight = flightFor(def);
     while (one.gone < def.hits.length && clock >= lands + def.hits[one.gone]!.at / TICKS_PER_SECOND - flight) {
       const hit = def.hits[one.gone]!;
-      const from = on('strike');
+      const from = source(def);
       const arrives = lands + hit.at / TICKS_PER_SECOND;
+      if (fight?.boss?.fists) {
+        one.gone++;
+        feel.push = Math.max(feel.push, light ? 0.35 : 1);
+        if (breathes(def)) blow(hit.type, from, Math.max(0.08, arrives - clock));
+        else pound(def, Math.max(0.02, arrives - clock));
+        continue;
+      }
       const bow = def.motion === 'smash' ? 0 : light ? (one.gone % 2 ? 14 : -14) : 46;
       shots.push({ def, type: hit.type, from, start: clock, length: Math.max(0.08, arrives - clock), bow, big: light ? 0.55 : def.weight === 'deadly' ? 1.5 : 1 });
       one.gone++;
@@ -465,12 +571,12 @@ export function createFightView(stage: Stage): FightView {
   /** His pose says what he will do; the light on his weapon says which damage it is and that it is about to come. */
   function drawWarning(one: Coming): void {
     const { def, lands } = one;
-    const left = lands - flightOf({ motion: def.motion, light: def.weight === 'minor' }) - clock;
+    const left = lands - flightFor(def) - clock;
     if (def.hits.length === 0 || left < 0 || !holds(one)) return;
-    const near = 1 - clamp(left / strikesIn(def));
-    const at = on('strike');
+    const near = Math.max(1 - clamp(left / strikesIn(def)), 0.8 * feel.gather);
+    const at = source(def);
     marks.glow(at[0], at[1], 34 + 34 * near, typeColor(def.hits[0]!.type), 0.35 + 0.5 * near);
-    if (def.motion === 'smash') drawToss(left);
+    if (def.motion === 'smash' && !fight?.boss?.fists) drawToss(left);
   }
 
   /** The ball for a smash lies in his free hand and goes up just before. Where it comes down is where he hits it. */
@@ -489,7 +595,7 @@ export function createFightView(stage: Stage): FightView {
   function holds({ def, foe, lands }: Coming): boolean {
     const his = fight?.state?.foes.find(({ id }) => id === foe);
     const busy = his !== undefined && (his.openFor > 0 || his.readyFor > 0);
-    return !busy || clock > lands - flightOf({ motion: def.motion, light: def.weight === 'minor' }) - strikesIn(def);
+    return !busy || clock > lands - flightFor(def) - strikesIn(def);
   }
 
   function drawBossState(state: FightState | undefined, delta: number): void {
@@ -550,14 +656,18 @@ export function createFightView(stage: Stage): FightView {
     const state = fight?.state;
     const foe = state?.foes[0];
     const stance: Doing['stance'] = !foe ? 'idle' : foe.brokenFor > 0 ? 'broken' : foe.readyFor > 0 ? 'ready' : foe.openFor > 0 ? 'open' : 'idle';
-    if (!coming || !holds(coming)) return { stance };
+    const stones = clock < stackedUntil ? 4 : 0;
+    if (turning > 0) return { stance: 'turned', stones };
+    if (!coming || !holds(coming)) return { stance, stones };
     const { def, lands } = coming;
     const light = def.weight === 'minor';
-    const flight = flightOf({ motion: def.motion, light });
+    const left = gathersFor(coming);
+    if (left > 0) return { stance, stones, gathering: 1 - left / (def.gathers! + 1) };
+    const flight = flightFor(def);
     const windup = strikesIn(def) / (1 - HELD);
     const until = Math.min(lands - clock, strikesIn(def) + flight);
     return {
-      stance, holding: lands - clock > until,
+      stance, stones, holding: lands - clock > until,
       acting: { motion: def.motion, light, since: windup + flight - until, until, hits: def.hits.length ? def.hits.map((hit) => hit.at / TICKS_PER_SECOND) : [0] },
     };
   }
@@ -606,6 +716,9 @@ export function createFightView(stage: Stage): FightView {
     for (const one of later.filter(({ at }) => at <= clock)) one.run();
     later = later.filter(({ at }) => at > clock);
     if (coming) release(coming);
+    gather();
+    // Never in the middle of a blow.
+    if (turning > 0 && !(coming && coming.gone > 0 && clock < lastHit(coming))) turning -= delta;
     // Nothing is left hanging in the air while you choose.
     if (paused && feel.dim > 0.95 && shots.length + bolts.length + later.length === 0) { ripples = []; counts.clear(); sparks.clear(); }
 
@@ -617,6 +730,9 @@ export function createFightView(stage: Stage): FightView {
       feel[key] = follow(feel[key], 0, speed, step);
     }
     const guarding = (state?.guardFor ?? 0) > 0 && !ending && !paused;
+    const changed = fight.loadout.figures !== undefined && (state?.phase ?? 0) > 0 && !ending;
+    feel.fury = follow(feel.fury, turning > 0 ? 1 : changed ? 0.4 : 0, turning > 0 ? 7 : 1.6, delta);
+    feel.gather = follow(feel.gather, gathered > 0 ? 1 - gathered / ((coming?.def.gathers ?? 0) + 1) : 0, 5, delta);
     feel.dome = follow(feel.dome, guarding ? 0.6 : 0, guarding ? 14 : 7, delta);
     const aside = dodging();
     feel.poised = follow(feel.poised, (state?.evadeFor ?? 0) > 0 && !aside && !ending && !paused ? 1 : 0, 9, delta);
@@ -633,7 +749,7 @@ export function createFightView(stage: Stage): FightView {
       boss.act(bossDoes(), swingTime, delta);
       boss.setFocus(clock < 0 ? 0 : 1);
       boss.setGone(ending?.won ? smooth(0.7, 4.2, since) : clock < 0 ? 1 - smooth(-ARRIVAL, -0.15, clock) : 0);
-      boss.setRage(feel.rage + 0.55 * loom * (coming?.def.weight === 'deadly' ? 1.6 : 1) + 0.5 * feel.ready);
+      boss.setRage(feel.rage + 0.55 * loom * (coming?.def.weight === 'deadly' ? 1.6 : 1) + 0.5 * feel.ready + 1.1 * feel.fury + 0.5 * feel.gather);
       // Without joints of his own he still leans back for a blow and comes at you with it.
       const whole = boss.spot('strike', spot) ? 0.3 : 1;
       boss.group.rotation.set((-0.12 * loom + 0.16 * feel.push) * whole * breath - 0.07 * feel.flinch, 0.05 * feel.flinch * Math.sin(clock * 30) * breath, 0);
@@ -651,6 +767,7 @@ export function createFightView(stage: Stage): FightView {
       if (t >= 0 && t < 1) marks.ring(x, y, radius, Math.min(radius * 0.08, width * (1 - 0.5 * t)), color, light * (1 - t) ** 1.5 * quiet);
     }
     ripples = ripples.filter(({ start, length }) => clock < start + length);
+    figures.update(clock, calmTime, ending ? 0 : quiet);
     if (!ending && coming) drawWarning(coming);
     drawBossState(state, step);
     drawYou(state, shown);
@@ -660,6 +777,8 @@ export function createFightView(stage: Stage): FightView {
       const t = (clock - start) / STAYS;
       if (t >= 1) { counts.delete(kind); continue; }
       const pop = 1 + 0.25 * smooth(0.1, 0, t);
+      // His arms are where the numbers are.
+      if (boss?.fists) front.shade(x, y + 10 * (1 - (1 - t) ** 2), big * 1.15, 0.6 * smooth(1, 0.75, t) * quiet);
       front.number(value, x, y + 10 * (1 - (1 - t) ** 2), big * pop, color, smooth(1, 0.75, t) * quiet, light);
     }
     marks.commit();
@@ -678,11 +797,11 @@ export function createFightView(stage: Stage): FightView {
       ghost.mesh.visible = left > 0.02;
       if (ghost.mesh.visible) ghost.show(you.x + feel.dodge * (34 - 24 * i) + (i ? -20 : 20) * feel.poised, you.y, HEIGHT, figure, left * light * 0.8, 0, calmTime);
     });
-    net.material.opacity = (0.3 + 0.2 * feel.flare) * shown * (ending?.won ? 1 - smooth(1, 3, since) : 1);
+    net.material.opacity = road.material.opacity = (0.3 + 0.2 * feel.flare) * shown * (ending?.won ? 1 - smooth(1, 3, since) : 1);
 
     const threat = coming && coming.lands > clock && coming.def.weight === 'deadly';
-    aura.color.lerp(threat ? RED : new Color(GOLD), 1 - Math.exp(-3 * delta));
-    aura.strength = (0.05 + 0.04 * feel.rage + 0.05 * feel.open + 0.16 * feel.flare + (threat ? 0.05 : 0)) * shown;
+    aura.color.lerp(threat || changed ? RED : new Color(GOLD), 1 - Math.exp(-3 * delta));
+    aura.strength = (0.05 + 0.04 * feel.rage + 0.05 * feel.open + 0.16 * feel.flare + (threat ? 0.05 : 0) + 0.12 * feel.fury) * shown;
     ground.color.copy(feel.hurt > 0.2 ? RED : WARM);
     ground.strength = (0.03 + 0.08 * feel.hurt) * shown;
     look.exposure = LOOK.exposure * (1 + 0.4 * feel.flare);
@@ -728,11 +847,14 @@ export function createFightView(stage: Stage): FightView {
     later = [];
     sparks.clear();
     tossed = undefined;
+    figures.clear();
+    turning = gathered = 0;
+    stackedUntil = -Infinity;
     trailAt = statusAt = 0;
     act = { what: 'stand', until: 0 };
     side = 1;
     paused = false;
-    Object.assign(feel, { rage: 0, shake: 0, hurt: 0, flinch: 0, push: 0, dome: 0, dodge: 0, shield: 0, hp: 1, flare: 0, turn: 0, ready: 0, open: 0, dim: 0, poised: 0 });
+    Object.assign(feel, { rage: 0, shake: 0, hurt: 0, flinch: 0, push: 0, dome: 0, dodge: 0, shield: 0, hp: 1, flare: 0, turn: 0, ready: 0, open: 0, dim: 0, poised: 0, fury: 0, gather: 0 });
   }
 
   async function figureFor(name: string): Promise<BossFigure | undefined> {
@@ -768,7 +890,7 @@ export function createFightView(stage: Stage): FightView {
     async begin({ opponent, loadout, model }) {
       const mine = ++round;
       clear();
-      const boss = model ? await figureFor(model) : undefined;
+      const boss = model ? await figureFor(MODELS[model] ?? model) : undefined;
       if (mine !== round) return;
       fight = {
         opponent, loadout, boss, state: undefined,
@@ -776,6 +898,7 @@ export function createFightView(stage: Stage): FightView {
         abilities: new Map(loadout.abilities.flat().map((ability) => [ability.id, ability])),
       };
       net.visible = model === 'tennis-player';
+      road.visible = model === 'the-wall';
       if (boss) scene.add(boss.group);
       clock = -ARRIVAL;
       layout();
@@ -785,6 +908,8 @@ export function createFightView(stage: Stage): FightView {
       if (!fight) return;
       const before = fight.state;
       fight.state = state;
+      if (changesNow(before, state)) { turning = TURNING; feel.turn += 3; }
+      stack();
       expect(state.coming[0]);
       if ((before?.evadeFor ?? 0) <= 0 && state.evadeFor > 0) {
         side = side === 1 ? -1 : 1;
@@ -831,8 +956,8 @@ export function createFightView(stage: Stage): FightView {
       clear();
       stage.canvas.removeEventListener('pointerdown', tap);
       kept?.figure.dispose();
-      for (const thing of [marks, front, sparks, walker, ...ghosts, backdrop]) thing.dispose();
-      for (const thing of [circles, net]) { thing.geometry.dispose(); thing.material.dispose(); }
+      for (const thing of [marks, front, sparks, figures, walker, ...ghosts, backdrop]) thing.dispose();
+      for (const thing of [circles, net, road]) { thing.geometry.dispose(); thing.material.dispose(); }
       listeners.clear();
     },
   };
@@ -857,4 +982,23 @@ function createNet(): LineSegments<BufferGeometry, LineBasicMaterial> {
   const net = new LineSegments(geometry, new LineBasicMaterial({ color: new Color('#9fb4ff'), transparent: true, opacity: 0, blending: AdditiveBlending, depthTest: false, depthWrite: false }));
   net.frustumCulled = false;
   return net;
+}
+
+/** The road he guards, running from your feet towards him, measured like the net. */
+function createRoad(): LineSegments<BufferGeometry, LineBasicMaterial> {
+  const points: number[] = [];
+  const near = -0.34, far = 0.42;
+  /** `x` across the road, `t` from you to him, closer together the further away. */
+  const at = (x: number, t: number): readonly [number, number, number] => {
+    const away = 1 - (1 - t) ** 1.8;
+    return [x * (1.05 - 0.75 * away), near + (far - near) * away, 0];
+  };
+  const line = (a: readonly number[], b: readonly number[]): void => { points.push(...a, ...b); };
+  for (const x of [-1, -0.96, 0.96, 1]) line(at(x, 0), at(x, 1));
+  for (let i = 0; i < 7; i++) for (const x of [-0.02, 0, 0.02]) line(at(x, i / 7), at(x, (i + 0.5) / 7));
+  for (let i = 1; i < 12; i++) for (const x of [-1, 1]) line(at(x, i / 12), at(x * 1.12, i / 12));
+  const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3));
+  const road = new LineSegments(geometry, new LineBasicMaterial({ color: new Color('#ffb070'), transparent: true, opacity: 0, blending: AdditiveBlending, depthTest: false, depthWrite: false }));
+  road.frustumCulled = false;
+  return road;
 }

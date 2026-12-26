@@ -15,14 +15,18 @@ export interface Acting {
   hits: readonly number[];
 }
 
-/** `ready`: he waits for your blow to return it. `open`: this is the moment to hit him. */
-export type Stance = 'idle' | 'ready' | 'open' | 'broken' | 'won' | 'beaten';
+/** `ready`: he waits for your blow to return it. `open`: this is the moment to hit him. `turned`: from now on he fights differently. */
+export type Stance = 'idle' | 'ready' | 'open' | 'broken' | 'won' | 'beaten' | 'turned';
 
 export interface Doing {
   stance: Stance;
   acting?: Acting;
   /** Waits with his arm back, for as long as it takes. */
   holding?: boolean;
+  /** Builds up a blow over several turns: how far he is, from 0 to 1. */
+  gathering?: number;
+  /** Stones he has stacked on himself. */
+  stones?: number;
 }
 
 /** A body that can move. `P` is how this body describes a pose, in numbers that can be mixed. */
@@ -30,6 +34,10 @@ export interface Rig {
   readonly joints: readonly Joint[];
   /** A point that travels with a joint: where a blow starts, or the ball he throws up. */
   readonly spots: Readonly<Record<'strike' | 'free', { joint: number; at: Triple }>>;
+  /** `fists`: his blow is there itself, instead of something he sends. `free` is then his mouth. */
+  readonly blows?: 'fists';
+  /** Seconds between his movement and you being hit. Left out: `flightOf`. */
+  flight?(acting: Pick<Acting, 'motion' | 'light'>): number;
   /** Numbers that describe the pose at this moment. */
   pose(doing: Doing, time: number): readonly number[];
   /** Turns those numbers into places of the joints. */

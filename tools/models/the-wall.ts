@@ -1,4 +1,4 @@
-import { dropCrumbs, simplify, type Mesh, type Vec3 } from './mesh.ts';
+import { append, dropCrumbs, simplify, type Mesh, type Vec3 } from './mesh.ts';
 import {
   blend, block, carve, clamp, ellipsoid, hash, lerp, limb, noise, smoothstep, stoneAt, surface, within, type Shape,
 } from './shapes.ts';
@@ -6,6 +6,9 @@ import {
 /**
  * De Muur: a giant of stacked stone with a mountain ridge for shoulders, who
  * stands on the road with his arms folded. He does not attack. He just stays.
+ *
+ * There are two of him: with folded arms for the attempt of the first game, and
+ * with loose arms and four spare stones for the fight, where he does attack.
  */
 const mirror = ([x, y, z]: Vec3): Vec3 => [-x, y, z];
 
@@ -84,12 +87,48 @@ const wholeHead = within([0, 8.5, 1], 2.2, (x, y, z) => {
 const wholeRidge: Shape = (x, y, z) =>
   y < 6.5 ? 7.5 - y : melt(peaks, 0.25, x, y, z) + 0.22 * (noise(x * 2.2, y * 1.3, z * 2.2, 7) - 0.5);
 
-function parts(x: number, y: number, z: number) {
-  const body = blend(melt(torso, 0.7, x, y, z), melt(legs, 0.7, x, y, z), 0.8);
-  const arms = Math.min(melt(upperArms, 0.4, x, y, z), lowerForearm(x, y, z), upperForearm(x, y, z));
-  const ridge = wholeRidge(x, y, z), hands = allHands(x, y, z), head = wholeHead(x, y, z);
-  return { body, ridge, arms, hands, head };
-}
+type Parts = (x: number, y: number, z: number) => { body: number; ridge: number; arms: number; hands: number; head: number };
+
+const bodyAt = (x: number, y: number, z: number): number => blend(melt(torso, 0.7, x, y, z), melt(legs, 0.7, x, y, z), 0.8);
+
+const folded: Parts = (x, y, z) => ({
+  body: bodyAt(x, y, z), ridge: wholeRidge(x, y, z), hands: allHands(x, y, z), head: wholeHead(x, y, z),
+  arms: Math.min(melt(upperArms, 0.4, x, y, z), lowerForearm(x, y, z), upperForearm(x, y, z)),
+});
+
+/**
+ * Held out sideways, so they can go anywhere from there, and high enough to stay out of the mist around
+ * his feet. The joints are in `src/bosses/wall-moves.ts`.
+ */
+const ELBOW: Vec3 = [6.5, 5.9, 0.4];
+const FIST: Vec3 = [9.9, 4.5, 1];
+const looseArm: Shape[] = [
+  limb([3.75, 7.1, 0.1], ELBOW, 1.35, 1.05),
+  limb(ELBOW, [lerp(ELBOW[0], FIST[0], 0.75), lerp(ELBOW[1], FIST[1], 0.75), lerp(ELBOW[2], FIST[2], 0.75)], 1.15, 1.0),
+];
+/** The fist as if his arm points up: knuckles on top, fingers in front. */
+const uprightFist: Shape[] = [
+  block([0, 0, 0], [1.05, 1.05, 0.95], 0.4),
+  ...[-0.72, -0.24, 0.24, 0.72].map((x) => block([x, 0.55 - 0.1 * Math.abs(x), 0.72], [0.23, 0.68, 0.46], 0.16)),
+];
+const uprightThumb = block([0.5, -0.35, 1.2], [0.72, 0.26, 0.28], 0.18, [0, 0, 0.2]);
+const looseFist: Shape = (x, y, z) => {
+  const [dx, dy, dz] = [FIST[0] - ELBOW[0], FIST[1] - ELBOW[1], FIST[2] - ELBOW[2]];
+  const length = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dy);
+  const [px, py, pz] = [x - FIST[0], y - FIST[1], z - FIST[2]];
+  const along = (px * dx + py * dy + pz * dz) / length;
+  const across = (-px * dy + py * dx) / flat;
+  const front = pz * (flat / length) - ((px * dx + py * dy) / flat) * (dz / length);
+  return Math.min(melt(uprightFist, 0.05, across, along, front), uprightThumb(across, along, front));
+};
+const loose: Parts = (x, y, z) => {
+  const side = Math.abs(x);
+  return {
+    body: bodyAt(x, y, z), ridge: wholeRidge(x, y, z), head: wholeHead(x, y, z),
+    arms: melt(looseArm, 0.4, side, y, z),
+    hands: looseFist(side, y, z),
+  };
+};
 
 /** One stone of the body: groove, its own thickness and flat faces struck off it. */
 function masonry(x: number, y: number, z: number, scale: number, calm: number): { depth: number; seam: number } {
@@ -107,7 +146,7 @@ function masonry(x: number, y: number, z: number, scale: number, calm: number): 
   return { depth: calm * (groove - thickness + 0.5 * scale * clamp(struck, 0, 0.45)), seam };
 }
 
-const shape: Shape = (x, y, z) => {
+const stones = (parts: Parts): Shape => (x, y, z) => {
   const { body, ridge, arms, hands, head } = parts(x, y, z);
   const trunk = body, mass = blend(trunk, ridge, 0.5);
   const fine = blend(hands, head, 0.05);
@@ -125,9 +164,9 @@ const shape: Shape = (x, y, z) => {
 const TRUNK_STONE = 1.5;
 const ARM_STONE = 1.15;
 
-export async function theWall(): Promise<Mesh> {
-  const mesh = surface(shape, {
-    low: [-6.6, -2.6, -3.6], high: [6.6, 13, 4.4], cell: 0.082, slack: 0.75,
+const carved = (parts: Parts, reach: number): Mesh => {
+  const mesh = surface(stones(parts), {
+    low: [-reach, -2.6, -3.6], high: [reach, 13, 4.4], cell: 0.082, slack: 0.75,
     describe: (x, y, z) => {
       const { body, ridge, arms, hands, head } = parts(x, y, z);
       const front = Math.min(hands, head), trunk = Math.min(body, ridge);
@@ -142,5 +181,26 @@ export async function theWall(): Promise<Mesh> {
     },
   });
   mesh.eyes.push([-EYE[0], EYE[1], lerp(EYE[2], 2.2, 0.3), 1, 1], [EYE[0], EYE[1], lerp(EYE[2], 2.2, 0.3), 1, 1]);
-  return simplify(dropCrumbs(mesh, 400), 84000);
+  return mesh;
+};
+
+export const theWall = async (): Promise<Mesh> => simplify(dropCrumbs(carved(folded, 6.6), 400), 84000);
+
+/** Beside him, out of the way, until he stacks them on himself: two for his shoulders, his chest and his belly. */
+export const SPARE_STONES: readonly { at: Vec3; half: Vec3 }[] = [
+  { at: [-17, 8, 0], half: [1.4, 1.2, 0.55] },
+  { at: [17, 8, 0], half: [1.4, 1.2, 0.55] },
+  { at: [-17, 3, 0], half: [2.1, 1.3, 0.55] },
+  { at: [17, 3, 0], half: [1.9, 1.1, 0.55] },
+];
+
+export async function theWallThatFights(): Promise<Mesh> {
+  const mesh = dropCrumbs(carved(loose, 12), 400);
+  SPARE_STONES.forEach(({ at, half }, i) => {
+    const rough = block(at, half, 0.3, [0, 0, 0.08 * (i % 2 ? -1 : 1)]);
+    const stone: Shape = (x, y, z) => rough(x, y, z) + 0.3 * (noise(x * 0.9, y * 0.9, z * 0.9, 21 + i) - 0.5) + 0.07 * (noise(x * 3.1, y * 3.1, z * 3.1, 9) - 0.5);
+    const [low, high] = [-1, 1].map((sign) => at.map((v, k) => v + sign * (half[k]! + 0.5)) as unknown as Vec3) as [Vec3, Vec3];
+    append(mesh, surface(stone, { low, high, cell: 0.082, slack: 0.5, describe: () => ({ part: 0, sway: 0, mark: 0 }) }));
+  });
+  return simplify(mesh, 92000);
 }
