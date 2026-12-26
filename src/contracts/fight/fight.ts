@@ -11,6 +11,8 @@ export type Command =
   | { do: 'ability'; slot: Slot }
   | { do: 'dodge' }
   | { do: 'burst' }
+  /** The move of a turn in which the player only catches breath. Giving no move is the same. */
+  | { do: 'rest' }
   | { do: 'target'; foe: FoeId }
   | { do: 'giveUp' };
 
@@ -67,6 +69,11 @@ export interface ComingAttack {
 /** Everything the screens may show. A new object every step; never changed afterwards. */
 export interface FightState {
   tick: Ticks;
+  /**
+   * The turn that is going on, counted from 1. While `choosing` the move for it can still be given, with the
+   * next step: the screens stop the clock then.
+   */
+  turn: { number: number; choosing: boolean };
   timeLeft: Ticks;
   phase: number;
   hp: number; maxHp: number;
@@ -100,6 +107,8 @@ export interface FightState {
 
 export type FightEvent =
   | { type: 'used'; ability: AbilityId; slot: Slot | 'burst'; linked: boolean }
+  /** A new turn has begun: always the first event of a turn. */
+  | { type: 'turn'; number: number }
   | { type: 'refused'; slot: Slot; why: NotNow }
   /** `ability`: or 'basic', 'reaction', 'burst-…', or 'status' for damage over time, which comes once a second. */
   | { type: 'damage'; to: FoeId; amount: number; damage: DamageType; crit: boolean; ability?: AbilityId; resisted: 'weak' | 'normal' | 'strong' }
