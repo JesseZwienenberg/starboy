@@ -1,13 +1,14 @@
 /** Zinnen die uit feiten worden gemaakt: de uitleg achteraf, orders en beloningen. */
 import type {
   AttemptResult, BuildChange, Cause, EarnedReward, EffectSource, Explanation, Finding, Force, Lesson, LinkId, Order, PartId,
-  PointColor, Reward, Share, TraitId,
+  PointColor, Reward, Share,
 } from '../contracts/index.ts';
 import { challengeTexts } from './challenge-texts.ts';
 import { discoveryTexts } from './discovery-texts.ts';
 import { itemTexts } from './item-texts.ts';
+import { ruleBecause, ruleQuestion } from './rules.ts';
 import { bigStarTexts, duoStarTexts, hardeningTexts, smallKindTexts } from './stars.ts';
-import { forces, links, parts, traits } from './words.ts';
+import { forces, links, parts } from './words.ts';
 
 const percent = (share: Share): string => `${Math.round(share * 100)}%`;
 /** A record or a near miss must never round up to the end. */
@@ -30,26 +31,6 @@ function sourceName(source: EffectSource): string {
   }
 }
 
-const TRAIT_CLAUSES: Readonly<Record<TraitId, string>> = {
-  shortageHurts: 'omdat elk tekort hier extra hard aankomt',
-  shortageBuilds: 'en elk tekort deed meer pijn dan het vorige',
-  returnsOverflow: 'omdat wat je te veel gaf als extra vraag terugkwam',
-  linksOff: 'omdat je onderdelen niets aan elkaar doorgaven',
-  rowReversed: 'omdat je rij hier andersom werkt',
-  tiring: 'omdat werken hier sneller moe maakt',
-  poorRest: 'omdat pauzeren en Rust hier minder helpen',
-  fatigueStays: 'omdat niemand tussen de fases kon herstellen',
-  emptyStart: 'omdat je zonder voorraad begon',
-  frozenUntil: 'omdat bijna alles nog stilstond',
-  stockSize: 'omdat er te weinig in je voorraad paste',
-  stockLeaks: 'omdat je voorraad onderweg weglekte',
-  reserveSize: 'en je begon met minder Reserve om dat op te vangen',
-  demandScale: 'omdat er extra veel werd gevraagd',
-  demandGrows: 'omdat het elke fase zwaarder werd',
-  partOut: 'omdat er een onderdeel thuisbleef',
-  ordersLimited: 'omdat niet al je orders meetelden',
-};
-
 /** Who should have made it, and why that was not enough. */
 function tooLittle(makers: Extract<Cause, { cause: 'tooLittleMade' }>['makers'], won: boolean): string {
   if (makers.length === 0) return 'omdat niemand in je rij dat maakt';
@@ -68,13 +49,19 @@ function because(why: Cause, won = false): string {
     case 'tooLittleMade': return tooLittle(why.makers, won);
     case 'link': return `omdat ${link(why.link)} van ${part(why.giver)} ${part(why.receiver)} hier in de weg zat`;
     case 'order': return `omdat je ${ORDINALS[why.order] ?? 'laatste'} order hier verkeerd uitpakte`;
-    case 'trait': return TRAIT_CLAUSES[why.trait];
+    case 'trait': return ruleBecause(why.rule);
     case 'effect': return `omdat ${sourceName(why.source)} je hier meer kostte dan opleverde`;
-    case 'stockFull': return `omdat er in fase ${why.lostInPhase + 1} te veel van verloren ging: je voorraad zat vol`;
+    case 'stockFull': return `omdat er in fase ${why.lostInPhase + 1} wat verloren ging: je voorraad was vol`;
   }
 }
 
+/** "de Kracht die", "het Tempo dat". */
+const theForce = (id: Force): string => `${id === 'tempo' ? 'het' : 'de'} ${force(id)} ${id === 'tempo' ? 'dat' : 'die'}`;
+
 export function finding({ phase, force: short, why }: Finding): string {
+  if (why.cause === 'stockFull') {
+    return `In fase ${phase + 1} miste je ${theForce(short)} in fase ${why.lostInPhase + 1} verloren ging, omdat je voorraad vol was: lever later, of maak meer ruimte.`;
+  }
   return `In fase ${phase + 1} kwam je ${force(short)} tekort, ${because(why)}.`;
 }
 
@@ -115,9 +102,9 @@ function question({ phase, force: short, why }: Finding): string {
     case 'tooLittleMade': return `Waar kan er meer ${force(short)} vandaan komen in ${where}?`;
     case 'link': return `Wie kan ${link(why.link)} van ${part(why.giver)} wel goed gebruiken?`;
     case 'order': return `Op welk moment zou je ${ORDINALS[why.order] ?? 'laatste'} order wel goed uitpakken?`;
-    case 'trait': return `Welke build heeft geen last van de regel “${traits[why.trait].name}”?`;
+    case 'trait': return ruleQuestion(why.rule, short, phase);
     case 'effect': return `In welke rij verdient ${sourceName(why.source)} zijn prijs wel terug?`;
-    case 'stockFull': return `Waar had je dat overschot uit fase ${why.lostInPhase + 1} voor kunnen gebruiken?`;
+    case 'stockFull': return `Wie zou er in fase ${why.lostInPhase + 1} best even mogen rusten?`;
   }
 }
 

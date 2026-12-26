@@ -3,7 +3,7 @@
  * Dutch. Other folders never contain Dutch: they ask for a text by id.
  */
 import type { Explanation, Finding, Lesson } from './explanation.ts';
-import type { TraitId } from './challenge.ts';
+import type { Trait } from './challenge.ts';
 import type { ActivityId } from './day.ts';
 import type { LinkId } from './parts.ts';
 import type { EarnedReward } from './progress.ts';
@@ -30,7 +30,6 @@ export interface Texts {
   parts: Readonly<Record<PartId, Named>>;
   links: Readonly<Record<LinkId, Named>>;
   terms: Readonly<Record<TermId, Named>>;
-  traits: Readonly<Record<TraitId, Named>>;
   activities: Readonly<Record<ActivityId, string>>;
   momentShapes: Readonly<Record<MomentShape, string>>;
   importProblems: Readonly<Record<ImportProblem, string>>;
@@ -47,6 +46,8 @@ export interface Texts {
   /** Buttons, headings and the steps of the first quarter of an hour. */
   ui: Readonly<Record<string, string>>;
 
+  /** A mean rule, in words that follow its numbers and when it counts. */
+  rule(rule: Trait): Named;
   /** The one sentence at the top of the result. */
   mainSentence(explanation: Explanation, won: boolean): string;
   finding(finding: Finding): string;

@@ -89,3 +89,4 @@ Wat de briefing openliet, één regel per keuze.
 - Verandert een regel van de motor, dan krijg je alle punten terug en blijft staan wat je bereikt of gewonnen hebt.
 - Een bewaard spel dat niet open wil wordt nooit overschreven: je ziet een melding en je voortgang blijft staan.
 - Muziek en geluid worden op de telefoon zelf gemaakt; er hoeft geen geluidsbestand te laden.
+- Een gemene regel krijgt zijn naam en uitleg uit de echte getallen (`src/content/rules.ts`): te weinig ruimte heet anders dan extra ruimte. De uitslag noemt nooit een naam die niet bij de uitdaging staat.

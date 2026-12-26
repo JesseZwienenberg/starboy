@@ -4,7 +4,7 @@
  */
 import type { AttemptResult } from './attempt.ts';
 import type { EffectSource } from './build.ts';
-import type { TraitId } from './challenge.ts';
+import type { Trait } from './challenge.ts';
 import type { LinkId } from './parts.ts';
 import type { Force, PartId, Share } from './vocabulary.ts';
 
@@ -16,7 +16,8 @@ export type Cause =
   /** What a part passed on did more harm than good. */
   | { cause: 'link'; giver: PartId; receiver: PartId; link: LinkId }
   | { cause: 'order'; order: number }
-  | { cause: 'trait'; trait: TraitId }
+  /** A mean rule of the challenge, with its numbers. */
+  | { cause: 'trait'; rule: Trait }
   /** The price of a star or an item. */
   | { cause: 'effect'; source: EffectSource }
   /** Too much was made earlier and lost, and it was missing here. */

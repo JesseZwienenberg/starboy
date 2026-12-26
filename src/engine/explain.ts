@@ -59,9 +59,9 @@ export function explain(input: AttemptInput, previous?: PreviousAttempt): Explan
   for (const source of distinctSources(loadout)) {
     consider({ cause: 'effect', source }, { loadout: withoutSource(loadout, source), challenge });
   }
-  for (const trait of new Set(challenge.traits.map((one) => one.trait))) {
-    consider({ cause: 'trait', trait }, {
-      loadout, challenge: { ...challenge, traits: challenge.traits.filter((one) => one.trait !== trait) },
+  for (const rule of new Map(challenge.traits.map((one) => [one.trait, one])).values()) {
+    consider({ cause: 'trait', rule }, {
+      loadout, challenge: { ...challenge, traits: challenge.traits.filter((one) => one.trait !== rule.trait) },
     });
   }
   const lostInPhase = mostOverflow(log.ticks, f, phase);
