@@ -43,6 +43,7 @@ Wat de briefing openliet, één regel per keuze.
 - Nieuw gevecht: elk sterrenbeeld gaat over hooguit drie soorten kleine sterren, zodat de weg die je kiest ook een keuze is.
 - Nieuw gevecht: elke soort ster heeft een eigen vorm (ring, ruit, driehoek, twee kleuren), niet alleen een eigen kleur.
 - Nieuw gevecht: kies je een ster buiten bereik, dan tekent de hemel de kortste weg erheen in goud. Dat is een route, geen advies.
+- Tweede proef: in elk gebied kost de eerste grote ster 3 punten en de tweede 5, en ze liggen aan een zijtak, zodat je nooit door een regel met een prijs heen moet.
 
 ## Motor
 
@@ -151,3 +152,5 @@ Wat de briefing openliet, één regel per keuze.
 - De oplopende bonus van de keten vervalt; doorgeven blijft. Twee soorten combo's tegelijk is te veel om te volgen.
 - Een baas mag op je reageren, maar alleen op wat je zelf ziet en met een regel die er vooraf staat.
 - De tweede proef krijgt een eigen adres, zodat de eerste blijft zoals Jesse hem speelde.
+- De kleine boog van de tweede proef: elke stap geeft hetzelfde, namelijk 2 punten, één sterrenbeeld en één item. Dan hoef je maar één regel te onthouden.
+- De tekst van een tweesprong begint met de naam van het teken op de knop ("Na een Uithaal"), zodat je niets hoeft te vertalen.
