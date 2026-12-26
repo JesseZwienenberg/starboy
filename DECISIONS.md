@@ -171,3 +171,4 @@ Wat de briefing openliet, één regel per keuze.
 - In het bouwscherm zie je bij elke keuze alleen de eigenschappen die veranderen, met was en wordt. Er staat nergens of dat goed is tegen deze baas.
 - De tweede proef heeft een eigen opslag. Bewaard wordt alleen hoe ver je kwam; wat je daarmee verdiende, leidt het spel daaruit af.
 - De oefengevechten van de tweede proef gebruiken één vaste build, los van wat je zelf hebt gebouwd. De laatste twee gaan over sterrenbeelden en over een baas die op je let.
+- De drie beginbuilds van de tweede proef gebruiken precies de 12 beginpunten en alleen sterrenbeelden die iedereen kent, dus zonder iets te verdienen kun je er meteen mee vechten.
