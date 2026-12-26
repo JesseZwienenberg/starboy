@@ -32,6 +32,11 @@ const REACH = 0.2;
 const HEIGHT = 64;
 /** What the engine calls your plain attack. Damage without any ability is a status that keeps working. */
 const BASIC = 'basic';
+/** Seconds in which hits of one kind are added up, and pixels for the numbers. */
+const ADD_UP = 0.5;
+const LANE = 27;
+/** Room for the line under the warning, the rise of a number and half its height. */
+const BELOW_WORDS = 24 + 14 + 18;
 const RED = new Color('#ff4a3a');
 const WHITE = new Color('#fff3df');
 const HEAL = new Color('#7dffb0');
@@ -57,7 +62,8 @@ interface Coming {
 /** Something he sent your way. */
 interface Shot { def: AttackDef; type: DamageType; from: Spot; start: number; length: number; bow: number; big: number; met?: boolean }
 interface Ripple { x: number; y: number; start: number; length: number; reach: number; width: number; color: Color; light: number }
-interface Count { value: number; lane: number; x: number; y: number; start: number; size: number; color: Color; light: number }
+/** `kind`: numbers of one kind that follow each other quickly become one number. */
+interface Count { kind: string; value: number; born: number; lane: number; x: number; y: number; start: number; size: number; color: Color; light: number }
 
 interface Fighting {
   opponent: OpponentDef;
@@ -177,13 +183,23 @@ export function createFightView(stage: Stage): FightView {
   };
   const soon = (after: number, run: () => void): void => { later.push({ at: clock + after, run }); };
   const doing = (what: Act, length: number): void => { act = { what, until: clock + length }; };
-  const count = (value: number, at: Spot, sizeOf: number, color: Color, light = 1): void => {
+  const count = (kind: string, value: number, at: Spot, sizeOf: number, color: Color, light = 1): void => {
     if (value < 0.5) return;
-    // Above each other, so that two numbers at once stay readable.
-    const taken = counts.filter((other) => clock - other.start < 0.7 && Math.abs(other.x - at[0]) < 60).map((other) => other.lane);
+    const same = counts.find((other) => other.kind === kind && clock - other.born < ADD_UP);
+    if (same) {
+      same.value += value;
+      if (sizeOf >= same.size) Object.assign(same, { size: sizeOf, color, light });
+      same.start = clock;
+      return;
+    }
+    // Above each other and never behind the words at the top; what does not fit there goes below.
+    const x = clamp(at[0], 34, size.width - 34);
+    const highest = size.height - insets.top - BELOW_WORDS;
+    const taken = counts.filter((other) => Math.abs(other.x - x) < 60).map((other) => other.lane);
+    const above = Math.max(0, Math.floor((highest - at[1]) / LANE));
     let lane = 0;
-    while (taken.includes(lane)) lane++;
-    counts.push({ value, x: clamp(at[0], 34, size.width - 34), y: at[1] + lane * 27, lane, start: clock, size: sizeOf, color, light });
+    while (taken.includes(lane)) lane = lane >= above ? -1 : lane < 0 ? lane - 1 : lane + 1;
+    counts.push({ kind, value, born: clock, x, y: Math.min(highest, at[1]) + lane * LANE, lane, start: clock, size: sizeOf, color, light });
   };
 
   /** Numbers stand beside him, or they would hide what he is doing. */
@@ -211,7 +227,7 @@ export function createFightView(stage: Stage): FightView {
       feel.flinch = Math.max(feel.flinch, weight + (event.crit ? 0.35 : 0));
       const hard = event.resisted === 'strong';
       const small = event.ability === BASIC ? 0.72 : 1;
-      count(event.amount, column(), ((hard ? 18 : 22) + 14 * weight + (event.crit ? 8 : 0)) * small, event.crit ? WHITE : color.clone().lerp(WHITE, hard ? 0 : 0.35), hard ? 0.55 : strong ? 1.5 : 1.05);
+      count(event.damage, event.amount, column(), ((hard ? 18 : 22) + 14 * weight + (event.crit ? 8 : 0)) * small, event.crit ? WHITE : color.clone().lerp(WHITE, hard ? 0 : 0.35), hard ? 0.55 : strong ? 1.5 : 1.05);
       // He stands ready: part of it bounces off his racket.
       if (feel.ready > 0.5) {
         const racket = on('strike');
@@ -317,7 +333,7 @@ export function createFightView(stage: Stage): FightView {
           feel.hurt = Math.max(feel.hurt, 0.3 + 0.7 * pain);
           feel.shake = Math.max(feel.shake, 0.15 + pain);
           if (state.evadeFor <= 0 && state.guardFor <= 0) doing('hurt', 0.16 + 0.35 * pain);
-          count(event.hp, [at[0] + 40, at[1] + 26], 19 + 16 * pain, RED, 1.35);
+          count('hurt', event.hp, [at[0] + 40, at[1] + 26], 19 + 16 * pain, RED, 1.35);
           sparks.burst(at, few(8 + 26 * pain), 44 + 60 * pain, clock, 0.6, color, 10, 1.1);
           if (pain > 0.4) ripple(at, 110, 0.5, RED, 0.9, 5);
         }
@@ -329,7 +345,7 @@ export function createFightView(stage: Stage): FightView {
       case 'healed': {
         if (event.hp < state.maxHp * 0.012) break;
         const [x, y] = heart();
-        count(event.hp, [x - 44, y + 26], 20, HEAL, 1.1);
+        count('healed', event.hp, [x - 44, y + 26], 20, HEAL, 1.1);
         for (let i = 0; i < few(12); i++) {
           const dx = sparks.random(-26, 26);
           sparks.fly({ from: [x + dx, you.y - 4], to: [x + dx * 0.4, y + sparks.random(20, 60)], start: clock + sparks.random(0, 0.3), length: 0.7, color: HEAL, size: sparks.random(6, 12), light: 1 });
@@ -650,7 +666,7 @@ export function createFightView(stage: Stage): FightView {
     for (const [type, drip] of dripping) {
       if (clock - drip.since < 0.8) continue;
       dripping.delete(type);
-      count(drip.amount, [bossAt.x + bossAt.scale * 5, bossAt.y - 22], 16, typeColor(type), 0.9);
+      count(type, drip.amount, column(), 16, typeColor(type), 0.9);
     }
 
     const { state, boss } = fight;
