@@ -19,6 +19,10 @@ const RECIPES: Record<string, Recipe> = {
     make: async () => (await import('./the-wall.ts')).theWall(),
     sky: { seed: 33, count: 230, apart: 0.62 },
   },
+  'the-wall-fight': {
+    make: async () => (await import('./the-wall.ts')).theWallThatFights(),
+    sky: { seed: 35, count: 290, apart: 0.62 },
+  },
   'empty-page': {
     make: async () => (await import('./empty-page.ts')).emptyPage(),
     sky: { seed: 34, count: 230, apart: 0.55, skip: (part) => part === 1 || part === 2 },

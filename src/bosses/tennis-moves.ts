@@ -77,7 +77,10 @@ const open = pose({ step: [0, 0.3, 0.2], chest: [0.4, 0.12, 0.12], head: [-0.2, 
 const broken = pose({ step: [0.5, -0.6, -1.2], chest: [-0.35, 0.3, -0.28], head: [-0.35, 0.2, -0.3], hand: [-5.1, 4.2, 1], elbow: [-0.6, -0.6, 0], racket: [-0.85, 0.2, 0.45], free: [4.9, 5.9, 1.2], freeElbow: [0.6, -0.8, 0] });
 const cheer = pose({ step: [0, 0.3, 0], chest: [-0.15, 0.1, 0], head: [-0.25, 0, 0], hand: [-3.4, 8.8, 0.8], racket: [-0.15, 0.98, 0], free: [3.3, 7, 2], freeElbow: [1, -0.8, 0] });
 
-const STANCES: Readonly<Record<Stance, readonly number[]>> = { idle, ready, open, broken, won: cheer, beaten: broken };
+/** He points his racket at you: now it is serious. */
+const turned = pose({ step: [0, 0.4, 0.8], chest: [0.1, -0.3, 0], head: [0.12, 0.25, 0], hand: [-3.2, 6.6, 3.6], racket: [-0.1, 0.55, 0.8], strings: [0.3, 0.8, -0.5], free: [3.8, 3.4, 1.4] });
+
+const STANCES: Readonly<Record<Stance, readonly number[]>> = { idle, ready, open, broken, won: cheer, beaten: broken, turned };
 
 /** From the start of the windup to after the blow. The big ones hold still just before it: that is when you act. */
 const HEAVY: Readonly<Record<AttackMotion, readonly Key[]>> = {
@@ -115,7 +118,7 @@ function rally({ since, until, hits }: Acting, flight: number): readonly number[
 const FOLLOW = 0.55;
 
 function goal({ stance, acting }: Doing): readonly number[] {
-  if (stance === 'broken' || stance === 'beaten' || stance === 'won' || !acting) return STANCES[stance];
+  if (stance === 'broken' || stance === 'beaten' || stance === 'won' || stance === 'turned' || !acting) return STANCES[stance];
   const flight = flightOf(acting);
   const late = -acting.until - (acting.hits.at(-1) ?? 0) + flight;
   // Taking his stance is no blow: he keeps it.
