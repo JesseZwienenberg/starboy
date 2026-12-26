@@ -1,0 +1,34 @@
+import type { PartId } from '../vocabulary.ts';
+
+/** The fight runs in steps of a tenth of a second. Every duration in data is in ticks. */
+export const TICKS_PER_SECOND = 10;
+export type Ticks = number;
+
+/** What the player calls an element. The ids are those of the old parts, so saved games stay readable. */
+export type ElementId = PartId;
+
+/** Every element has its own type. Bosses use the same six. */
+export const DAMAGE_TYPES = ['impact', 'fire', 'water', 'venom', 'dream', 'spice'] as const;
+export type DamageType = (typeof DAMAGE_TYPES)[number];
+
+/** What a damage type leaves behind on a foe once it has built up far enough. One per type, in the same order. */
+export const STATUS_IDS = ['cracked', 'burning', 'soaked', 'poisoned', 'drowsy', 'seasoned'] as const;
+export type StatusId = (typeof STATUS_IDS)[number];
+
+/** What a boss can do to the player. */
+export const AILMENT_IDS = ['bleeding', 'scorched', 'chilled', 'heavy', 'doubt', 'exposed'] as const;
+export type AilmentId = (typeof AILMENT_IDS)[number];
+
+/** The layers that stand between an attack and your life, in the order in which a hit meets them. */
+export const DEFENCE_LAYERS = ['evasion', 'guard', 'armor', 'resist', 'delay', 'shield'] as const;
+export type DefenceLayer = (typeof DEFENCE_LAYERS)[number];
+
+/** Breath comes back by itself. Focus only comes from doing things well. */
+export type Resource = 'breath' | 'focus';
+
+/** Ids in data files. They end up in saved games: never rename or reuse one. */
+export type AbilityId = string;
+export type TwistId = string;
+export type ReactionId = string;
+export type AttackId = string;
+export type FoeId = string;
