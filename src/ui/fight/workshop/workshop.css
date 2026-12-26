@@ -21,7 +21,6 @@
 .starboy .slot.empty-slot { border-style: dashed; background: none; color: var(--gold); }
 .shop-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .starboy .shop-ways .button { min-height: 48px; padding: 6px 10px; font-size: 15px; }
-.mark { flex: none; display: block; fill: currentcolor; }
 .recipe { display: inline-flex; align-items: center; gap: 5px; color: #ffe2b0; }
 .shop-ability .mark, .sign-tag .mark, .have .mark { color: #ffe2b0; }
 .starboy .bad { color: var(--bad); }

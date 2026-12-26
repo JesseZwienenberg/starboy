@@ -4,17 +4,18 @@ import { h, type Child } from '../../dom.ts';
 import type { Layer } from '../../layers.ts';
 import { partColor, sign } from '../../signs.ts';
 import { kindOf } from '../answers.ts';
-import { rounded, turns } from '../describe.ts';
+import { percent, rounded, turns } from '../describe.ts';
 import { signMark } from '../signs.ts';
 import type { Desk } from './desk.ts';
 
 /** What a step of the arc brings, in words. */
 export function gives(desk: Desk, { points = 0, figures = [], items = [] }: TrialReward): string {
   const { t } = desk;
-  return [
+  const list = [
     ...(points > 0 ? [t(points === 1 ? 'shop.gives.point' : 'shop.gives.points', { n: points })] : []),
     ...figures.map((id) => t('shop.gives.figure', { name: desk.figureName(id) })), ...items.map((id) => t('shop.gives.item', { name: desk.itemName(id) })),
-  ].join(t('shop.and'));
+  ];
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')}${t('shop.and')}${list.at(-1)!}` : list.join('');
 }
 const earnedBy = (desk: Desk, step: TrialStep | undefined) =>
   (step ? desk.t(`shop.earn.${step.at * 100}`, { boss: desk.kit.input.texts.opponents[step.boss]!.name }) : desk.t('shop.earn.star'));
@@ -106,6 +107,7 @@ export function figuresPage(desk: Desk): Layer {
           } },
         }, h('span', { class: 'pick-top' }, h('b', { class: 'grow' }, desk.figureName(figure.id)), desk.recipe(figure, 22)),
         h('span', { class: 'soft' }, kit.texts.figures?.[figure.id]?.line),
+        (figure.gives.strength ?? 0) > 0 && h('span', { class: 'numbers-line' }, t('shop.figure.stronger', { n: percent(figure.gives.strength!) })),
         !known && h('span', { class: 'gold small' }, earnedBy(desk, shop.stepWith('figures', figure.id))),
         lacks.length > 0 && h('span', { class: 'bad small' }, t('shop.figure.lacks', { list: lacks.map((one) => signs?.[one].name ?? one).join(', ') })));
       };

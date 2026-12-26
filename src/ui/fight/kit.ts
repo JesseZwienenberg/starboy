@@ -58,6 +58,9 @@ export class Kit {
     return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''));
   };
 
+  /** The words for the rules of figures where they differ, and else the same. */
+  readonly by: Say = (key, values) => this.t(this.input.catalog.figures && this.input.texts.ui[`${key}.figures`] !== undefined ? `${key}.figures` : key, values);
+
   element(id: ElementId): ElementDef { return this.#elements.get(id)!; }
   elementName(id: ElementId): string { return this.input.texts.elements[id].name; }
   ability(id: AbilityId): AbilityDef | undefined { return this.#abilities.get(id); }

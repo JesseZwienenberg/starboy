@@ -2,10 +2,10 @@
  * The practice fights: four short ones, each with a few buttons more than the last. Data and
  * plain logic; the battle decides how it looks.
  */
-import type { AbilityId, AttackDef, AttackId, Command, FightBossDef, FightLoadout, FightState, Slot } from '../../contracts/fight/index.ts';
+import type { AbilityId, AttackDef, AttackId, Command, FightBossDef, FightLoadout, FightState, FigureDef, FigureId, Fork, Slot } from '../../contracts/fight/index.ts';
 
 /** Parts of a fight that a beginner does not see yet. */
-export type Feature = 'chain' | 'status' | 'focus' | 'burst';
+export type Feature = 'chain' | 'status' | 'focus' | 'burst' | 'forks';
 
 export interface Card {
   /** Its texts are `lesson.<id>` and `lesson.<id>.line`. */
@@ -21,6 +21,9 @@ export interface Level {
   abilities: readonly AbilityId[];
   shows: readonly Feature[];
   cards: readonly Card[];
+  /** For the second proof: the figures in sight, and where he looks at the player. Left out: by the rules of the first. */
+  figures?: readonly FigureId[];
+  forks?: readonly Fork[];
 }
 
 /** The build the practice fights are written for. */
@@ -67,6 +70,34 @@ export function lessonLevels(loadout: FightLoadout): readonly Level[] {
   ];
 }
 
+/**
+ * The practice fights of the second proof: the first two are the same, then come signs with their figures, and
+ * last a boss who looks at what you do.
+ */
+export function workshopLevels(loadout: FightLoadout): readonly Level[] {
+  const [strike, guard] = lessonLevels(loadout) as [Level, Level];
+  const use = (id: AbilityId): Command => ({ do: 'ability', slot: slotOf(loadout, id) });
+  const ready = (state: FightState, id: AbilityId) => { const { place, which } = slotOf(loadout, id); return !state.elements[place]!.slots[which].notNow; };
+  const left = (state: FightState, figure: FigureId) => state.figures?.find((one) => one.figure === figure);
+  const near = (figure: FigureId) => (state: FightState) => { const now = left(state, figure); return !!now && now.dark <= 0 && now.missing.length === 1; };
+  return [
+    strike, guard,
+    { id: 'signs', hp: 9000, script: ['top-spin', 'rally', 'rally'], abilities: guard.abilities, shows: [], figures: ['counter', 'set-up'], cards: [
+      { id: 'signs', when: (state) => state.coming[0]?.attack === 'top-spin' && state.dodges > 0, must: { do: 'dodge' } },
+      { id: 'counter', when: (state) => near('counter')(state) && ready(state, 'hammer'), must: use('hammer') },
+      { id: 'dark', when: (state) => (left(state, 'counter')?.dark ?? 0) > 0 && ready(state, 'lullaby'), must: use('lullaby') },
+      { id: 'setup', when: (state) => near('set-up')(state) },
+    ] },
+    { id: 'forks', hp: 14000, script: ['rally', 'drop-shot', 'rally', 'ace', 'rally'], abilities: loadout.abilities.flat().map(({ id }) => id),
+      shows: ['chain', 'status', 'focus', 'burst', 'forks'], figures: ['counter', 'set-up', 'rested'], forks: [{ at: 1, when: { sees: 'sign', sign: 'strike' }, instead: 'top-spin' }], cards: [
+        { id: 'fork', when: (state) => !!state.coming[1]?.fork },
+        { id: 'pass', when: (state) => state.chain.next !== undefined && state.turn.number > 1 },
+        { id: 'ace', when: (state) => state.coming[0]?.attack === 'ace' && state.dodges > 0, must: { do: 'dodge' } },
+        { id: 'open', when: (state) => state.foes[0]!.openFor > 0 },
+      ] },
+  ];
+}
+
 /** Shows every card once, at the first choice where it fits. One at a time. */
 export class Lesson {
   readonly level: Level;
@@ -98,16 +129,19 @@ const GENTLE: Readonly<Record<AttackDef['weight'], number>> = { minor: 1, major:
 
 /** The same boss warming up, for one level. */
 export function practiceOf(boss: FightBossDef, level: Level): FightBossDef {
+  // He keeps his own rules for the real fight when the lesson is about something else.
+  const plain = level.figures ? { rules: [] } : {};
   return {
-    ...boss,
+    ...boss, ...plain,
     foes: boss.foes.map((foe) => ({ ...foe, hp: level.hp })),
     attacks: boss.attacks.map((attack) => ({ ...attack, hits: attack.hits.map((hit) => ({ ...hit, damage: Math.round(hit.damage * GENTLE[attack.weight]) })) })),
-    phases: [{ ...boss.phases[0]!, from: 1, script: level.script }],
+    phases: [{ ...boss.phases[0]!, from: 1, script: level.script, ...plain, forks: level.forks ?? [] }],
   };
 }
 
 /** In the last level one chain already fills the burst, so it gets used. */
-export function lessonLoadout(loadout: FightLoadout, level: Level): FightLoadout {
+export function lessonLoadout(loadout: FightLoadout, level: Level, known: readonly FigureDef[] = []): FightLoadout {
+  if (level.figures) return { ...loadout, figures: level.figures.flatMap((id) => known.filter((one) => one.id === id)) };
   if (!level.shows.includes('burst')) return loadout;
   const source = { from: 'big', id: 'lesson' } as const;
   return {

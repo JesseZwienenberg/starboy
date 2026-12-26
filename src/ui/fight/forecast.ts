@@ -1,8 +1,8 @@
 /** Plays one turn ahead in a copy of the fight. There is no chance in a fight, so what it says is what will happen. */
-import type { Command, FightEngine, FightEvent, FightInput, FightState, TimedCommand } from '../../contracts/fight/index.ts';
+import type { Command, FightEngine, FightEvent, FightInput, FightState, FigureId, TimedCommand } from '../../contracts/fight/index.ts';
 import { sumTurn } from './story.ts';
 
-export interface Forecast { foe: number; you: number; healed: number; shield: number; after: FightState }
+export interface Forecast { foe: number; you: number; healed: number; shield: number; after: FightState; /** Figures this turn makes. */ figures: readonly FigureId[] }
 
 export function forecast(engine: FightEngine, input: FightInput, commands: readonly TimedCommand[], now: number, command: Command): Forecast {
   const fight = engine.start(input);
@@ -14,5 +14,5 @@ export function forecast(engine: FightEngine, input: FightInput, commands: reado
   }
   const events: FightEvent[] = [...fight.step([command])];
   while (!fight.state.turn.choosing && !fight.state.result) events.push(...fight.step());
-  return { ...sumTurn(events), after: fight.state };
+  return { ...sumTurn(events), after: fight.state, figures: events.flatMap((event) => (event.type === 'figure' ? [event.figure] : [])) };
 }

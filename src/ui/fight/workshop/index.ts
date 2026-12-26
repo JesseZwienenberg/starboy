@@ -5,7 +5,7 @@ import '../../styles.css';
 import '../fight.css';
 import './workshop.css';
 import type {
-  AbilityDef, AttackId, FightBossDef, FightCatalog, FightEngine, FightResult, FightStarter, TimedCommand, TrialArc, TrialReward,
+  AbilityDef, AttackId, FightBossDef, FightCatalog, FightEngine, FightLoadout, FightResult, FightStarter, TimedCommand, TrialArc, TrialReward,
 } from '../../../contracts/fight/index.ts';
 import type { FightSkyView, FightView } from '../../../contracts/fight/view.ts';
 import type { AudioPort, Stage } from '../../../contracts/view.ts';
@@ -16,7 +16,8 @@ import { Arena, type FightTest } from '../arena.ts';
 import { Battle } from '../battle.ts';
 import { guidePage } from '../guide.ts';
 import { Kit, type FightTrialTexts } from '../kit.ts';
-import { outcomePage } from '../outcome.ts';
+import { Lesson, lessonLoadout, practiceOf, workshopLevels } from '../lesson.ts';
+import { lessonEndPage, outcomePage } from '../outcome.ts';
 import { Desk } from './desk.ts';
 import { homePage } from './home.ts';
 import { buildsPage } from './pages.ts';
@@ -36,6 +37,8 @@ export interface FightWorkshopInput {
   bosses: readonly FightBossDef[];
   starters: readonly FightStarter[];
   arc: TrialArc;
+  /** The fixed build of the practice fights. */
+  practice: FightLoadout;
   texts: FightTrialTexts;
   /** Left out: this browser, under a key of its own. */
   store?: WorkshopStore;
@@ -48,7 +51,7 @@ export interface FightWorkshop {
 
 /** The second proof: build, fight, earn something, build again. */
 export function createFightWorkshop(input: FightWorkshopInput): FightWorkshop {
-  const { host, stage, view, sky, audio, engine, catalog, starters, arc, bosses } = input;
+  const { host, stage, view, sky, audio, engine, catalog, starters, arc, bosses, practice } = input;
   const shop = new Workshop({ engine, catalog, starters, arc }, input.store ?? browserStore());
   if (!bosses.some(({ id }) => id === shop.save.boss)) shop.change({ boss: bosses[0]!.id });
   const kitFor = (boss: FightBossDef) => new Kit({ ...input, boss, builds: [] });
@@ -66,9 +69,11 @@ export function createFightWorkshop(input: FightWorkshopInput): FightWorkshop {
   } });
   const desk = new Desk(shop, kitFor(bossNow()), layers, sky, host);
 
-  const home = homePage(desk, bosses.map(({ id }) => id), 0, {
+  const levels = workshopLevels(practice);
+
+  const home = homePage(desk, bosses.map(({ id }) => id), levels.length, {
     fight: () => void fight(),
-    learn: () => {},
+    learn: () => void learn(shop.save.practised % levels.length),
     tree() {
       homeHost.hidden = true;
       sky.focus('all');
@@ -90,6 +95,25 @@ export function createFightWorkshop(input: FightWorkshopInput): FightWorkshop {
       ended(next, kit, result, commands);
     } });
     return arena.show(next, { opponent: boss, loadout, starCount: 20 + shop.lit.size, replacing });
+  }
+
+  /** A practice fight, with a build of its own: what its cards speak of has to be there. */
+  function learn(at: number, replacing?: Layer) {
+    const level = levels[at]!;
+    const loadout = lessonLoadout(practice, level, catalog.figures);
+    const opponent = practiceOf(bosses[0]!, level);
+    const kit = kitFor(opponent);
+    const last = at === levels.length - 1;
+    const next: Battle = new Battle(kit, { loadout, seen: new Set(), lesson: new Lesson(level), done: (result) => {
+      if (result.why === 'gaveUp') { layers.close(next); return; }
+      if (result.won && at >= shop.save.practised) shop.change({ practised: at + 1 });
+      arena.after(next, (layer) => lessonEndPage(kit, {
+        level, won: result.won, last,
+        next: () => { audio.play('tap'); if (last) layers.close(layer); else void learn(at + 1, layer); },
+        again: () => { audio.play('tap'); void learn(at, layer); },
+      }));
+    } });
+    return arena.show(next, { opponent, loadout, replacing });
   }
 
   function ended(from: Layer, kit: Kit, result: FightResult, commands: readonly TimedCommand[]) {

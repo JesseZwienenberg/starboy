@@ -11,11 +11,12 @@ import { answersAttack, kindOf, wantsAnswer } from './answers.ts';
 import { FightClock } from './clock.ts';
 import { percent, rounded, turns } from './describe.ts';
 import { forecast, type Forecast } from './forecast.ts';
+import { FigureBar, finishes, signOf } from './figures.ts';
 import { guidePage } from './guide.ts';
 import type { Kit } from './kit.ts';
 import { sameMove, type Card, type Feature, type Lesson } from './lesson.ts';
 import { statSheet } from './sheet.ts';
-import { kindSign } from './signs.ts';
+import { kindSign, signMark } from './signs.ts';
 import { shorten, tellTurn, type Line } from './story.ts';
 
 type Place = 0 | 1 | 2 | 3;
@@ -31,7 +32,7 @@ export interface BattleInput {
   done(result: FightResult, commands: readonly TimedCommand[]): void;
 }
 
-const ALL: readonly Feature[] = ['chain', 'status', 'focus', 'burst'];
+const ALL: readonly Feature[] = ['chain', 'status', 'focus', 'burst', 'forks'];
 /** More than this at once is no longer read. */
 const MOST_LINES = 3;
 const REST: Command = { do: 'rest' };
@@ -72,6 +73,9 @@ export class Battle implements Layer {
   #menu: HTMLElement | undefined;
   /** Whom to go for, when there is more than one. Choosing it is no move. */
   #target: Command | undefined;
+  /** He has just changed: the announcement, read while choosing. */
+  #turning: Named | undefined;
+  readonly #figures: FigureBar | undefined;
   #closed = false;
   #manual = false;
   #frame = 0;
@@ -100,6 +104,8 @@ export class Battle implements Layer {
     this.#shows = new Set(lesson?.level.shows ?? ALL);
     const { t } = kit;
     const el = this.#el;
+    // By signs and figures, or by the rules of the first proof, where a move has no sign.
+    this.#figures = loadout.figures && new FigureBar(kit, loadout.figures);
     this.#bars = { hp: this.#bar('life'), shield: this.#bar('shield'), breath: this.#bar('breath'), focus: this.#bar('focus') };
 
     this.#columns = loadout.row.map((element, place) => {
@@ -110,14 +116,15 @@ export class Battle implements Layer {
         const button = h('button', {
           class: 'ability', test: `ability-${place}-${which}`, 'data-ability': ability.id,
           on: { click: () => this.#press({ do: 'ability', slot: { place: place as Place, which: which as Which } }) },
-        }, h('span', { class: 'ability-kind' }, kindSign(kindOf(ability), 15), t(`word.${kindOf(ability)}`)), h('span', { class: `ability-name${/\S{11}/.test(name) ? ' long' : ''}` }, name), note);
+        }, h('span', { class: 'ability-kind' }, this.#figures && ability.sign ? signMark(ability.sign, 17) : kindSign(kindOf(ability), 15), t(`word.${kindOf(ability)}`)), h('span', { class: `ability-name${/\S{11}/.test(name) ? ' long' : ''}` }, name), note);
         return [{ button, note, which: which as Which }];
       });
       const name = h('span', { class: 'column-name' }, kit.elementName(element));
       return { name, slots, element: h('div', { class: 'column', hidden: slots.length === 0, style: `--own:${partColor(element)}` }, name, slots.map(({ button }) => button)) };
     });
     const shown = this.#columns.filter(({ slots }) => slots.length > 0);
-    el.rest.append(kindSign('breath', 20), h('span', {}, t('fight.rest')));
+    el.rest.append(this.#figures ? signMark('breathe', 18) : kindSign('breath', 20), h('span', {}, t('fight.rest')));
+    if (this.#figures) el.burst.append(signMark('any', 17));
     el.burst.append(h('span', {}, t('fight.burst')));
 
     this.#header = h('header', { class: 'fight-top' },
@@ -128,9 +135,10 @@ export class Battle implements Layer {
     this.#footer = h('footer', { class: 'fight-bottom' }, el.own,
       h('div', { class: `gauges${this.#sheet.maxShield > 0 ? ' wide-narrow' : ' one'}` }, this.#bars.hp.element, this.#sheet.maxShield > 0 && this.#bars.shield.element),
       h('div', { class: `gauges${this.#shows.has('focus') ? '' : ' one'}` }, this.#bars.breath.element, this.#shows.has('focus') && this.#bars.focus.element),
+      this.#figures && loadout.figures!.length > 0 && this.#figures.element,
       h('div', { class: 'abilities', style: `--columns:${shown.length}` }, shown.map(({ element }) => element)),
       h('div', { class: `fight-buttons${this.#shows.has('burst') ? '' : ' two'}` }, el.dodge, el.rest, this.#shows.has('burst') && el.burst));
-    this.element = h('section', { class: 'fight', test: 'fight', on: { click: (event) => this.#explain(event) } }, this.#header, h('div', { class: 'between' }, el.strip), this.#footer);
+    this.element = h('section', { class: `fight${this.#figures ? ' by-signs' : ''}`, test: 'fight', on: { click: (event) => this.#explain(event) } }, this.#header, h('div', { class: 'between' }, el.strip), this.#footer);
   }
 
   get state(): FightState { return this.#fight.state; }
@@ -205,6 +213,7 @@ export class Battle implements Layer {
     this.#word = undefined;
     this.#ahead.clear();
     this.#lines = this.#tell();
+    this.#turning = this.#turned();
     this.#run(false);
     const attack = this.#attack();
     if (attack && wantsAnswer(attack)) this.#sound(attack.answers.interrupt ? 'warnInterrupt' : attack.answers.evade ? 'warnEvade' : attack.answers.guard ? 'warnGuard' : 'warnBrace');
@@ -324,6 +333,13 @@ export class Battle implements Layer {
     }
   }
 
+  /** What is different from now on, when he changed in the turn that is over. */
+  #turned(): Named | undefined {
+    const { texts, input: { boss } } = this.#kit;
+    const event = this.#events.findLast((one) => one.type === 'phase' && one.phase > 0);
+    return event?.type === 'phase' ? texts.turningPoints?.[boss.id]?.[event.phase - 1] : undefined;
+  }
+
   // Drawing
 
   #bar(kind: 'life' | 'shield' | 'breath' | 'focus'): Bar {
@@ -390,7 +406,13 @@ export class Battle implements Layer {
         : cost.shield >= 1 && h('b', { class: 'threat-cost shielded' }, t('threat.shield', { n: rounded(cost.shield) })))),
       h('span', { class: 'threat-call' }, attack.weight === 'minor' ? t('threat.light') : texts.attacks[attack.id]?.call),
     ] : []));
-    const later = state.coming.slice(1, 3).map(({ attack: id }) => this.#kit.attackName(id));
+    const fork = this.#shows.has('forks') && state.coming[1]?.fork;
+    if (fork && texts.sees) {
+      const name = (id: AttackId) => h('b', {}, this.#kit.attackName(id));
+      then.replaceChildren(...[`${texts.sees(fork.when)}: `, name(fork.instead), `. ${t('fight.otherwise')} `, name(fork.otherwise)]);
+      return;
+    }
+    const later = state.coming.slice(1, this.#figures ? 2 : 3).map(({ attack: id }) => this.#kit.attackName(id));
     say(then, later.length ? t('fight.then', { list: later.join(', ') }) : '');
   }
 
@@ -432,6 +454,7 @@ export class Battle implements Layer {
       mark(button, 'chosen', sameMove(this.#chosen, command));
     };
     const { row } = this.#input.loadout;
+    this.#figures?.draw(state, choosing && this.#chosen ? signOf(this.#chosen, this.#input.loadout) : undefined, choosing);
     this.#columns.forEach((column, place) => {
       const lit = this.#shows.has('chain') && state.chain.ticks > 0 && (state.chain.next === place || state.chain.also.includes(place as Place));
       mark(column.element, 'lit', lit);
@@ -443,6 +466,7 @@ export class Battle implements Layer {
       for (const { button, note, which } of column.slots) {
         const slot = element.slots[which];
         draw(button, { do: 'ability', slot: { place: place as Place, which } });
+        mark(button, 'finishes', choosing && finishes(state, this.#ability(place, which).sign));
         mark(button, 'poor', slot.notNow === 'breath' || slot.notNow === 'focus');
         const wait = slot.lockedFor ?? slot.wait;
         say(note, wait > 0 && slot.charges < 1 || slot.lockedFor ? t('fight.wait', { n: Math.ceil(wait / TICKS_PER_TURN) }) : this.#price(slot));
@@ -454,11 +478,13 @@ export class Battle implements Layer {
     const pips = `${state.dodges}/${max}`;
     if (dodge.dataset.pips !== pips) {
       dodge.dataset.pips = pips;
-      dodge.replaceChildren(kindSign('evade', 22), h('span', { class: 'dodge-text' }, t('fight.dodge'), h('span', { class: 'dodge-pips', 'aria-label': pips }, Array.from({ length: max }, (_, i) => h('i', { class: i < state.dodges ? 'on' : '' })))));
+      dodge.replaceChildren(this.#figures ? signMark('guard', 18) : kindSign('evade', 22), h('span', { class: 'dodge-text' }, t('fight.dodge'), h('span', { class: 'dodge-pips', 'aria-label': pips }, Array.from({ length: max }, (_, i) => h('i', { class: i < state.dodges ? 'on' : '' })))));
     }
     draw(dodge, DODGE);
     draw(rest, REST);
     draw(burst, BURST);
+    mark(dodge, 'finishes', choosing && finishes(state, 'guard'));
+    mark(rest, 'finishes', choosing && finishes(state, 'breathe'));
     fill(burst, state.burst);
     mark(burst, 'ready', state.burst >= 0.999);
   }
@@ -487,10 +513,15 @@ export class Battle implements Layer {
     if (chosen) return strip.replaceChildren(h('div', { class: 'strip-card about-move', test: 'move' }, this.#aboutMove(chosen)));
     const attack = this.#attack();
     const lines = shorten(this.#lines, MOST_LINES);
-    const tip = !card && !this.#input.lesson && attack && attack.weight !== 'minor' && !this.#input.seen.has(attack.id) ? texts.attacks[attack.id] : undefined;
+    const turning = this.#turning;
+    const rule = this.#figures && this.state.turn.number === 1 ? this.#kit.input.boss.rules[0] : undefined;
+    const about = rule && texts.fightRule(rule);
+    const tip = !card && !turning && !this.#input.lesson && attack && attack.weight !== 'minor' && !this.#input.seen.has(attack.id) ? texts.attacks[attack.id] : undefined;
     strip.replaceChildren(h('div', { class: 'strip-card' },
       // A card has the word; the news of the last turn then takes one line at most.
       card ? [h('b', { class: 'strip-title', test: `lesson-${card.id}` }, t(`lesson.${card.id}`)), h('p', {}, t(`lesson.${card.id}.line`))]
+        : turning ? [h('span', { class: 'label' }, t('strip.turning')), h('b', { class: 'strip-title', test: 'turning' }, turning.name), h('p', {}, turning.line)]
+        : about && !tip ? [h('span', { class: 'label' }, t('strip.rule')), h('b', { class: 'strip-title', test: 'rule' }, about.name), h('p', {}, about.line)]
         : tip ? [h('b', { class: 'strip-title' }, t('strip.new', { name: tip.name })), h('p', {}, tip.tip)]
         : [lines.length > 0 && h('div', { class: 'story last', test: 'last-turn' }, h('span', { class: 'label' }, t('strip.last')), lines.map((line) => this.#line(line))),
           h('b', { class: 'strip-title' }, t(this.state.turn.number === 1 ? 'strip.first' : 'strip.choose')), this.state.turn.number === 1 && h('p', { class: 'move-line' }, t('strip.first.line'))]));
@@ -510,7 +541,7 @@ export class Battle implements Layer {
       line = texts.abilities[ability.id]?.line;
       const { row } = this.#input.loadout;
       const link = this.#kit.element(row[(command.slot.place + row.length - 1) % row.length]!).link;
-      if (this.#shows.has('chain') && state.chain.next === command.slot.place && state.chain.ticks > 0) facts = [t('move.linked', { link: t(`link.${link}.line`) })];
+      if (this.#shows.has('chain') && state.chain.next === command.slot.place && state.chain.ticks > 0) facts = [this.#figures ? t(`lit.${link}`) : t('move.linked', { link: t(`link.${link}.line`) })];
       if (slot.notNow) not = t(`pause.not.${slot.notNow}`, { turns: turns(t, slot.lockedFor ?? slot.wait) });
     } else if (command.do === 'dodge') {
       title = t('fight.dodge');
@@ -519,14 +550,15 @@ export class Battle implements Layer {
     } else if (command.do === 'burst') {
       title = this.#burst ? this.#kit.abilityName(this.#burst.id) : t('fight.burst');
       line = this.#burst && texts.abilities[this.#burst.id]?.line;
-      if (!usable) not = t('move.burst.none', { n: percent(state.burst) });
+      if (!usable) not = t(this.#figures ? 'move.burst.figures' : 'move.burst.none', { n: percent(state.burst) });
     } else {
       title = t('fight.rest');
       line = t('move.rest');
     }
     const ahead = usable ? this.#forecast(command) : undefined;
+    const chips = this.#figures && ahead ? this.#chipsOf(command, ahead, facts) : undefined;
     return [
-      h('b', { class: 'strip-title' }, title), line && h('p', { class: 'move-line' }, line), facts.map((fact) => h('p', { class: 'move-link' }, fact)),
+      h('b', { class: 'strip-title' }, title), line && h('p', { class: 'move-line' }, line), chips ?? facts.map((fact) => h('p', { class: 'move-link' }, fact)),
       ahead ? h('div', { class: 'ahead', test: 'ahead' },
         h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, t('ahead.foe')), h('b', { class: 'gold' }, ahead.foe >= 1 ? `−${rounded(ahead.foe)}` : '0')),
         h('span', { class: 'ahead-one' }, h('span', { class: 'soft small' }, attack && attack.hits.length > 0 ? t('ahead.you.by', { name: this.#kit.attackName(attack.id) }) : t('ahead.you')), ahead.you < 1 && ahead.shield >= 1 ? h('b', { class: 'shielded' }, t('ahead.shield', { n: rounded(ahead.shield) }))
@@ -536,6 +568,33 @@ export class Battle implements Layer {
     ];
   }
 
+  /** What else this move brings about, each in two or three words. */
+  #chipsOf(command: Command, ahead: Forecast, facts: readonly string[]): Child {
+    const { t, texts } = this.#kit;
+    const { state } = this;
+    const chip = (text: string, kind = '') => h('span', { class: `mini-chip ${kind}` }, text);
+    const next = state.coming[1];
+    const then = ahead.after.coming[0];
+    const reads = command.do === 'ability' && this.#reads(this.#ability(command.slot.place, command.slot.which).id);
+    const chips = [
+      ...ahead.figures.map((id) => h('span', { class: 'mini-chip gold', test: 'makes' }, signMark('any', 13), texts.figures?.[id]?.name ?? id)),
+      ...facts.map((fact) => chip(fact, 'on')),
+      reads && chip(t('move.read'), 'bad'),
+      // Only where it depends on this move: otherwise it is above already.
+      this.#shows.has('forks') && next?.fork && then && !ahead.after.result && h('span', { class: 'mini-chip', test: 'then-ahead' }, t('move.then', { name: this.#kit.attackName(then.attack) })),
+    ].filter(Boolean);
+    return chips.length > 0 && h('div', { class: 'move-chips' }, chips);
+  }
+  /** Whether he has seen this ability too lately. */
+  #reads(ability: string): boolean {
+    const { boss } = this.#kit.input;
+    const rule = [...boss.rules, ...boss.phases[this.state.phase]?.rules ?? []].find((one) => one.rule === 'readsRepeats');
+    if (rule?.rule !== 'readsRepeats') return false;
+    const { tick } = this.state;
+    return this.#fight.commands.some(({ tick: at, command }) => command.do === 'ability' && tick - at < rule.params.turns * TICKS_PER_TURN
+      && this.#ability(command.slot.place, command.slot.which).id === ability);
+  }
+
   /** Every status and bar explains itself. */
   #explain(event: Event) {
     const key = (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset.key;
@@ -543,7 +602,7 @@ export class Battle implements Layer {
     const { texts, t } = this.#kit;
     const attack = this.#attack();
     const words: Readonly<Record<string, Named | undefined>> = {
-      ...texts.stats, ...texts.abilities, ...texts.statuses, ...texts.ailments, ...texts.reactions,
+      ...texts.stats, ...texts.abilities, ...texts.statuses, ...texts.ailments, ...texts.reactions, ...texts.figures,
       open: { name: t('fight.open'), line: t('call.open.line') }, broken: { name: t('fight.broken'), line: t('call.broken.line') },
       ready: { name: t('fight.ready'), line: t('fight.ready.line') }, basic: { name: t('basic.title'), line: t('basic.line') },
       threat: attack && texts.attacks[attack.id] && { name: this.#kit.attackName(attack.id), line: `${texts.attacks[attack.id]!.line} ${texts.attacks[attack.id]!.tip}` },
