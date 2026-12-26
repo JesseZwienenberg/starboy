@@ -181,6 +181,7 @@
   .threat-title { font-size: 22px; }
   .threat-top { min-height: 18px; }
   .words { padding-bottom: 6px; }
+  .fight:has(.own-chips > *) .words { padding-bottom: 28px; }
   .strip-card { padding: 8px 13px 9px; gap: 3px; font-size: 15px; }
   .strip-title { font-size: 20px; }
   .starboy .fight-buttons .button { min-height: 46px; }

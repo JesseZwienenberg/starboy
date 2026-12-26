@@ -153,6 +153,7 @@ export const fightUi: Readonly<Record<string, string>> = {
 
   'fight.otherwise': 'Anders:',
   'strip.turning': 'Hij verandert',
+  'shop.about': 'Zo is hij',
   'strip.rule': 'Zo is hij',
   'move.read': 'Net gebruikt: zwakker',
   'move.then': 'Daarna: {name}',
