@@ -44,3 +44,17 @@ export function outcomePage(kit: Kit, report: FightReport, again: () => void, ot
 /** Damage that no ability did by itself. */
 const own = (id: string) => !['basic', 'status', 'reaction'].includes(id);
 const answerable = (attack: AttackDef) => attack.weight !== 'minor' && (attack.answers.evade || attack.answers.guard || attack.answers.interrupt !== undefined);
+
+/** After the practice fight: what to remember, and on to the real one. */
+export function lessonEndPage(kit: Kit, won: boolean, { real, again }: { real(): void; again(): void }) {
+  const { t } = kit;
+  return h('section', { class: 'panel outcome', test: 'lesson-end' },
+    h('div', { class: 'body' },
+      h('h2', { class: 'center' }, t(won ? 'lesson.end.won' : 'lesson.end.lost')),
+      h('p', { class: 'center' }, t(won ? 'lesson.end.line' : 'lesson.end.lost.line')),
+      h('h3', { class: 'section' }, t('lesson.end.know')),
+      h('ol', { class: 'how' }, [1, 2, 3, 4].map((n) => h('li', {}, t(`lesson.end.${n}`))))),
+    h('footer', { class: 'choose-go' },
+      h('button', { class: 'button quiet', test: 'lesson-again', on: { click: again } }, t('end.again')),
+      h('button', { class: 'button main', test: 'lesson-real', on: { click: real } }, t('lesson.end.real'))));
+}

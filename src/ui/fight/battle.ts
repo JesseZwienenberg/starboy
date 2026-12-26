@@ -1,5 +1,5 @@
 import type {
-  AbilityDef, AttackId, Command, Fight, FightEvent, FightLoadout, FightResult, FightState, SlotState, StatSheet, TimedCommand, Ticks,
+  AbilityDef, AttackDef, AttackId, Command, Fight, FightEvent, FightLoadout, FightResult, FightState, ElementId, SlotState, StatSheet, TimedCommand, Ticks,
 } from '../../contracts/fight/index.ts';
 import type { Named } from '../../contracts/index.ts';
 import type { SoundId } from '../../contracts/view.ts';
@@ -9,14 +9,16 @@ import { PART_REGION, partColor, sign } from '../signs.ts';
 import { answerOf, covered, dodgeAnswer, kindOf, timing, wantsAnswer, winding, worksAgainst, type Answer } from './answers.ts';
 import { FightClock } from './clock.ts';
 import { minutes, percent, rounded, seconds, ticking } from './describe.ts';
+import { guidePage } from './guide.ts';
 import type { Kit } from './kit.ts';
+import type { Lesson, Spot } from './lesson.ts';
 import { statSheet } from './sheet.ts';
 import { kindSign, pauseSign } from './signs.ts';
 
 type Place = 0 | 1 | 2 | 3;
 type Which = 0 | 1;
 /** What the card in the middle is about while everything stands still. */
-type Reading = { about: 'coming' } | { about: 'move'; command: Command } | { about: 'attack'; attack: AttackId } | { about: 'word'; word: Named };
+type Reading = { about: 'coming' } | { about: 'move'; command: Command } | { about: 'attack'; attack: AttackId } | { about: 'word'; word: Named } | { about: 'lesson' };
 type Mood = 'good' | 'bad' | 'gold';
 interface Meter { element: HTMLElement; at: HTMLElement; label: HTMLElement }
 interface Bar { element: HTMLElement; at: HTMLElement; late: HTMLElement; value: HTMLElement }
@@ -29,6 +31,8 @@ export interface BattleInput {
   told: Set<string>;
   /** Stand still at every new attack. */
   assist: boolean;
+  /** The practice fight: cards come up, and only what they ask for works. */
+  lesson?: Lesson;
   done(result: FightResult, commands: readonly TimedCommand[]): void;
 }
 
@@ -47,6 +51,8 @@ function fill(element: HTMLElement, share: number, name = '--at') {
   const value = Math.max(0, Math.min(1, share)).toFixed(3);
   if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
 }
+
+const foe = (state: FightState) => state.foes.find(({ id }) => id === state.target) ?? state.foes[0]!;
 
 /** The fight on screen: owns the clock, the fight and all buttons. The view draws what is between them. */
 export class Battle implements Layer {
@@ -75,10 +81,12 @@ export class Battle implements Layer {
   /** What became of the last attack, shown for a moment in place of the next one. */
   #said: { text: string; mood: Mood; until: Ticks } | undefined;
   #hurt = 0;
+  /** The attack that goes by itself: when it last hit, and how hard. */
+  #basic = { at: 0, hit: 0, every: 0 };
 
   // The parts of the screen that change.
   readonly #el = {
-    life: h('i', { class: 'fill' }), clock: h('span', { class: 'fight-time', test: 'time' }), foe: h('div', { class: 'foe-chips', test: 'foe-chips' }),
+    life: h('i', { class: 'fill' }), share: h('b', { class: 'foe-share' }), clock: h('span', { class: 'fight-time', test: 'time' }), foe: h('div', { class: 'foe-chips', test: 'foe-chips' }),
     balance: h('i', { class: 'fill' }),
     card: h('div', { class: 'coming', test: 'coming' }), title: h('b', { class: 'coming-title' }), time: h('span', { class: 'coming-time', test: 'lands' }), call: h('span', { class: 'coming-call' }),
     signs: h('span', { class: 'coming-signs' }), then: h('p', { class: 'coming-then', test: 'then' }), left: h('i', { class: 'fill' }), zone: h('i', { class: 'zone' }),
@@ -86,12 +94,14 @@ export class Battle implements Layer {
     middle: h('div', { class: 'standstill', test: 'standstill' }),
     chips: h('div', { class: 'own-chips' }),
     dodge: h('button', { class: 'button quiet dodge', test: 'dodge', on: { click: () => this.#press({ do: 'dodge' }) } }),
-    pause: h('button', { class: 'button quiet pause', test: 'pause', on: { click: () => (this.#still ? this.#resume() : this.#pause()) } }),
+    pause: h('button', { class: 'button quiet pause', test: 'pause', on: { click: () => this.#toggle() } }),
     burst: h('button', { class: 'button quiet burst', test: 'burst', on: { click: () => this.#press({ do: 'burst' }) } }),
   };
   readonly #bars: Readonly<Record<'hp' | 'shield' | 'breath' | 'focus', Bar>>;
-  readonly #meters: Readonly<Record<'crit' | 'evasion', Meter>>;
-  readonly #columns: { element: HTMLElement; tired: HTMLElement; lit: HTMLElement; slots: { button: HTMLElement; note: HTMLElement; shade: HTMLElement }[] }[];
+  readonly #meters: Readonly<Record<'basic' | 'crit', Meter>>;
+  readonly #columns: { element: HTMLElement; name: HTMLElement; tired: HTMLElement; lit: HTMLElement; slots: { button: HTMLElement; note: HTMLElement; shade: HTMLElement }[] }[];
+  /** What a card of the practice fight can point at. */
+  readonly #spots: ReadonlyMap<Spot, HTMLElement>;
   readonly #header: HTMLElement;
   readonly #footer: HTMLElement;
 
@@ -105,7 +115,7 @@ export class Battle implements Layer {
     const { t } = kit;
     const el = this.#el;
     this.#bars = { hp: this.#bar('life'), shield: this.#bar('shield'), breath: this.#bar('breath'), focus: this.#bar('focus') };
-    this.#meters = { crit: this.#meter('crit'), evasion: this.#meter('evasion') };
+    this.#meters = { basic: this.#meter('basic', input.loadout.row[0]), crit: this.#meter('crit') };
 
     this.#columns = input.loadout.row.map((element, place) => {
       const tired = h('i', { class: 'fill' });
@@ -117,13 +127,14 @@ export class Battle implements Layer {
         const button = h('button', {
           class: 'ability', test: `ability-${place}-${which}`, 'data-ability': ability.id,
           on: { click: () => this.#press({ do: 'ability', slot: { place: place as Place, which: which as Which } }) },
-        }, shade, kindSign(kindOf(ability)), h('span', { class: `ability-name${/\S{11}/.test(name) ? ' long' : ''}` }, name), note);
+        }, shade, h('span', { class: 'ability-kind' }, kindSign(kindOf(ability), 15), t(`word.${kindOf(ability)}`)), h('span', { class: `ability-name${/\S{11}/.test(name) ? ' long' : ''}` }, name), note);
         return { button, note, shade };
       });
+      const label = h('span', { class: 'column-name' }, kit.elementName(element));
       return {
-        tired, lit, slots,
+        tired, lit, slots, name: label,
         element: h('div', { class: 'column', style: `--own:${partColor(element)}` },
-          h('div', { class: 'column-head', title: kit.elementName(element) }, h('span', { class: 'tired' }, tired), h('span', { class: 'lit-left' }, lit)),
+          h('div', { class: 'column-head' }, label, h('span', { class: 'tired' }, tired), h('span', { class: 'lit-left' }, lit)),
           slots.map(({ button }) => button)),
       };
     });
@@ -131,18 +142,25 @@ export class Battle implements Layer {
     el.card.append(h('span', { class: 'coming-top' }, h('span', {}, el.title, el.time), el.signs), el.call, h('span', { class: 'coming-left' }, el.zone, el.left));
 
     this.#header = h('header', { class: 'fight-top' },
-      h('div', { class: 'fight-name' }, h('h2', {}, texts.opponents[boss.id]!.name), el.clock),
-      h('div', { class: 'foe-life', role: 'img' }, el.life, boss.phases.slice(1).map(({ from }) => h('i', { class: 'phase-mark', style: `left:${from * 100}%` }))),
-      h('div', { class: 'foe-balance' }, el.balance),
+      h('div', { class: 'fight-name' }, h('h2', {}, input.lesson ? t('lesson.title') : texts.opponents[boss.id]!.name), !input.lesson && el.clock),
+      h('div', { class: 'foe-life' }, el.life, h('span', { class: 'foe-life-name' }, t('fight.foeLife')), el.share, boss.phases.slice(1).map(({ from }) => h('i', { class: 'phase-mark', style: `left:${from * 100}%` }))),
+      h('div', { class: 'foe-balance', 'data-key': 'balance' }, el.balance),
       el.foe, el.card, el.then);
     this.#footer = h('footer', { class: 'fight-bottom' },
       el.chips,
       h('div', { class: 'gauges wide-narrow' }, this.#bars.hp.element, this.#bars.shield.element),
       h('div', { class: 'gauges' }, this.#bars.breath.element, this.#bars.focus.element),
-      h('div', { class: 'gauges meters' }, this.#meters.crit.element, this.#meters.evasion.element),
+      h('div', { class: 'gauges meters' }, this.#meters.basic.element, this.#meters.crit.element),
       h('div', { class: 'abilities' }, this.#columns.map(({ element }) => element)),
       h('div', { class: 'fight-buttons' }, el.dodge, el.pause, el.burst));
     this.element = h('section', { class: 'fight', test: 'fight', on: { click: (event) => this.#explain(event) } }, this.#header, h('div', { class: 'between' }, el.callout, el.middle), this.#footer);
+    this.#spots = new Map<Spot, HTMLElement>([
+      ['foe', this.#header.querySelector<HTMLElement>('.foe-life')!], ['foeChips', el.foe], ['ownChips', el.chips], ['coming', el.card], ['then', el.then],
+      ['life', this.#bars.hp.element], ['shield', this.#bars.shield.element], ['breath', this.#bars.breath.element], ['focus', this.#bars.focus.element],
+      ['basic', this.#meters.basic.element], ['crit', this.#meters.crit.element], ['dodge', el.dodge], ['pause', el.pause], ['burst', el.burst],
+      ...this.#columns.flatMap(({ element, slots }, place): [Spot, HTMLElement][] => [
+        [`column-${place}`, element.querySelector<HTMLElement>('.column-head')!], ...slots.map(({ button }, which): [Spot, HTMLElement] => [`ability-${place}-${which}`, button])]),
+    ]);
   }
 
   get state(): FightState { return this.#fight.state; }
@@ -165,7 +183,7 @@ export class Battle implements Layer {
       this.#frame = requestAnimationFrame(loop);
     };
     this.#frame = requestAnimationFrame(loop);
-    this.#resume();
+    if (!this.#teach([])) this.#resume();
   }
 
   /** For tests: this many steps at once, until something makes it stand still. Returns how many were taken. */
@@ -209,6 +227,10 @@ export class Battle implements Layer {
 
   // Time
 
+  #toggle() {
+    if (this.#input.lesson?.card?.press?.do === 'pause') return this.#answerCard({ do: 'pause' });
+    if (this.#still) this.#resume(); else this.#pause();
+  }
   #pause(reading: Reading = { about: 'coming' }) {
     if (this.#paused || this.#over) return;
     this.#paused = true;
@@ -220,7 +242,34 @@ export class Battle implements Layer {
     this.#draw();
   }
 
+  /** Shows the next card of the practice fight when its moment has come. */
+  #teach(events: readonly FightEvent[]): boolean {
+    if (!this.#input.lesson?.turn({ state: this.state, events, timely: (command) => this.#timely(command) })) return false;
+    this.#paused = true;
+    this.#clock.running = false;
+    this.#reading = { about: 'lesson' };
+    this.#chosen = undefined;
+    this.#kit.input.view.setPaused(true);
+    this.#draw();
+    return true;
+  }
+  /** Something was pressed while a card is up, or its own button was. */
+  #answerCard(pressed?: Command | { do: 'pause' }) {
+    const lesson = this.#input.lesson!;
+    if (!lesson.take(this.state.tick, pressed)) {
+      this.#el.middle.firstElementChild?.animate?.([0, -5, 5, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), 220);
+      return;
+    }
+    this.#sound('tap');
+    this.#reading = { about: 'coming' };
+    if (pressed?.do === 'pause') return this.#draw();
+    if (pressed) this.#order(pressed);
+    else if (this.#teach([])) return;
+    this.#resume();
+  }
+
   #resume() {
+    if (this.#input.lesson?.card) return this.#answerCard();
     if (!this.#paused || this.#over) return;
     const chosen = this.#chosen;
     this.#chosen = undefined;
@@ -269,7 +318,7 @@ export class Battle implements Layer {
     // The step that ends it has nothing left to advise about.
     if (!state.result) for (const event of events) this.#happened(event);
     this.#stopForNew();
-    this.#draw();
+    if (state.result || !this.#teach(events)) this.#draw();
     if (state.result) void this.#end(state.result);
   }
 
@@ -305,9 +354,13 @@ export class Battle implements Layer {
   #press(command: Command) {
     if (this.#over || this.#arriving) return;
     void this.#kit.input.audio.unlock();
+    const { lesson } = this.#input;
+    if (lesson?.card) return this.#answerCard(command);
+    const allowed = lesson?.allows(command) ?? true;
+    if (!allowed && !this.#paused) return this.#call(this.#kit.t('lesson.wait'), this.#kit.t('lesson.wait.line'));
     if (this.#paused) {
       const same = sameMove(this.#chosen, command);
-      this.#chosen = same ? undefined : command;
+      this.#chosen = same || !allowed ? undefined : command;
       this.#reading = same ? { about: 'coming' } : { about: 'move', command };
       this.#sound('tap');
       this.#draw();
@@ -366,6 +419,7 @@ export class Battle implements Layer {
       }
       case 'damage':
         if (event.crit) this.#sound('crit');
+        if (event.ability === 'basic') this.#basic = { at: this.state.tick, hit: event.amount, every: this.state.tick - this.#basic.at };
         return;
       case 'reaction': {
         const { name, line } = texts.reactions[event.reaction] ?? { name: event.reaction, line: '' };
@@ -390,7 +444,7 @@ export class Battle implements Layer {
     if (next === undefined) return;
     const { row } = this.#input.loadout;
     const from = row[(next + row.length - 1) % row.length]!;
-    this.#tip('chain', { name: this.#kit.elementName(row[next]!) }, { link: this.#kit.t(`link.${this.#kit.element(from).link}`) });
+    this.#tip('chain', { name: this.#kit.elementName(row[next]!) }, { link: this.#kit.t(`link.${this.#kit.element(from).link}.line`) });
   }
   /** Explains something the first time it matters. */
   #tip(id: 'chain' | 'burst' | 'breath', name = {}, line = {}) {
@@ -415,10 +469,10 @@ export class Battle implements Layer {
     const element = h('div', { class: `bar ${kind}`, test: `bar-${kind}`, 'data-key': stat }, late, at, h('span', {}, this.#kit.t(`fight.${kind}`)), value);
     return { element, at, late, value };
   }
-  #meter(kind: 'crit' | 'evasion') {
+  #meter(kind: 'basic' | 'crit', own?: ElementId) {
     const at = h('i', { class: 'fill' });
     const label = h('span', {}, this.#kit.t(`fight.${kind}`));
-    return { element: h('div', { class: `meter ${kind}`, test: `meter-${kind}`, 'data-key': kind === 'crit' ? 'critChance' : 'evasion' }, label, h('span', { class: 'track' }, at)), at, label };
+    return { element: h('div', { class: `meter ${kind}`, test: `meter-${kind}`, 'data-key': kind === 'crit' ? 'critChance' : 'basic', ...(own ? { style: `--own:${partColor(own)}` } : {}) }, label, h('span', { class: 'track' }, at)), at, label };
   }
 
   #draw() {
@@ -432,6 +486,7 @@ export class Battle implements Layer {
     mark(this.element, 'still', this.#still);
     this.#el.middle.hidden = !this.#still;
     if (this.#still) this.#drawMiddle();
+    this.#drawSpots();
   }
 
   #drawFoe(state: FightState) {
@@ -439,17 +494,18 @@ export class Battle implements Layer {
     const total = state.foes.reduce((sum, { maxHp }) => sum + maxHp, 0);
     const left = state.foes.reduce((sum, { hp }) => sum + Math.max(0, hp), 0);
     fill(this.#el.life, left / total);
+    say(this.#el.share, percent(left > 0 ? Math.max(0.01, left / total) : 0));
     say(this.#el.clock, minutes(state.timeLeft));
     mark(this.#el.clock, 'low', state.timeLeft < 300);
-    const foe = state.foes.find(({ id }) => id === state.target) ?? state.foes[0]!;
-    fill(this.#el.balance, foe.balance);
+    const one = foe(state);
+    fill(this.#el.balance, one.balance);
     const chips: { key: string; text: string; class: string; share?: number }[] = [];
-    if (foe.readyFor) chips.push({ key: 'ready', text: t('fight.ready'), class: 'bad' });
-    if (foe.brokenFor > 0) chips.push({ key: 'broken', text: `${t('fight.broken')} ${ticking(foe.brokenFor)}`, class: 'gold' });
-    if (foe.openFor > 0) chips.push({ key: 'open', text: `${t('fight.open')} ${ticking(foe.openFor)}`, class: 'gold' });
-    for (const { status, stacks } of foe.statuses) chips.push({ key: status, text: `${texts.statuses[status].name}${stacks > 1 ? ` ×${stacks}` : ''}`, class: 'on' });
-    for (const [status, share] of Object.entries(foe.buildUp)) {
-      if (share > 0 && !foe.statuses.some((one) => one.status === status)) chips.push({ key: status, text: texts.statuses[status as keyof typeof texts.statuses].name, class: 'building', share });
+    if (one.readyFor) chips.push({ key: 'ready', text: t('fight.ready'), class: 'bad' });
+    if (one.brokenFor > 0) chips.push({ key: 'broken', text: `${t('fight.broken')} ${ticking(one.brokenFor)}`, class: 'gold' });
+    if (one.openFor > 0) chips.push({ key: 'open', text: `${t('fight.open')} ${ticking(one.openFor)}`, class: 'gold' });
+    for (const { status, stacks } of one.statuses) chips.push({ key: status, text: `${texts.statuses[status].name}${stacks > 1 ? ` ×${stacks}` : ''}`, class: 'on' });
+    for (const [status, share] of Object.entries(one.buildUp)) {
+      if (share > 0 && !one.statuses.some((other) => other.status === status)) chips.push({ key: status, text: texts.statuses[status as keyof typeof texts.statuses].name, class: 'building', share });
     }
     this.#chips(this.#el.foe, chips);
   }
@@ -483,8 +539,9 @@ export class Battle implements Layer {
       ? this.#kit.attackName(coming.attack)
       : state.coming[0] ? t('fight.next', { name: this.#kit.attackName(state.coming[0].attack) }) : t('fight.nothing'));
     say(el.time, news || !coming ? '' : coming.lands > 0 ? t('fight.in', { n: ticking(coming.lands) }) : t('fight.now'));
-    say(el.call, news ? '' : !coming ? '' : safe && major ? t(safe === 'evade' ? 'fight.willEvade' : 'fight.willGuard')
-      : this.#held ? t('fight.held') : texts.attacks[coming.attack]?.call ?? '');
+    const coach = news ? '' : safe && major ? t(safe === 'evade' ? 'fight.willEvade' : 'fight.willGuard') : this.#held ? t('fight.held') : this.#coach(state, attack);
+    say(el.call, coach);
+    mark(el.card, 'act', !news && (!!foe(state).openFor || (major && !safe && this.#moves().some((move) => this.#offered(move) && this.#timely(move)))));
     const signs = !news && major && attack.hits.length > 0 || (!news && attack?.answers.interrupt) ? attack!.id : '';
     if (el.signs.dataset.of !== signs) {
       el.signs.dataset.of = signs;
@@ -497,6 +554,26 @@ export class Battle implements Layer {
     fill(el.zone, major && !news && attack.answers.evade ? (state.dodgeTicks - 1) / from : 0);
     const later = state.coming.slice(1, 3).map(({ attack: id }) => this.#kit.attackName(id));
     say(el.then, later.length ? t('fight.then', { list: later.join(', ') }) : '');
+  }
+
+  #moves(): Command[] {
+    return [{ do: 'dodge' }, ...this.#columns.flatMap(({ slots }, place) => slots.map((_, which): Command => ({ do: 'ability', slot: { place: place as Place, which: which as Which } })))];
+  }
+  /** One line on what to do now. It says how things work, never which move is best. */
+  #coach(state: FightState, attack: AttackDef | undefined): string {
+    const { t, texts } = this.#kit;
+    const { readyFor, openFor } = foe(state);
+    if (readyFor > 0) return t('coach.ready');
+    if (attack && wantsAnswer(attack)) {
+      const call = texts.attacks[attack.id]?.call ?? '';
+      const moves = this.#moves().filter((move) => this.#offered(move));
+      if (moves.some((move) => this.#timely(move))) return t('coach.now');
+      return moves.some((move) => this.#usable(move) && this.#early(move)) ? t('coach.early', { call }) : call;
+    }
+    if (attack && attack.weight !== 'minor') return texts.attacks[attack.id]?.call ?? '';
+    if (openFor > 0) return t('coach.open');
+    if (attack) return t('coach.light');
+    return t(this.#moves().some((move) => this.#offered(move)) ? 'coach.free' : 'coach.watch');
   }
 
   #drawSelf(state: FightState) {
@@ -514,19 +591,22 @@ export class Battle implements Layer {
     mark(this.#bars.shield.element, 'none', state.maxShield <= 0 && state.shield <= 0);
     bar(this.#bars.breath, state.breath, state.maxBreath);
     bar(this.#bars.focus, state.focus, state.maxFocus);
-    for (const [kind, share] of [['crit', state.critMeter], ['evasion', state.evasionMeter]] as const) {
-      const meter = this.#meters[kind];
-      // Full, or full with the next hit: then it is something to use.
-      const full = share + (kind === 'crit' ? this.#sheet.critChance : this.#sheet.evasion) >= 0.9999;
-      fill(meter.at, share);
-      mark(meter.element, 'full', full);
-      say(meter.label, t(full ? `fight.${kind}Ready` : `fight.${kind}`));
-    }
+    const { basic, crit } = this.#meters;
+    // Full, or full with the next hit: then it is something to use.
+    const full = state.critMeter + this.#sheet.critChance >= 0.9999;
+    fill(crit.at, state.critMeter);
+    mark(crit.element, 'full', full);
+    say(crit.label, t(full ? 'fight.critReady' : 'fight.crit'));
+    const since = state.tick - this.#basic.at;
+    fill(basic.at, since / (this.#basic.every || 10 / this.#sheet.attackSpeed));
+    mark(basic.element, 'hit', this.#basic.hit > 0 && since < 3);
+    say(basic.label, this.#basic.hit > 0 && since < 5 ? t('fight.basic.hit', { n: rounded(this.#basic.hit) }) : t('fight.basic'));
     if (this.#hurt > 0) {
       this.#hurt = 0;
       this.#bars.hp.element.animate?.([{ filter: 'brightness(2.4)' }, { filter: 'none' }], 260);
     }
     this.#chips(this.#el.chips, [
+      ...(this.#sheet.evasion > 0 && state.evasionMeter + this.#sheet.evasion >= 0.9999 ? [{ key: 'evasion', text: t('fight.evasionReady'), class: 'on' }] : []),
       ...state.ailments.map(({ ailment, ticks }) => ({ key: ailment, text: `${texts.ailments[ailment].name} ${ticking(ticks)}`, class: 'bad' })),
       ...state.buffs.filter(({ id }) => texts.abilities[id]).map(({ id, ticks, stacks }) => ({ key: id, text: `${this.#kit.abilityName(id)}${stacks > 1 ? ` ×${stacks}` : ''} ${ticking(ticks)}`, class: 'on' })),
     ]);
@@ -551,7 +631,11 @@ export class Battle implements Layer {
       mark(column.element, 'did', !lit && back > 0 && back <= Math.min(chain.steps, length - 1));
       fill(column.lit, lit ? chain.ticks / (this.#sheet.chainTime * 10) : 0);
       fill(column.tired, element.fatigue);
-      mark(column.element, 'worn', element.fatigue > 0.6);
+      const worn = element.fatigue > 0.6;
+      mark(column.element, 'worn', worn);
+      const { row } = this.#input.loadout;
+      const giver = row[(place + length - 1) % length]!;
+      say(column.name, lit ? t(`lit.${this.#kit.element(giver).link}`) : worn ? t('fight.worn') : this.#kit.elementName(element.element));
       column.slots.forEach(({ button, note, shade }, which) => {
         const slot = element.slots[which as Which];
         const ability = this.#ability(place, which);
@@ -565,7 +649,7 @@ export class Battle implements Layer {
         mark(button, 'struck', slot.notNow === 'locked');
         mark(button, 'waiting', waiting || held);
         mark(button, 'chosen', this.#paused && sameMove(this.#chosen, command));
-        mark(button, 'timely', !slot.notNow && this.#inTime(command));
+        mark(button, 'timely', this.#offered(command) && this.#timely(command));
         fill(shade, this.#waits[at]! > 0 ? slot.wait / this.#waits[at]! : 0);
         say(note, slot.lockedFor ? t('fight.locked', { n: Math.ceil(slot.lockedFor / 10) })
           : held ? t('fight.held.short') : waiting ? t('fight.waiting')
@@ -574,6 +658,20 @@ export class Battle implements Layer {
       });
     });
   }
+
+  #usable(command: Command): boolean {
+    const { state } = this;
+    if (command.do === 'dodge') return state.dodges >= 1;
+    return command.do === 'ability' && !state.elements[command.slot.place]!.slots[command.slot.which].notNow;
+  }
+  /** In the practice fight only what works right now lights up. */
+  #offered(command: Command): boolean {
+    const { lesson } = this.#input;
+    if (!lesson) return true;
+    const { card } = lesson;
+    return card ? sameMove(card.press?.do === 'pause' ? undefined : card.press, command) : lesson.allows(command);
+  }
+  #timely(command: Command): boolean { return this.#usable(command) && this.#inTime(command); }
 
   /** Whether pressing this now answers the attack that is coming, and nothing else does yet. */
   #inTime(command: Command): boolean {
@@ -595,14 +693,16 @@ export class Battle implements Layer {
     }
     fill(dodge, state.dodges < max ? 1 - state.nextDodge / (this.#sheet.dodgeRecharge * 10) : 0);
     mark(dodge, 'off', state.dodges < 1);
-    mark(dodge, 'timely', state.dodges > 0 && this.#inTime(dodging));
+    mark(dodge, 'timely', this.#offered(dodging) && this.#timely(dodging));
     mark(dodge, 'waiting', sameMove(state.waiting, dodging) || sameMove(this.#held?.command, dodging));
     mark(dodge, 'chosen', this.#paused && sameMove(this.#chosen, dodging));
-    const still = String(this.#still);
+    // The card about standing still points at the button as it looks while time runs.
+    const resumes = this.#still && this.#input.lesson?.card?.press?.do !== 'pause';
+    const still = String(resumes);
     if (pause.dataset.still !== still) {
       pause.dataset.still = still;
-      pause.className = `button ${this.#still ? 'main' : 'quiet'} pause`;
-      pause.replaceChildren(this.#still ? sign('play', 20) : pauseSign(), h('span', {}, t(this.#still ? 'fight.resume' : 'fight.pause')));
+      pause.className = `button ${resumes ? 'main' : 'quiet'} pause`;
+      pause.replaceChildren(resumes ? sign('play', 20) : pauseSign(), h('span', {}, t(resumes ? 'fight.resume' : 'fight.pause')));
     }
     fill(burst, state.burst);
     const ready = state.burst >= 0.999;
@@ -612,18 +712,53 @@ export class Battle implements Layer {
     mark(burst, 'waiting', state.waiting?.do === 'burst');
   }
 
+  /** Everything a card does not speak about steps back. In the practice fight, what does not work yet does too. */
+  #drawSpots() {
+    const { lesson } = this.#input;
+    if (!lesson) return;
+    const { card } = lesson;
+    const on = new Set(card?.spots.flatMap((spot): Spot[] => (spot === 'abilities' ? [...this.#spots.keys()].filter((key) => key.startsWith('ability-')) : [spot])));
+    for (const [spot, element] of this.#spots) {
+      mark(element, 'pointed', on.has(spot));
+      mark(element, 'aside', !!card && !on.has(spot));
+    }
+    for (const move of this.#moves()) mark(this.#button(move)!, 'resting', !card && !lesson.allows(move));
+    mark(this.#el.burst, 'resting', !card && !lesson.allows({ do: 'burst' }));
+  }
+
   // Standing still
 
   #drawMiddle() {
     const reading = this.#reading;
     const { t } = this.#kit;
+    if (reading.about === 'lesson') return this.#drawLesson();
     const content: Child = reading.about === 'move' ? this.#aboutMove(reading.command) : reading.about === 'attack' ? this.#aboutAttack(reading.attack)
       : reading.about === 'word' ? [h('b', { class: 'still-title' }, reading.word.name), h('p', {}, reading.word.line)] : this.#aboutComing();
     this.#el.middle.replaceChildren(h('div', { class: 'still-card' }, content,
       h('div', { class: 'still-buttons' },
         // A new attack is enough to read at once.
         reading.about !== 'attack' && h('button', { test: 'still-stats', on: { click: () => this.#showStats() } }, t('pause.stats')),
+        h('button', { test: 'still-guide', on: { click: () => this.#showGuide() } }, t('pause.guide')),
         h('button', { test: 'stop', on: { click: () => this.#stop() } }, t('pause.stop')))));
+  }
+  #drawLesson() {
+    const { t } = this.#kit;
+    const { lesson } = this.#input;
+    const card = lesson?.card;
+    const old = this.#el.middle.firstElementChild as HTMLElement | null;
+    if (!card || old?.dataset.card === card.id) return;
+    this.#el.middle.replaceChildren(h('div', { class: 'still-card lesson-card', test: `lesson-${card.id}`, 'data-card': card.id },
+      h('b', { class: 'still-title' }, t(`lesson.${card.id}`)),
+      t(`lesson.${card.id}.line`).split('\n').map((line) => h('p', {}, line)),
+      card.press && h('p', { class: 'lesson-do' }, t(`lesson.${card.id}.do`)),
+      h('div', { class: 'still-buttons' },
+        h('button', { test: 'stop', on: { click: () => this.#stop() } }, t('lesson.stop')),
+        h('span', { class: 'soft small' }, t('lesson.of', { n: lesson!.number, all: lesson!.steps.length })),
+        !card.press && h('button', { class: 'lesson-next', test: 'lesson-next', on: { click: () => this.#answerCard() } }, t('lesson.next')))));
+  }
+  #showGuide() {
+    const page = guidePage(this.#kit, () => page.remove());
+    this.element.append(page);
   }
   #stop() {
     if (this.#over) return;
@@ -639,12 +774,13 @@ export class Battle implements Layer {
   /** Every status, bar and meter explains itself. A tap on one stands still first. */
   #explain(event: Event) {
     const key = (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset.key;
-    if (!key || this.#over || this.#arriving) return;
+    if (!key || this.#over || this.#arriving || this.#input.lesson?.card) return;
     const { texts, t } = this.#kit;
     const words: Readonly<Record<string, Named | undefined>> = {
       ...texts.stats, ...texts.abilities, ...texts.statuses, ...texts.ailments,
       open: { name: t('fight.open'), line: t('call.open.line') }, broken: { name: t('fight.broken'), line: t('call.broken.line') },
       ready: { name: t('fight.ready'), line: t('fight.ready.line') },
+      basic: { name: t('basic.title'), line: t('basic.line') }, balance: { name: t('balance.title'), line: t('balance.line') },
     };
     const word = words[key];
     if (!word) return;
@@ -688,7 +824,7 @@ export class Battle implements Layer {
     const found = this.#answer(command);
     const when = found && timing(found.answer, this.#kit.attack(found.attack), found.lands);
     const defends = command.do === 'dodge' || (command.do === 'ability' && ['evade', 'guard'].includes(kindOf(this.#ability(command.slot.place, command.slot.which))));
-    const foot = h('p', { class: `still-chosen${defends && when !== 'now' && when !== 'early' ? ' unsure' : ''}` }, when === 'late' ? t('pause.late') : defends && !when ? t('pause.chosen.nothing') : t(when === 'early' ? 'pause.chosen.held' : 'pause.chosen'));
+    const foot = this.#input.lesson?.allows(command) === false ? h('p', { class: 'still-chosen unsure' }, t('lesson.locked')) : h('p', { class: `still-chosen${defends && when !== 'now' && when !== 'early' ? ' unsure' : ''}` }, when === 'late' ? t('pause.late') : defends && !when ? t('pause.chosen.nothing') : t(when === 'early' ? 'pause.chosen.held' : 'pause.chosen'));
     if (command.do === 'dodge') {
       const max = state.dodges >= this.#sheet.dodgeCharges;
       return [h('b', { class: 'still-title' }, t('fight.dodge')), h('p', {}, t('pause.dodge.line', { n: seconds(state.dodgeTicks) })),

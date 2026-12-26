@@ -12,10 +12,19 @@ export interface Choice {
   /** Stop at every attack the player has not met yet. */
   assist: boolean;
   best: number;
+  /** Went through the practice fight. */
+  learned: boolean;
+}
+
+export interface ChooseActions {
+  change(next: Partial<Choice>): void;
+  fight(): void;
+  learn(): void;
+  guide(): void;
 }
 
 /** The first page: the boss, three ways to go at him, and what they can do. */
-export function choosePage(kit: Kit, choice: Choice, change: (next: Partial<Choice>) => void, go: () => void) {
+export function choosePage(kit: Kit, choice: Choice, { change, fight, learn, guide }: ChooseActions) {
   const { t, input } = kit;
   const { builds, boss, texts } = input;
   const opponent = texts.opponents[boss.id]!;
@@ -25,6 +34,7 @@ export function choosePage(kit: Kit, choice: Choice, change: (next: Partial<Choi
       h('div', { class: 'versus' },
         h('h2', {}, opponent.name), h('p', { class: 'soft' }, opponent.line),
         choice.best > 0 && h('p', { class: 'label', test: 'best' }, choice.best >= 1 ? t('choose.beaten') : t('choose.best', { n: percent(Math.min(0.99, choice.best)) }))),
+      !choice.learned && h('p', { class: 'new-here' }, t('choose.new')),
       h('p', { class: 'center' }, t('choose.lead')),
       h('div', { class: 'list', role: 'radiogroup' }, builds.map(({ id, loadout }) =>
         h('button', { class: `trial-build${id === chosen.id ? ' on' : ''}`, test: `build-${id}`, role: 'radio', 'aria-checked': String(id === chosen.id), on: { click: () => change({ build: id }) } },
@@ -32,10 +42,12 @@ export function choosePage(kit: Kit, choice: Choice, change: (next: Partial<Choi
           h('span', { class: 'trial-row' }, loadout.row.map((element, i) => [i > 0 && h('i', {}), kit.token(element, 40)]))))),
       h('details', { test: 'moves' }, h('summary', {}, t('choose.moves')), moves(kit, chosen.loadout)),
       h('details', { test: 'stats' }, h('summary', {}, t('choose.stats')), statSheet(kit, chosen.loadout)),
-      h('details', { test: 'how' }, h('summary', {}, t('choose.how')), h('ol', { class: 'how' }, [1, 2, 3, 4].map((n) => h('li', {}, t(`how.${n}`))))),
+      h('button', { class: 'button quiet', test: 'how', on: { click: guide } }, t('choose.how')),
       h('button', { class: `option assist${choice.assist ? ' on' : ''}`, test: 'assist', role: 'switch', 'aria-checked': String(choice.assist), on: { click: () => change({ assist: !choice.assist }) } },
         h('span', { class: 'grow' }, h('b', {}, t('choose.assist')), h('span', { class: 'soft small' }, t('choose.assist.line'))), h('span', { class: 'switch' }))),
-    h('footer', {}, h('button', { class: 'button main', test: 'begin', on: { click: go } }, sign('play', 20), t('choose.go'))));
+    h('footer', { class: 'choose-go' },
+      h('button', { class: `button ${choice.learned ? 'quiet' : 'main'}`, test: 'learn', on: { click: learn } }, t(choice.learned ? 'choose.learn.again' : 'choose.learn')),
+      h('button', { class: `button ${choice.learned ? 'main' : 'quiet'}`, test: 'begin', on: { click: fight } }, choice.learned && sign('play', 20), t(choice.learned ? 'choose.go' : 'choose.straight'))));
 }
 
 function moves(kit: Kit, loadout: FightLoadout) {

@@ -132,3 +132,8 @@ Wat de briefing openliet, één regel per keuze.
 - De baas houdt zijn aanloop even stil vlak voor de klap, zodat je ziet dat hij zo komt.
 - Getallen staan naast de baas, niet op hem, zodat je zijn beweging blijft zien.
 - Staat hij open, dan loopt er een gouden cirkel om hem leeg. Staat hij klaar om je klap terug te geven, dan gloeit zijn racket rood.
+- Het nieuwe gevecht begint met een oefengevecht: dezelfde Tennisser, met zachtere klappen en meer rust ertussen. Kaarten zetten alles stil en alleen wat de kaart vraagt werkt, tot de laatste kaart.
+- Het oefengevecht heeft altijd dezelfde build (het Aambeeld), want de kaarten noemen de abilities bij naam. Eén volle keten vult er de Sterrenslag, zodat je hem echt gebruikt.
+- De gewone aanval heeft een eigen balk die bij elke klap oplicht met de schade. De Ontwijkmeter is weg uit het vaste beeld: je ziet alleen nog dat de volgende lichte klap mist.
+- Boven een element dat oplicht staat wat het meekrijgt, en op elke ability staat in één woord waar hij voor is.
+- Bij een zware aanval zegt de aankondiging of je moet wachten of nu kunt tikken. Welke van de gouden knoppen het beste is, zegt het spel niet.
