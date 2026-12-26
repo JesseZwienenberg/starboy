@@ -4,11 +4,11 @@ import type { AilmentId, AttackId, DamageType, DefenceLayer, ElementId, FoeId, S
 
 /** No fight is longer than this, whatever the data says. */
 export const LONGEST_FIGHT: Ticks = 3000;
-/** Anything that must be answered by hand is announced at least this long before. */
-export const SHORTEST_WARNING: Ticks = 20;
+/** Every hit of an attack comes at most this long after its first moment, so a turn stays one turn. */
+export const LONGEST_VOLLEY: Ticks = 10;
 
 export interface AttackHit {
-  /** Ticks after the end of the windup. */
+  /** Ticks after the moment his attack begins to land. */
   at: Ticks;
   type: DamageType;
   damage: number;
@@ -21,11 +21,8 @@ export interface AttackDef {
    * `deadly`: ends most fights when it is not answered.
    */
   weight: 'minor' | 'major' | 'deadly';
-  windup: Ticks;
-  /** Time after the last hit before he does something else. */
-  recovery: Ticks;
   hits: readonly AttackHit[];
-  /** What works against it. The player sees this as signs as soon as the windup starts. */
+  /** What works against it. The player sees this as signs while choosing a move. */
   answers: {
     evade: boolean;
     guard: boolean;
@@ -38,7 +35,7 @@ export interface AttackDef {
   onLand?: readonly BossStep[];
   /** Happens anyway, unless interrupted. */
   always?: readonly BossStep[];
-  /** After it he is open for this long and takes `bonus` more damage. */
+  /** After it he is open for this long, from the next turn on, and takes `bonus` more damage. */
   opening?: { ticks: Ticks; bonus: Share };
   /** Which movement the model makes. The Bosses thread draws one for each. */
   motion: AttackMotion;
@@ -68,8 +65,6 @@ export interface FightPhase {
   from: Share;
   /** Attacks in a fixed order, over and over. Known order is what makes planning possible. */
   script: readonly AttackId[];
-  /** Pause between two attacks. */
-  between: Ticks;
   rules?: readonly FightRule[];
 }
 
@@ -77,7 +72,7 @@ export interface FightPhase {
 export interface FightRuleParams {
   /** Hits above this share of his life come back. Punishes one huge blow. */
   returnsBigHits: { above: Share; share: Share };
-  /** After this attack he stands ready for a while: a share of what abilities do to him then joins his next hit. */
+  /** From the turn after this attack he stands ready for a while: a share of what abilities do to him then joins his next hit. */
   returnsWhileReady: { attack: AttackId; ticks: Ticks; share: Share };
   /** Elements pass nothing on. */
   linksOff: Record<never, never>;
@@ -101,6 +96,7 @@ export interface FightRuleParams {
   damageDone: { factor: number };
   bossDamage: { factor: number };
   bossHp: { factor: number };
+  /** He keeps to one attack a turn: quicker means that more of it lands. */
   bossSpeed: { factor: number };
   timeLimit: { factor: number };
   elementOut: { element: ElementId };

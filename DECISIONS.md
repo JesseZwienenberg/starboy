@@ -111,8 +111,7 @@ Wat de briefing openliet, één regel per keuze.
 - Een ster laat zien wat hij met je eigenschappen doet en nooit hoeveel hij tegen een baas scheelt; `compare` in het contract krijgt daarom geen tegenstander mee.
 - Het nieuwe gevecht wordt naast het oude spel gebouwd en vervangt het pas als alles klopt.
 - Alleen je abilities tellen mee voor wat de Tennisser terugslaat als hij klaarstaat. Je gewone aanval gaat vanzelf, dus die kun je niet inhouden.
-- Een ontwijking hoeft alleen op een ability met aanloop te wachten, zodat je nooit geraakt wordt omdat je net iets anders deed.
-- De keten wordt per stap sterker: 20%, 50% en 140% extra op de tweede, derde en vierde plek. Zo loont afmaken meer dan af en toe een buurman gebruiken.
+- De keten wordt per stap sterker: 35%, 80% en 150% extra op de tweede, derde en vierde plek. Zo loont afmaken meer dan af en toe een buurman gebruiken.
 - Herstel is klein gehouden, anders win je door te wachten en telt geen enkele fout.
 - Kies je tijdens het stilzetten een verdediging terwijl het nog te vroeg is, dan komt die vanzelf op het juiste moment. Wie stilzet, hoeft dus nooit te klokken.
 - De eerste keer dat een zware aanval komt, staat het gevecht vanzelf stil met uitleg. Dat kan uit.
@@ -120,7 +119,10 @@ Wat de briefing openliet, één regel per keuze.
 - Elke soort aankondiging heeft een eigen geluid: ontwijken klinkt omhoog, opvangen laag en gelijk, onderbreken onrustig, en wat je alleen kunt ondergaan daalt.
 - Zet je de app weg, dan staat het gevecht stil.
 - Elk element heeft één ability die Focus kost in plaats van Adem, en Focus komt langzamer binnen. Eerst stond Focus bijna altijd vol en was sparen geen keuze.
-- Smash en Gloeiende Klap doen 60% extra als de baas open is of uit balans. Zo is bewaren meer waard dan meteen uitgeven.
+- Smash en Gloeiende Klap doen 50% extra als de baas open is of uit balans. Zo is bewaren meer waard dan meteen uitgeven.
+- Per beurt kunnen hooguit twee statussen samen reageren, en schade die doorwerkt komt één keer per beurt. Zo blijft te volgen waar elk getal vandaan komt.
+- Een zet die niet kan, laat de beurt niet beginnen: je verliest nooit een beurt door een misser op het scherm.
+- Valt de baas uit balans, dan vervalt zijn eerstvolgende aanval. Een snellere baas slaat niet vaker, maar harder.
 - Eén gemiste Ace overleef je met elke proefbuild vanaf vol leven; niets beantwoorden verlies je nog steeds altijd.
 - Genezen is gehalveerd en de Rally slijt harder. Eerst eindigde bijna elke winnaar op vol leven, waardoor tempo en volgorde niets uitmaakten.
 - Een lichte aanval krijgt in het verslag nooit het advies om er iets voor te bewaren: daar is je verdediging voor.

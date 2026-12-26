@@ -15,7 +15,7 @@ export interface AbilityDef {
   cooldown: Ticks;
   /** Left out: 1. */
   charges?: number;
-  /** Time before it happens, in which the player can do nothing else. Left out: at once. */
+  /** Ticks into the turn at which it happens, 10 at most: for the picture only. Left out: at once. */
   cast?: Ticks;
   /** Share of fatigue its element gets. */
   fatigue: Share;
@@ -57,7 +57,7 @@ export interface StatusDef {
     softens?: Share;
     /** His hits do this much less. */
     weakens?: Share;
-    /** His windup takes this much longer: more time to think. */
+    /** He is this much slower: less of his attack lands. */
     slows?: Share;
     /** Reactions with it are this much stronger. */
     enriches?: Share;

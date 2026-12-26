@@ -48,12 +48,12 @@ export interface TrialBuild {
 
 /** A player made of rules, for the gate, the Star of the Day and the tests. Never offered to the player. */
 export interface BotStyle {
-  /** Ticks between seeing something and acting on it. */
-  reaction: number;
   /** Whether it saves its answers for announced attacks. */
   answers: boolean;
   /** Whether it follows the chain. */
   chains: boolean;
+  /** Whether it looks at the turns after this one: what to save, and where the chain should be by then. */
+  ahead: boolean;
 }
 
 export interface FightWorker {

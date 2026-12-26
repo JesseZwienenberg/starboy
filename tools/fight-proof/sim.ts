@@ -3,10 +3,10 @@
  * It knows only what `data.ts` uses. The real engine in `src/fight` replaces it.
  */
 import type {
-  AbilityDef, AttackDef, BotStyle, DamageType, ElementId, FightBossDef, FightResult, LinkDef, PlainStat, PlayerStep, StatusId,
+  AbilityDef, DamageType, ElementId, FightResult, LinkDef, PlainStat, PlayerStep, StatusId,
 } from '../../src/contracts/fight/index.ts';
 import { AILMENT_IDS, LONGEST_FIGHT } from '../../src/contracts/fight/index.ts';
-import { abilities, BASE, bursts, elements, links, reactions, statuses } from './data.ts';
+import { abilities, BASE, bursts, elements, links, reactions, statuses, type TimedAttack, type TimedBoss, type TimedStyle } from './data.ts';
 
 export interface Fighter {
   row: readonly ElementId[];
@@ -34,7 +34,7 @@ const interrupts = (a: AbilityDef) => a.steps.some((s) => s.do === 'interrupt');
 
 interface Foe { hp: number; max: number; armor: number; extra: number; extraFor: number; resist: Partial<Record<DamageType, number>>; needs: Partial<Record<StatusId, number>>; balance: number; maxBalance: number; broken: number; open: number; openBonus: number; built: Map<StatusId, number>; on: Map<StatusId, { stacks: number; left: number; dps: number }> }
 
-export function fight(fighter: Fighter, boss: FightBossDef, weight: Weight, style: BotStyle): Outcome {
+export function fight(fighter: Fighter, boss: TimedBoss, weight: Weight, style: TimedStyle): Outcome {
   const stat = { ...BASE, resistAll: 0 } as Record<PlainStat | 'resistAll', number>;
   for (const [key, value] of Object.entries(fighter.stats)) stat[key as PlainStat] += value as number;
   stat.delay = Math.min(stat.delay, 0.6); stat.evasion = Math.min(stat.evasion, 0.6); stat.resistAll = Math.min(stat.resistAll, 0.75);
@@ -57,8 +57,8 @@ export function fight(fighter: Fighter, boss: FightBossDef, weight: Weight, styl
   const out: Outcome = { won: false, reached: 0, hpLeft: 0, ticks: 0, why: 'timeUp', fullChains: 0, reactions: 0, answered: 0, asked: 0, layers: { evasion: 0, guard: 0, armor: 0, resist: 0, delay: 0, shield: 0, hp: 0 } };
   const attacks = by(boss.attacks);
   let at = 0, pause = 20, phase = 0;
-  let current: { def: AttackDef; windup: number; since: number; answered: boolean; pressAt: number; stored: number } | undefined;
-  let hitQueue: { in: number; damage: number; type: DamageType; def: AttackDef }[] = [];
+  let current: { def: TimedAttack; windup: number; since: number; answered: boolean; pressAt: number; stored: number } | undefined;
+  let hitQueue: { in: number; damage: number; type: DamageType; def: TimedAttack }[] = [];
   let ready = 0, stored = 0;
   const rule = <R extends string>(name: R) => boss.rules.find((r) => r.rule === name)?.params as Record<string, number> | undefined;
   const phaseRule = (name: string) => boss.phases[phase]!.rules?.some((r) => r.rule === name) ?? false;
@@ -156,7 +156,7 @@ export function fight(fighter: Fighter, boss: FightBossDef, weight: Weight, styl
     busy = 8 + (ability.cast ?? 0);
     if (ability.cast) casting = { run: go, left: ability.cast }; else go();
   }
-  function land(def: AttackDef, type: DamageType, base: number): boolean {
+  function land(def: TimedAttack, type: DamageType, base: number): boolean {
     const anger = rule('fallenAnger'); const fallen = foes.filter((f) => f.hp <= 0).length;
     let damage = base * weight.damage * (1 + (anger ? anger['damage']! * fallen : 0));
     if (damage <= 0) return false;
@@ -176,7 +176,7 @@ export function fight(fighter: Fighter, boss: FightBossDef, weight: Weight, styl
   }
 
   const wobble = (n: number) => { const x = Math.imul(n * 7919 + at * 104729 + 13, 2654435761) >>> 0; return (x / 4294967296 - 0.5) * style.reaction; };
-  const answersReady = (def: AttackDef): number | 'dodge' | undefined => {
+  const answersReady = (def: TimedAttack): number | 'dodge' | undefined => {
     if (def.answers.interrupt) { const i = slots.findIndex((s, k) => interrupts(s.ability) && usable(k)); return i < 0 ? undefined : i; }
     for (let i = 0; i < slots.length; i++) if (usable(i) && slots[i]!.ability.steps.some((s) => (s.do === 'guard' && def.answers.guard) || (s.do === 'evade' && def.answers.evade))) return i;
     return def.answers.evade && dodges > 0 ? 'dodge' : undefined;

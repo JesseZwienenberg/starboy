@@ -7,7 +7,7 @@ import type {
 
 /** What the player does. */
 export type Command =
-  /** Asked too early, it waits as the one next thing to do. Asking something else replaces it. */
+  /** One move a turn, given while `turn.choosing`. What is not possible is refused, and the turn does not begin. */
   | { do: 'ability'; slot: Slot }
   | { do: 'dodge' }
   | { do: 'burst' }
@@ -56,13 +56,13 @@ export interface FoeState {
   buildUp: Readonly<Partial<Record<StatusId, Share>>>;
 }
 
-/** An attack that is coming, soonest first. */
+/** An attack that is coming, soonest first: the one of this turn and the next ones. */
 export interface ComingAttack {
   attack: AttackId;
   foe: FoeId;
   /** Ticks until its first hit. */
   lands: Ticks;
-  /** Not yet winding up: only the order is certain. */
+  /** For a later turn: only the order is certain. */
   planned: boolean;
 }
 
@@ -86,13 +86,12 @@ export interface FightState {
   evasionMeter: Share;
   dodges: number;
   nextDodge: Ticks;
-  /** How long an ordinary dodge lasts: pressing is in time once the first hit lands within this. */
+  /** How long an ordinary dodge lasts: the whole turn. */
   dodgeTicks: Ticks;
   evadeFor: Ticks;
   guardFor: Ticks;
-  /** Time in which no new ability can be started. A dodge has to wait only for a cast. */
+  /** Ticks until the next move can be given. */
   busyFor: Ticks;
-  waiting?: Command;
   /** In the order of the row. */
   elements: readonly { element: ElementId; fatigue: Share; slots: readonly [SlotState, SlotState] }[];
   chain: { steps: number; /** Place that is lit now. */ next?: 0 | 1 | 2 | 3; /** Also lit, for a chain that runs both ways or may skip. */ also: readonly (0 | 1 | 2 | 3)[]; ticks: Ticks };
@@ -107,10 +106,14 @@ export interface FightState {
 
 export type FightEvent =
   | { type: 'used'; ability: AbilityId; slot: Slot | 'burst'; linked: boolean }
-  /** A new turn has begun: always the first event of a turn. */
+  /**
+   * A new turn has begun: the first event of the step that carries the move. The `windup` of his attack follows
+   * right after it; the state shows that attack already while the player chooses.
+   */
   | { type: 'turn'; number: number }
+  | { type: 'rested'; breath: number }
   | { type: 'refused'; slot: Slot; why: NotNow }
-  /** `ability`: or 'basic', 'reaction', 'burst-…', or 'status' for damage over time, which comes once a second. */
+  /** `ability`: or 'basic', 'reaction', 'burst-…', or 'status' for damage over time, which comes once a turn. */
   | { type: 'damage'; to: FoeId; amount: number; damage: DamageType; crit: boolean; ability?: AbilityId; resisted: 'weak' | 'normal' | 'strong' }
   | { type: 'windup'; attack: AttackId; foe: FoeId; lands: Ticks }
   /** Every hit gives its own `answered` or `hurt`, and a guarded one gives both. `stopped`: damage it saved. */
