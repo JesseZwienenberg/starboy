@@ -217,3 +217,5 @@
   .by-signs .ability-kind .mark { width: 15px; height: 15px; }
   .by-signs .fight-buttons .button { padding: 4px 5px; gap: 4px; }
 }
+.ahead-one:first-child > .small { white-space: nowrap; }
+.about-move .ahead { align-items: flex-end; }

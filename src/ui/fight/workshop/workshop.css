@@ -58,7 +58,8 @@
 .gained { padding: 14px 16px; border-radius: 18px; border: 1px solid var(--gold); background: #2c2744; }
 .gained h3 { margin-bottom: 8px; font: 600 23px/1.1 var(--title); color: var(--gold); }
 .gained ul { display: flex; flex-direction: column; gap: 10px; }
-.gained li { display: flex; align-items: center; gap: 12px; }
+.gained li { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 10px; }
+.gained li > :first-child { justify-self: center; }
 .gained li > .grow { display: flex; flex-direction: column; }
 .gained .sign { color: var(--gold); }
 @media (max-height: 700px) { .panel.shop > .body { gap: 10px; } .starboy .boss-card { min-height: 78px; } }

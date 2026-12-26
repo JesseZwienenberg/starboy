@@ -412,7 +412,7 @@ export class Battle implements Layer {
     const gathers = this.#gathers;
     threat.replaceChildren(...(attack ? [
       h('span', { class: 'threat-top' }, h('span', { class: 'label' }, t(gathers > 0 ? 'threat.gathers' : 'threat.now')), signs && this.#kit.answers(attack, 22)),
-      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), gathers > 0 ? h('b', { class: 'threat-cost soft', test: 'threat-gathers' }, t('threat.in', { turns: turns(t, gathers) })) : cost && (cost.you >= 1 ? h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost.you) }))
+      h('span', { class: 'threat-name' }, h('b', { class: 'threat-title' }, this.#kit.attackName(attack.id)), gathers > 0 ? h('b', { class: 'threat-cost soft', test: 'threat-gathers' }, t('threat.in', { turns: turns(t, gathers * TICKS_PER_TURN) })) : cost && (cost.you >= 1 ? h('b', { class: 'threat-cost', test: 'threat-cost' }, t('threat.cost', { n: rounded(cost.you) }))
         : cost.shield >= 1 && h('b', { class: 'threat-cost shielded' }, t('threat.shield', { n: rounded(cost.shield) })))),
       h('span', { class: 'threat-call' }, attack.weight === 'minor' ? t('threat.light') : gathers > 0 ? t('threat.gathers.line') : texts.attacks[attack.id]?.call),
     ] : []));
