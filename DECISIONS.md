@@ -165,3 +165,4 @@ Wat de briefing openliet, één regel per keuze.
 - In de tweede proef hebben punten geen kleur: elke kleine ster telt precies zoals hij er staat.
 - De kleine boog van de tweede proef: elke stap geeft hetzelfde, namelijk 2 punten, één sterrenbeeld en één item. Dan hoef je maar één regel te onthouden.
 - De tekst van een tweesprong begint met de naam van het teken op de knop ("Na een Uithaal"), zodat je niets hoeft te vertalen.
+- De drie beginbuilds van de tweede proef gebruiken precies de 12 beginpunten en alleen sterrenbeelden die iedereen kent, dus zonder iets te verdienen kun je er meteen mee vechten.
