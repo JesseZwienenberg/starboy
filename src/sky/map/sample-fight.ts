@@ -27,3 +27,9 @@ export const sampleFightInput: FightSkyInput = {
   ],
   bosses: FIRST_BOSS_IDS,
 };
+
+/** Stand-in stars for the second proof. */
+export const sampleTrialStars: readonly FightStarDef[] = REGION_IDS.flatMap((region) => [
+  ...several(4, (i): FightStarDef => ({ id: `${region}-small-${i}`, kind: 'small', regions: [region], effects: [] })),
+  ...several(2, (i): FightStarDef => ({ id: `${region}-big-${i}`, kind: 'big', regions: [region], effects: [] })),
+]);

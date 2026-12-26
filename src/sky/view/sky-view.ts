@@ -28,6 +28,8 @@ const HALF = Math.tan((FOV * Math.PI) / 360);
 const LOOK: StageLook = { glow: [0.55, 0.36], threshold: 0.5, exposure: 1.2, vignette: 0.45 };
 /** Pixels per unit: only big stars below the first, everything above the second. */
 const FAR = [21, 29] as const;
+/** A sky with fewer stars than this shows all of them from any distance. */
+const CROWDED = 100;
 const READING = 62;
 const TITLE_FONT = '"Cormorant Garamond", Georgia, serif';
 /** The share of a region that has to be lit for its drawing to glow at its strongest. */
@@ -304,7 +306,7 @@ function createChartView(stage: Stage, options: SkyViewOptions, showsWay: boolea
     camera.lookAt(x, y, 0);
     camera.updateMatrixWorld();
     uniforms.pixel.value = 1 / navigator.scale;
-    uniforms.far.value = 1 - smooth(FAR[0], FAR[1], navigator.scale);
+    uniforms.far.value = shown.size < CROWDED ? 0 : 1 - smooth(FAR[0], FAR[1], navigator.scale);
     backdrop.turn.set(-x * 0.006, y * 0.006);
     const half = size.height / 2;
     REGION_IDS.forEach((region, i) => {
