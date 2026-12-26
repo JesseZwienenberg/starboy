@@ -158,3 +158,5 @@ Wat de briefing openliet, één regel per keuze.
 - Een aanval waar hij voor opbouwt, telt pas als aangekondigd in de beurt waarin hij neerkomt. Raakt hij eerder uit balans, dan vervalt hij.
 - De acht items van de tweede proef zijn verdeeld over zak, pols en tas, zodat je er vanzelf drie draagt.
 - In de tweede proef hebben punten geen kleur: elke kleine ster telt precies zoals hij er staat.
+- De kleine boog van de tweede proef: elke stap geeft hetzelfde, namelijk 2 punten, één sterrenbeeld en één item. Dan hoef je maar één regel te onthouden.
+- De tekst van een tweesprong begint met de naam van het teken op de knop ("Na een Uithaal"), zodat je niets hoeft te vertalen.
