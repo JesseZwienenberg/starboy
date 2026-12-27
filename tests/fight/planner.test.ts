@@ -4,6 +4,7 @@ import { TICKS_PER_TURN } from '../../src/contracts/fight/index.ts';
 import { createFight } from '../../src/fight/fight.ts';
 import { deepBosses, deepCatalog, fightEngine, play, trialBuilds } from '../../src/fight/index.ts';
 import { createThinker, movesOf, playTurn } from '../../src/fight/planner.ts';
+import { sumTurn } from '../../src/ui/fight/story.ts';
 
 const known = deepCatalog.figures!.filter((one) => one.known);
 const loadout: FightLoadout = { ...trialBuilds[0]!.loadout, figures: known.slice(0, 3) };
@@ -35,6 +36,53 @@ describe('a fight with figures', () => {
     const hurt = [1, 2, 3].map(() => playTurn(fight, { do: 'rest' }).reduce((sum, event) => sum + (event.type === 'hurt' ? Object.values(event.stopped).reduce((all, one) => all + one, event.hp) : 0), 0));
     expect(hurt[1]! / hurt[0]!).toBeCloseTo(1.5, 6);
     expect(hurt[2]! / hurt[0]!).toBeCloseTo(2, 6);
+  });
+});
+
+describe('a blow', () => {
+  const body = { id: 'body', hp: 1e6, armor: 0, resist: {}, balance: 1e6, brokenFor: TICKS_PER_TURN };
+  const attack = (id: string, damage: number, evade: boolean): AttackDef =>
+    ({ id, weight: 'major', hits: [{ at: 0, type: 'dream', damage }, { at: 1, type: 'dream', damage }], answers: { evade, guard: false }, motion: 'swing' });
+  const against = (script: readonly string[], rules: OpponentDef['rules'] = []): OpponentDef => ({
+    id: 'test', kind: 'ordinary', foes: [body], attacks: [attack('fast', 300, false), attack('slow', 100, true)], phases: [{ from: 1, script }], rules, timeLimit: TICKS_PER_TURN * 9,
+  });
+  const plain: FightLoadout = { ...loadout, effects: [] };
+
+  it('that nobody can step aside for takes a quarter of all life at most', () => {
+    const fight = createFight({ loadout: plain, opponent: against(['fast'], [{ rule: 'growsStronger', params: { perTurn: 1 } }]) });
+    const { blow } = fight.state.coming[0]!;
+    expect(blow).toMatchObject({ usual: 600, total: 250, spared: 350 });
+    playTurn(fight, { do: 'rest' });
+    expect(fight.state.coming[0]!.blow).toMatchObject({ grown: 600, total: 250 });
+  });
+  it('gives back only when it can be dodged, says so beforehand, and a dodge empties it', () => {
+    const rules: OpponentDef['rules'] = [{ rule: 'returnsBigHits', params: { above: 0, share: 1 } }];
+    const start = () => createFight({ loadout: plain, opponent: against(['fast', 'slow'], rules) });
+    const fight = start();
+    const first = playTurn(fight, { do: 'rest' }).find((event) => event.type === 'blow');
+    expect(first).toMatchObject({ attack: 'fast', stored: 0 });
+    const saved = fight.state.foes[0]!.stored;
+    expect(saved).toBeGreaterThan(0);
+    expect(fight.state.coming[0]!.blow).toMatchObject({ attack: 'slow', usual: 200, stored: saved, total: 200 + saved });
+    playTurn(fight, { do: 'dodge' });
+    expect(fight.state.foes[0]!.stored).toBe(0);
+  });
+  it('that is put off seeps in later, and is told', () => {
+    const later: FightLoadout = { ...plain, effects: [{ source: { from: 'big', id: 'test' }, strength: 1, effect: { kind: 'stat', stat: 'delay', op: 'add', value: 0.5 } }] };
+    const fight = createFight({ loadout: later, opponent: against(['slow']) });
+    const events = playTurn(fight, { do: 'rest' });
+    const seeped = events.find((event) => event.type === 'seeped')!;
+    expect(seeped).toMatchObject({ hp: 40, delayed: 40 });
+    expect(sumTurn(events).you).toBeCloseTo(140, 6);
+  });
+  it('is healed less and less when the boss wears down', () => {
+    const healed = (rules: OpponentDef['rules']) => {
+      const input = { loadout: { ...plain }, opponent: against(['slow'], rules) };
+      const fight = createFight(input);
+      for (let turn = 0; turn < 3; turn++) playTurn(fight, { do: 'rest' });
+      return fight.state.hp;
+    };
+    expect(healed([{ rule: 'wearsDown', params: { perTurn: 0.5 } }])).toBeLessThan(healed([]));
   });
 });
 

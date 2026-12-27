@@ -84,7 +84,7 @@ export function workshopLevels(loadout: FightLoadout): readonly Level[] {
   const near = (figure: FigureId) => (state: FightState) => { const now = left(state, figure); return !!now && now.dark <= 0 && now.missing.length === 1; };
   return [
     { ...strike, hp: 3300, plain: true }, { ...guard, hp: 3500, plain: true },
-    { id: 'signs', hp: 5600, script: ['top-spin', 'rally', 'rally'], abilities: guard.abilities, shows: [], figures: ['counter', 'set-up'], cards: [
+    { id: 'signs', hp: 5000, script: ['top-spin', 'rally', 'rally'], abilities: guard.abilities, shows: [], figures: ['counter', 'set-up'], cards: [
       { id: 'signs', when: (state) => state.coming[0]?.attack === 'top-spin' && state.dodges > 0, must: { do: 'dodge' } },
       { id: 'counter', when: (state) => near('counter')(state) && ready(state, 'hammer'), must: use('hammer') },
       { id: 'dark', when: (state) => (left(state, 'counter')?.dark ?? 0) > 0 && ready(state, 'lullaby'), must: use('lullaby') },
@@ -95,7 +95,7 @@ export function workshopLevels(loadout: FightLoadout): readonly Level[] {
         { id: 'fork', when: (state) => !!state.coming[1]?.fork },
         { id: 'pass', when: (state) => state.chain.next !== undefined && state.turn.number > 1 },
       ] },
-    { id: 'finale', hp: 6000, script: ['rally', 'top-spin', 'ace', 'rally', 'top-spin'], abilities: loadout.abilities.flat().map(({ id }) => id),
+    { id: 'finale', hp: 5400, script: ['rally', 'top-spin', 'ace', 'rally', 'top-spin'], abilities: loadout.abilities.flat().map(({ id }) => id),
       shows: ['chain', 'status', 'focus', 'burst', 'forks'], figures: ['counter', 'set-up', 'rested'], cards: [
         { id: 'focus', when: (state) => state.turn.number >= 1 },
         { id: 'ace', when: (state) => state.coming[0]?.attack === 'ace' && state.dodges > 0, must: { do: 'dodge' } },

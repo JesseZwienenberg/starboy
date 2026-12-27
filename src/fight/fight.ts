@@ -1,6 +1,6 @@
 /** The fight itself, in turns: one move, one basic attack, one attack of the boss. No chance, no clock, only plain arithmetic. */
 import type {
-  AbilityDef, AbilityEffect, AilmentId, Amount, AttackDef, AttackHit, BossStep, ComingAttack, Command, DamageType, DefenceLayer,
+  AbilityDef, AbilityEffect, AilmentId, Amount, AttackDef, AttackHit, Blow, BossStep, ComingAttack, Command, DamageType, DefenceLayer,
   Effect, Fight, FightEvent, FightInput, FightResult, FightRule, FightRuleId, FightRuleParams, FightState, FigureDef, FoeDef, FoeState, Fork,
   MoveShape, NotNow, PlayerStep, Sees, Sign, Slot, SlotState, StatId, StatusId, TimedCommand, TriggerMoment, WhichElement,
 } from '../contracts/fight/index.ts';
@@ -204,10 +204,14 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
   }
   function giveShield(amount: number): void {
     if (noShield) { heal(amount); return; }
-    shield = Math.max(shield, Math.min(Math.max(maxShield(), TUNING.shieldRoom), shield + amount));
+    shield = Math.max(shield, Math.min(Math.max(maxShield(), TUNING.shieldRoom), shield + amount * worn()));
   }
+  /** What is left of everything that gives life or shield back. */
+  const recovery = (): number => worn() * factorOf('healing');
+  /** The same for shields, which `healing` leaves alone. */
+  const worn = (): number => bossRules('wearsDown').reduce((left, { perTurn }) => left * Math.max(0, 1 - perTurn * (turnNumber() - 1)), 1);
   function heal(amount: number, scaled = true): void {
-    const real = amount * (scaled ? stat('healPower') : 1) * factorOf('healing') * (suffers('scorched') ? TUNING.ailments.scorched.healing : 1);
+    const real = amount * (scaled ? stat('healPower') : 1) * recovery() * (suffers('scorched') ? TUNING.ailments.scorched.healing : 1);
     if (onlyShield) { shield = Math.min(maxShield(), shield + real); return; }
     const before = hp;
     hp = Math.min(maxHp(), hp + real);
@@ -664,6 +668,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     if (foe.hp <= 0 || whatIf.withoutAttack === def.id) return;
     const last = def.hits.reduce((most, one) => Math.max(most, one.at), 0);
     const cast = { landed: false };
+    if (figures && def.hits.length > 0) events.push({ type: 'blow', ...blowOf(def, foe) });
     for (const hit of def.hits) landings.push({ def, hit, left: hit.at, foe, last: hit.at === last, cast });
     if (def.always) bossSteps(def.always, foe, lock);
     if (def.hits.length === 0) {
@@ -700,8 +705,26 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     litFor = 0; lit = []; farther = []; chainSteps = 0;
   }
 
-  /** One hit on the player, layer by layer. */
-  function land({ def, hit, foe, cast }: Landing): void {
+  /** The whole attack before any defence, by the rules with figures. What he saved up only comes with a blow that can be dodged. */
+  function blowOf(def: AttackDef, foe: Opponent): Blow {
+    let usual = def.hits.reduce((sum, hit) => sum + hit.damage, 0) * factorOf('bossDamage') * speed(foe);
+    const fallen = foes.length - alive().length;
+    if (fallen > 0) for (const anger of bossRules('fallenAnger')) usual *= 1 + anger.damage * fallen;
+    const grown = bossRules('growsStronger').reduce((sum, { perTurn }) => sum + usual * perTurn * (turnNumber() - 1), 0);
+    const stored = def.answers.evade ? foe.stored : 0;
+    const full = usual + grown + stored;
+    const left = full * (1 - foe.weakened) * Math.max(0, 1 - (foe.statuses.get('drowsy')?.stacks ?? 0) * (STATUS.get('drowsy')!.perStack.weakens ?? 0));
+    const exposed = suffers('exposed') ? left * (TUNING.ailments.exposed.damage - 1) : 0;
+    const most = def.answers.evade ? Infinity : TUNING.unavoidableMost * (onlyShield ? maxShield() : maxHp());
+    const total = Math.min(most, left + exposed);
+    return { attack: def.id, usual, grown, stored, exposed, weakened: full - left, spared: left + exposed - total, total };
+  }
+  function strengthOf(def: AttackDef, hit: AttackDef['hits'][number], foe: Opponent): number {
+    if (figures) {
+      const all = def.hits.reduce((sum, one) => sum + one.damage, 0);
+      const { total } = blowOf(def, foe);
+      return all > 0 ? total * hit.damage / all : 0;
+    }
     let damage = hit.damage * factorOf('bossDamage') * speed(foe);
     const fallen = foes.length - alive().length;
     if (fallen > 0) for (const anger of bossRules('fallenAnger')) damage *= 1 + anger.damage * fallen;
@@ -709,7 +732,12 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     damage += foe.stored; foe.stored = 0;
     damage *= 1 - foe.weakened;
     damage *= Math.max(0, 1 - (foe.statuses.get('drowsy')?.stacks ?? 0) * (STATUS.get('drowsy')!.perStack.weakens ?? 0));
-    if (suffers('exposed')) damage *= TUNING.ailments.exposed.damage;
+    return suffers('exposed') ? damage * TUNING.ailments.exposed.damage : damage;
+  }
+  /** One hit on the player, layer by layer. */
+  function land({ def, hit, foe, cast, last }: Landing): void {
+    let damage = strengthOf(def, hit, foe);
+    if (figures && last && def.answers.evade) foe.stored = 0;
     const past = (layer: DefenceLayer): boolean =>
       (def.ignores?.includes(layer) ?? false) && whatIf.layerHolds !== layer && !rule('layerHolds').some((one) => one.params.layer === layer);
     const stopped: Partial<Record<DefenceLayer, number>> = {};
@@ -803,15 +831,16 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     const most = maxShield();
     if (shield < most && unhurt >= stat('shieldWait') * TICKS_PER_SECOND && !hasRule('noShieldRecharge')) {
       if (shield <= 0) events.push({ type: 'shieldBack' });
-      shield = Math.min(most, shield + most * stat('shieldRecharge') * SECONDS);
+      shield = Math.min(most, shield + most * stat('shieldRecharge') * SECONDS * worn());
       if (shield >= most) fire('shieldFull');
     }
-    const grows = regen() * factorOf('healing') * SECONDS;
+    const grows = regen() * recovery() * SECONDS;
     if (onlyShield) shield = Math.min(most, shield + grows); else if (hp < maxHp()) hp = Math.min(maxHp(), hp + grows);
-    let lost = burns;
-    if (delayed > 0) { const now = Math.min(delayed, Math.max(delayed * TUNING.delayDrips, TUNING.delayLeast)); delayed -= now; lost += now; }
+    let lost = burns; let seeping = 0;
+    if (delayed > 0) { seeping = Math.min(delayed, Math.max(delayed * TUNING.delayDrips, TUNING.delayLeast)); delayed -= seeping; lost += seeping; }
     if (suffers('bleeding')) lost += TUNING.ailments.bleeding.perSecond * SECONDS;
     if (suffers('scorched')) lost += TUNING.ailments.scorched.perSecond * SECONDS;
+    if (figures && lost > 0) events.push({ type: 'seeped', hp: lost, delayed: seeping });
     if (lost > 0) { if (onlyShield) shield = Math.max(0, shield - lost); else loseLife(lost); }
   }
   /** Everything that lasts counts down here and nowhere else. */
@@ -930,7 +959,7 @@ export function createFight({ loadout, opponent }: FightInput, whatIf: WhatIf = 
     const list: ComingAttack[] = [];
     const at = tick % TICKS_PER_TURN;
     const first = (def: AttackDef): number => AT.attack + (def.hits[0]?.at ?? 0);
-    if (announced) list.push({ attack: announced.def.id, foe: doer(announced.actor).def.id, lands: announced.gathers * TICKS_PER_TURN + first(announced.def) - at, planned: false });
+    if (announced) list.push({ attack: announced.def.id, foe: doer(announced.actor).def.id, lands: announced.gathers * TICKS_PER_TURN + first(announced.def) - at, planned: false, ...(figures && announced.gathers === 0 && announced.def.hits.length > 0 ? { blow: blowOf(announced.def, doer(announced.actor)) } : {}) });
     // The same order in which `announce` will come to them.
     const seen = actors.map((actor) => actor.at);
     let next = nextActor;
