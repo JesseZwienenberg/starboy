@@ -173,9 +173,9 @@ Ze zijn met opzet elkaars tegenpool.
 | | De Tennisser | De Muur |
 |---|---|---|
 | Straft | Herhaling en gulzigheid | Kleine klappen en ongeduld |
-| Vaste regel | **Hij leest je.** Dezelfde ability binnen vier beurten doet half zoveel, en een deel komt terug. | **Massief.** Van elke zet kaatst een vast deel af. Barst maakt dat kleiner, en schade die doorwerkt gaat eromheen. |
+| Vaste regel | **Hij leest je.** Dezelfde ability binnen vijf beurten doet nog maar 30%, en een deel komt terug. | **Massief.** Van elke zet kaatst een vast deel af. Barst maakt dat kleiner, en schade die doorwerkt gaat eromheen. |
 | Ook | Eén te grote klap kaatst voor een deel terug | Zijn zwaarste aanval bouwt hij drie beurten op, vol in beeld |
-| Allebei | Slaat elke beurt harder, dus wachten helpt niet | Idem, en sneller |
+| Allebei | Slaat elke beurt harder, en genezing en schilden worden elke beurt minder waard | Idem |
 | Tweesprong | Sloeg je net uit? Dan Topspin, anders een Dropshot die Adem kost. Heb je 40 Focus? Dan een Ace. | Rustte je net uit? Dan een Stenen Vuist, anders stapelt hij pantser. |
 | Kantelpunt | Onder de helft kijkt hij naar je Dekking, en staat vaker klaar om terug te slaan | Onder 20% geven je elementen niets meer door |
 | Vraagt om | Afwisselen, korte sterrenbeelden, een Ace uitlokken | Lange sterrenbeelden, Barst, sparen, hem uit balans slaan terwijl hij opbouwt |
@@ -299,23 +299,29 @@ Haal je een eis niet, verander dan de regels en niet de eis. En de cijfers bewij
 | Wint zonder sterrenbeelden | | 42%, krap | 5% |
 | Verslaat ook de ander | | **39%, te veel** | **58%, te veel** |
 
-**Nagemeten in de echte motor** (26 december 2026, `BUILDS=1400 node tools/fight-gate/deep.ts`): 1.400 willekeurige builds van 20 punten per baas, met sterren, items en sterrenbeelden, gespeeld door een rekenspeler die vijf beurten vooruitdenkt.
+**Nagemeten in de echte motor** (27 december 2026, na de blinde speeltest, `BUILDS=900 node tools/fight-gate/deep.ts`): 900 willekeurige builds van 20 punten per baas, met sterren, items en sterrenbeelden, gespeeld door een rekenspeler die vijf beurten vooruitdenkt.
 
 | Eis | De Tennisser | De Muur |
 |---|---|---|
-| Builds die winnen | 7% | 3% |
-| 1. Middelste winst; langste | 17 beurten; 27 | 23 beurten; 37 |
-| 2. Zonder op hem te letten (hooguit 5%) | 0% | 0% |
-| 3. Door te herhalen (hooguit 10%) | 8% | 4% |
-| 4. Met alleen deze beurt (hooguit 40%) | 2% | 2% |
-| 5. Kiest anders (minstens 33%); Dekking (hooguit 33%) | 40%; 30% | 41%; 28% |
-| 6. Zonder sterrenbeelden (hooguit 50%) | 21% | 18% |
-| 7. Volgorde telt (minstens 80%) | **77%, net niet** | **77%, net niet** |
-| 10. Viertallen boven 8% (minstens 4); meest gebruikte element (hooguit 90%) | 6; 87% | 5; 87% |
+| Builds die winnen | 16% | 13% |
+| 1. Middelste winst (15 tot 24); langste (40) | **26 beurten**; 40 | 19 beurten; 27 |
+| 2. Zonder op hem te letten (hooguit 5%) | 0% | 1% |
+| 3. Door te herhalen (hooguit 10%) | 10%, op de grens | 10%, op de grens |
+| 4. Met alleen deze beurt (hooguit 40%) | 23% | 7% |
+| 5. Kiest anders (minstens 33%); Dekking (hooguit 33%) | 41%; 32% | 35%; 24% |
+| 6. Zonder sterrenbeelden (hooguit 50%) | 50%, op de grens | 19% |
+| 7. Volgorde telt (minstens 80%) | **60%** | **67%** |
+| 8. Verslaat ook de ander (hooguit 25%) | **26%** | **31%** |
+| 10. Viertallen boven 8% (minstens 4); meest gebruikte element (hooguit 90%) | 6; 87% | 5; 86% |
 
-Eis 8 is gemeten vlak vóór de laatste kleine wijziging: van wie de Tennisser versloeg, versloeg 4% ook De Muur, en andersom 6% (hooguit 25%).
+Eis 1 (Tennisser), 7 en 8 zijn dus niet gehaald. Een zwaardere afstelling haalde bijna alles, maar daarin verloor een speler door klappen waar niets tegen te doen was. Eerlijkheid ging voor.
 
-Willekeurige builds winnen dus zelden, en dat hoort zo. Wie alleen naar deze beurt kijkt en een build steeds een beetje verbetert, versloeg elke baas in de meeste pogingen, met heel verschillende builds. Een beginbuild van 12 punten komt bij de Tennisser met verstandig spelen tot een derde of de helft; wie alleen de gouden randen volgt, tot een kwart. De Muur is voor een beginbuild nog zwaar.
+Wat er na de speeltest anders is:
+
+- Een klap die je niet kunt ontwijken kost nooit meer dan een kwart van je leven. Teruggekaatste schade zit alleen nog in klappen die je kunt ontwijken.
+- Druk komt van genezing en schilden die elke beurt minder waard worden, niet van steeds grotere lichte klappen.
+- De Muur kaatst 300 schade per zet af in plaats van 650, zodat meer zetten iets doen.
+- Met verstandig spelen, zonder vooruit te denken, komt een beginbuild bij de Tennisser tot 37 à 79% en bij De Muur tot 22 à 58%.
 
 Wat het kleine model leerde:
 
