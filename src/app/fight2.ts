@@ -3,7 +3,7 @@
  * docs/GEVECHT.md. What the player earns stays in this browser, apart from the game that is live.
  */
 import { createAudio } from '../audio/index.ts';
-import { fightUi } from '../content/fight-ui.ts';
+import { trialElements, trialRegions, trialUi } from '../content/fight-trial-ui.ts';
 import { trialTexts } from '../content/fight-trial.ts';
 import { texts } from '../content/index.ts';
 import { REGION_IDS, type RegionId } from '../contracts/index.ts';
@@ -17,7 +17,7 @@ import { openStage } from './stage.ts';
 
 const host = document.querySelector<HTMLElement>('#app')!;
 const stage = openStage(host);
-const names = Object.fromEntries(REGION_IDS.map((region) => [region, texts.regions[region].name])) as Record<RegionId, string>;
+const names = Object.fromEntries(REGION_IDS.map((region) => [region, trialRegions[region].name])) as Record<RegionId, string>;
 const sky = createFightSkyView(stage, { names });
 
 const workshop = createFightWorkshop({
@@ -34,7 +34,7 @@ const workshop = createFightWorkshop({
   arc: trialArc,
   // The practice fights are tuned for this build.
   practice: trialBuilds.find(({ id }) => id === 'trial-smith')!.loadout,
-  texts: { fight: trialTexts, ui: fightUi, elements: texts.parts, opponents: texts.challenges, regions: texts.regions },
+  texts: { fight: trialTexts, ui: trialUi, elements: trialElements, opponents: texts.challenges, regions: trialRegions },
 });
 
 // For the test that plays with taps and moves the clock itself.
