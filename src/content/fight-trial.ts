@@ -209,6 +209,7 @@ export const trialTexts: FightTexts = {
       case 'absorbsEachMove': return named('Massief', `Van elke zet gaat ${rule.params.amount} schade af, dus één grote klap is beter dan twee kleine. Met een Barst gaat er minder af. Brand en Vergiftigd gaan eromheen.`);
       case 'returnsBigHits': return named('Terugkaatsen', `Doe je in één keer meer dan ${percent(rule.params.above)} van zijn leven, dan komt een deel terug in zijn eerstvolgende klap die je kunt ontwijken.`);
       case 'growsStronger': return named('Hij komt op gang', `Elke beurt slaat hij ${percent(rule.params.perTurn)} harder. Een klap die je niet kunt ontwijken, kost nooit meer dan een kwart van je leven.`);
+      case 'wearsDown': return named('Genezen raakt op', `Genezing en schilden geven je elke beurt ${percent(rule.params.perTurn)} minder. Vanaf beurt ${Math.ceil(1 / rule.params.perTurn) + 1} doen ze niets meer, dus gebruik ze op tijd.`);
       case 'linksOff': return named('Ieder voor zich', 'Je figuren geven niets meer aan elkaar door.');
       case 'rowReversed': return named('Omgekeerd', 'Je figuren geven door aan hun linkerbuur in plaats van hun rechterbuur.');
       case 'tiring': return named('Slopend', 'Je figuren worden sneller moe.');
@@ -224,7 +225,7 @@ export const trialTexts: FightTexts = {
         if (cause.answer === 'notUsed') return `${name} kostte je het meeste, terwijl je iets klaar had om hem tegen te houden. Let op de knoppen met een gouden rand: die helpen tegen zijn aanval.`;
         if (cause.answer === 'notReady') return `${name} kostte je het meeste, en je had net niets klaar om hem tegen te houden. Bij Daarna zie je hem aankomen, dus bewaar er iets voor.`;
         const type = typeOf(cause.attack);
-        return `${name} kostte je het meeste, en die houd je met geen enkele zet tegen. ${type === 'impact' ? 'Pantser' : `Weerstand tegen ${trialTexts.damageTypes[type].name}`}, een schild of meer leven maakt hem minder erg.`;
+        return `${name} kostte je het meeste, en die houd je met geen enkele zet tegen. ${type === 'impact' ? 'Pantser' : `Weerstand tegen ${trialTexts.damageTypes[type].name}`}, een schild of meer leven helpt wel.`;
       }
       case 'layerIgnored': return `${capital(the(cause.attack))} trekt zich niets aan van ${PROTECTION[cause.layer]}. Zoek er iets anders tegen.`;
       case 'resisted': { const { name } = trialTexts.damageTypes[cause.type]; return `Hij kan goed tegen ${name}, en ${percent(cause.share)} van je schade was ${name}. Probeer eens een figuur met een andere soort schade.`; }
