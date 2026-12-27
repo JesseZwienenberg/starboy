@@ -60,6 +60,8 @@ export function tellTurn(events: readonly FightEvent[], teller: Teller): Line[] 
       : lost >= 1 ? { mood: 'bad', text: t('story.hurt', { name, n: rounded(lost) }) } : { mood: 'good', text: t(landed.some(({ stopped }) => stopped.shield) ? 'story.shield' : 'story.nothing', { name }) };
     lines.push({ ...told, main: true });
   }
+  const seeped = events.reduce((sum, event) => sum + (event.type === 'seeped' ? event.hp : 0), 0);
+  if (seeped >= WORTH_TELLING) lines.push({ mood: 'bad', text: t('story.seeped', { n: rounded(seeped) }) });
   for (const event of events) {
     if (event.type === 'opening') lines.push({ mood: 'gold', about: 'open', text: t('story.open') });
     if (event.type === 'broken') lines.push({ mood: 'gold', about: 'broken', text: t('story.broken') });

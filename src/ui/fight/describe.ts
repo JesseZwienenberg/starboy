@@ -7,6 +7,8 @@ const whole = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 });
 const tenth = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
 
 export const rounded = (value: number) => whole.format(value);
+/** For how many times as much: with one decimal. */
+export const timesOver = (value: number) => tenth.format(value);
 export const percent = (share: number) => `${Math.round(share * 100)}%`;
 /** For a length: "1 beurt", "3 beurten". What has begun counts as a whole turn. */
 export const turns = (say: Say, ticks: Ticks) => {
