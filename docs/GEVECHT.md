@@ -303,16 +303,16 @@ Haal je een eis niet, verander dan de regels en niet de eis. En de cijfers bewij
 
 | Eis | De Tennisser | De Muur |
 |---|---|---|
-| Builds die winnen | 16% | 13% |
-| 1. Middelste winst (15 tot 24); langste (40) | **26 beurten**; 40 | 19 beurten; 27 |
-| 2. Zonder op hem te letten (hooguit 5%) | 0% | 1% |
-| 3. Door te herhalen (hooguit 10%) | 10%, op de grens | 10%, op de grens |
-| 4. Met alleen deze beurt (hooguit 40%) | 23% | 7% |
-| 5. Kiest anders (minstens 33%); Dekking (hooguit 33%) | 41%; 32% | 35%; 24% |
-| 6. Zonder sterrenbeelden (hooguit 50%) | 50%, op de grens | 19% |
-| 7. Volgorde telt (minstens 80%) | **60%** | **67%** |
-| 8. Verslaat ook de ander (hooguit 25%) | **26%** | **31%** |
-| 10. Viertallen boven 8% (minstens 4); meest gebruikte element (hooguit 90%) | 6; 87% | 5; 86% |
+| Builds die winnen | 16% | 9% |
+| 1. Middelste winst (15 tot 24); langste (40) | **26 beurten**; 40 | 18 beurten; 26 |
+| 2. Zonder op hem te letten (hooguit 5%) | 0% | 0% |
+| 3. Door te herhalen (hooguit 10%) | 10%, op de grens | 6% |
+| 4. Met alleen deze beurt (hooguit 40%) | 23% | 6% |
+| 5. Kiest anders (minstens 33%); Dekking (hooguit 33%) | 41%; 32% | 34%; 23% |
+| 6. Zonder sterrenbeelden (hooguit 50%) | 50%, op de grens | 16% |
+| 7. Volgorde telt (minstens 80%) | **60%** | **64%** |
+| 8. Verslaat ook de ander (hooguit 25%) | 23% | **43%** |
+| 10. Viertallen boven 8% (minstens 4); meest gebruikte element (hooguit 90%) | 6; 87% | 6; 90% |
 
 Eis 1 (Tennisser), 7 en 8 zijn dus niet gehaald. Een zwaardere afstelling haalde bijna alles, maar daarin verloor een speler door klappen waar niets tegen te doen was. Eerlijkheid ging voor.
 
@@ -320,8 +320,8 @@ Wat er na de speeltest anders is:
 
 - Een klap die je niet kunt ontwijken kost nooit meer dan een kwart van je leven. Teruggekaatste schade zit alleen nog in klappen die je kunt ontwijken.
 - Druk komt van genezing en schilden die elke beurt minder waard worden, niet van steeds grotere lichte klappen.
-- De Muur kaatst 300 schade per zet af in plaats van 650, zodat meer zetten iets doen.
-- Met verstandig spelen, zonder vooruit te denken, komt een beginbuild bij de Tennisser tot 37 à 79% en bij De Muur tot 22 à 58%.
+- De Muur kaatst 240 schade per zet af in plaats van 650, en zijn weerstanden liggen dichter bij elkaar, zodat meer zetten iets doen. Daardoor verslaat wie De Muur aankan ook vaker de Tennisser.
+- Met verstandig spelen, zonder vooruit te denken, komt een beginbuild bij de Tennisser tot 37 à 79% en bij De Muur tot 28 à 40%.
 
 Wat het kleine model leerde:
 

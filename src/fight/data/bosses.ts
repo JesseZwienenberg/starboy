@@ -72,7 +72,7 @@ export const deepBosses: readonly FightBossDef[] = [
   },
   {
     id: 'the-wall', kind: 'boss', model: 'the-wall', theme: 'the-wall', timeLimit: turns(40),
-    foes: [{ id: 'body', hp: 17500, armor: 60, resist: { water: -0.2, dream: -0.4, fire: 0.3, spice: 0.5, venom: 0.5, impact: 0.55 }, balance: 150, brokenFor: turns(1) }],
+    foes: [{ id: 'body', hp: 18500, armor: 60, resist: { water: -0.2, dream: -0.1, fire: 0.22, spice: 0.5, venom: 0.45, impact: 0.45 }, balance: 150, brokenFor: turns(1) }],
     attacks: [
       attack('stone-fist', 'major', 'impact', 190, { evade: false, guard: true }, { motion: 'smash' }),
       attack('road-ends', 'deadly', 'impact', 650, both, { motion: 'sweep', gathers: 2, opening: { ticks: turns(1), bonus: 0.25 } }),
@@ -86,7 +86,7 @@ export const deepBosses: readonly FightBossDef[] = [
         rules: [{ rule: 'linksOff', params: {} }],
       },
     ],
-    rules: [{ rule: 'absorbsEachMove', params: { amount: 300 } }, { rule: 'growsStronger', params: { perTurn: 0.18 } }, { rule: 'wearsDown', params: { perTurn: 0.085 } }],
+    rules: [{ rule: 'absorbsEachMove', params: { amount: 240 } }, { rule: 'growsStronger', params: { perTurn: 0.18 } }, { rule: 'wearsDown', params: { perTurn: 0.13 } }],
     hardenings: [
       hardening('headwind', { rule: 'bossSpeed', params: { factor: 1.2 } }),
       hardening('missed-aid-station', { rule: 'breathRegen', params: { factor: 0.7 } }),
