@@ -11,9 +11,11 @@ export const TUNING = {
   /** Per sign in the recipe. */
   figure: { burst: 1 / 12, focus: 4 },
   /** With figures an element passes on this many times as much: there is no growing bonus next to it. */
-  linkWithFigures: 2.5,
+  linkWithFigures: 3,
   /** And the burst comes more often, so it does this much of what it did. */
   burstWithFigures: 0.6,
+  /** With figures an attack nobody can step aside for never takes more than this share of all life. */
+  unavoidableMost: 0.25,
   hitFocus: 2, critFocus: 3, evadeFocus: 5, meterFocus: 2, guardFocus: 5, interruptFocus: 15,
   /** `to: 'all'` against more than one foe. */
   spread: 0.45,

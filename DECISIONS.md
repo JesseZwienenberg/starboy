@@ -174,8 +174,7 @@ Wat de briefing openliet, één regel per keuze.
 - De drie beginbuilds van de tweede proef gebruiken precies de 12 beginpunten en alleen sterrenbeelden die iedereen kent, dus zonder iets te verdienen kun je er meteen mee vechten.
 - In de tweede proef slaat een baas elke beurt harder. Zonder dat won wie genoeg genas met vol leven, en deed de volgorde van je elementen er niet toe.
 - Lichte aanvallen zoals de Rally kun je in de tweede proef niet met de hand ontwijken: anders was verdedigen bij de Tennisser bijna altijd de beste zet. De meter voor vanzelf ontwijken werkt er wel tegen.
-- De Tennisser leest een ability vier beurten lang in plaats van drie, zodat een vast rijtje van vier niet meer werkt.
-- Met sterrenbeelden geven elementen ruim twee keer zoveel door aan hun buurman, als vervanging van de oplopende bonus van de keten.
+- De Tennisser leest een ability vijf beurten lang, zodat een vast rijtje van vier of vijf niet meer werkt.
 - Staat een baas open én is hij uit balans, dan telt in de tweede proef alleen de beste van de twee. Samen beslisten ze het gevecht in één klap.
 - De Sterrenslag doet in de tweede proef 60% van wat hij deed, omdat hij vaker komt.
 - De tweede proef is afgesteld op 20 punten. Een willekeurige build wint dan zelden; wie zijn build een tijdje verbetert, wint ook zonder ver vooruit te denken.
@@ -183,3 +182,6 @@ Wat de briefing openliet, één regel per keuze.
 - Overleef je een zet niet, dan staat dat er in plaats van een getal: het gevecht stopt bij de klap die je velt, dus elk getal zou te laag zijn.
 - Zolang een deel van een klap nog moet komen, staat bij je leven hoeveel. Wat van jouw zet op hem afkaatst, staat bij de zet zelf.
 - De tweede proef heeft vijf oefengevechten: tweesprongen en je zwaarste zetten tegelijk leren was te veel.
+- Een klap die je niet kunt ontwijken kost in de tweede proef nooit meer dan een kwart van je leven, en geeft ook geen schade terug. De speeltest vond verliezen door zulke klappen oneerlijk.
+- Genezing, herstel en schilden geven in de tweede proef elke beurt minder. Zo eindigt een gevecht vanzelf, zonder dat lichte klappen groot worden.
+- Met sterrenbeelden geven elementen drie keer zoveel door aan hun buurman, als vervanging van de oplopende bonus van de keten.

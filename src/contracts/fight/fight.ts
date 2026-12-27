@@ -73,10 +73,31 @@ export interface FoeState {
 }
 
 /**
+ * Why a blow is as hard as it is. Damage before any defence, all its hits together:
+ * `total` is `usual + grown + stored + exposed - weakened - spared`.
+ */
+export interface Blow {
+  attack: AttackId;
+  usual: number;
+  /** By every turn that went by. */
+  grown: number;
+  /** What the player gave him: a hit that was too big, a move he saw coming, or hitting him while he stood ready. */
+  stored: number;
+  exposed: number;
+  /** By a figure or by drowsiness. */
+  weakened: number;
+  /** What nobody can step aside for is never more than a share of all life: this is what that took off. */
+  spared: number;
+  total: number;
+}
+
+/**
  * An attack that is coming, soonest first: the one of this turn and the next ones. While he gathers for the first
  * one, `lands` is further away than this turn, and nothing else comes before it.
  */
 export interface ComingAttack {
+  /** Only in a fight with figures, and only for the attack of this turn. */
+  blow?: Blow;
   attack: AttackId;
   foe: FoeId;
   /** Ticks until its first hit. */
@@ -148,6 +169,10 @@ export type FightEvent =
   | { type: 'answered'; attack: AttackId; how: 'evaded' | 'guarded' | 'interrupted'; byMeter?: true; stopped?: number }
   /** `stopped`: what each layer took away. */
   | { type: 'hurt'; attack: AttackId; damage: DamageType; hp: number; stopped: Readonly<Partial<Record<DefenceLayer, number>>> }
+  /** Only in a fight with figures. As his attack begins: why it is as hard as it is, after the move of this turn. */
+  | ({ type: 'blow' } & Blow)
+  /** Only in a fight with figures. Life that went without a blow, once a turn: `delayed` from earlier hits, the rest from ailments and the own build. */
+  | { type: 'seeped'; hp: number; delayed: number }
   | { type: 'healed'; hp: number }
   | { type: 'shieldBroken' } | { type: 'shieldBack' }
   | { type: 'status'; status: StatusId; foe: FoeId; stacks: number }

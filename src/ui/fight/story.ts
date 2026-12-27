@@ -79,6 +79,7 @@ export function sumTurn(events: readonly FightEvent[]) {
   for (const event of events) {
     if (event.type === 'damage') foe += event.amount;
     else if (event.type === 'hurt') { you += event.hp; shield += event.stopped.shield ?? 0; }
+    else if (event.type === 'seeped') you += event.hp;
     else if (event.type === 'healed') healed += event.hp;
   }
   return { foe, you, healed, shield };

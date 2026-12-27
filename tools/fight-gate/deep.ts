@@ -46,7 +46,7 @@ for (const boss of deepBosses.filter(({ id }) => !process.env['BOSS'] || id === 
   const played = await play(builds.map((i) => task(i, { compare: true })));
   const winners = played.filter(({ won }) => won);
   winnersOf.set(boss.id, new Set(winners.map(({ index }) => index)));
-  if (process.env['QUICK']) { console.log(`${boss.id} life x ${hp} damage x ${damage}: ${pct(winners.length / BUILDS)} win, life left ${pct(middle(winners.map((p) => p.hpLeft)))}, turns ${middle(winners.map((p) => p.turns))}, guards ${pct(mean(winners.map((p) => p.guards / p.moves.length)))}, fell ${pct(played.filter(({ why }) => why === 'fell').length / BUILDS)}`); continue; }
+  if (process.env['QUICK']) { console.log(`${boss.id} life x ${hp} damage x ${damage}: ${pct(winners.length / BUILDS)} win, life left ${pct(middle(winners.map((p) => p.hpLeft)))}, turns ${middle(winners.map((p) => p.turns))}, guards ${pct(mean(winners.map((p) => p.guards / p.moves.length)))}, one ability ${pct(middle(played.map((p) => p.most)))}, circles ${pct(mean(winners.map((p) => Number(p.circles))))}, fell ${pct(played.filter(({ why }) => why === 'fell').length / BUILDS)}`); continue; }
   const again = async (more: Partial<DeepTask>): Promise<number> => (await play(winners.map(({ index }) => task(index, more)))).filter(({ won }) => won).length / winners.length;
   const some = winners.slice(0, SOME);
   const [now, unanswered, bare, loops, swapped] = await Promise.all([
@@ -67,6 +67,7 @@ for (const boss of deepBosses.filter(({ id }) => !process.env['BOSS'] || id === 
   console.log(`5. chooses otherwise ${pct(mean(winners.map((p) => p.differs / p.moves.length)))} (at least 33%); guards ${pct(mean(winners.map((p) => p.guards / p.moves.length)))} (at most 33%)`);
   console.log(`6. without figures ${pct(bare)} (at most 50%); figures made ${mean(winners.map((p) => p.made.length)).toFixed(1)}, reactions ${mean(winners.map((p) => p.reactions)).toFixed(1)}`);
   console.log(`7. swapping two places matters ${pct(mean(swapped.map(Number)))} (at least 80%)`);
+  console.log(`   share of the damage by one ability: middle ${pct(middle(winners.map((p) => p.most)))}, 90%: ${pct(middle(winners.map((p) => p.most), 0.9))}; ends in a circle ${pct(mean(winners.map((p) => Number(p.circles))))}`);
   const count = (read: (p: DeepPlayed) => readonly string[]): [string, number][] => {
     const sum = new Map<string, number>();
     for (const p of winners) for (const id of new Set(read(p))) sum.set(id, (sum.get(id) ?? 0) + 1);
