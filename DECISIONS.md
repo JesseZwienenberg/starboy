@@ -186,3 +186,4 @@ Wat de briefing openliet, één regel per keuze.
 - Een klap die je niet kunt ontwijken kost in de tweede proef nooit meer dan een kwart van je leven, en geeft ook geen schade terug. De speeltest vond verliezen door zulke klappen oneerlijk.
 - Genezing, herstel en schilden geven in de tweede proef elke beurt minder. Zo eindigt een gevecht vanzelf, zonder dat lichte klappen groot worden.
 - Met sterrenbeelden geven elementen drie keer zoveel door aan hun buurman, als vervanging van de oplopende bonus van de keten.
+- Slaat hij harder dan normaal, dan staat de reden als chip onder zijn aanval: hoeveel keer zo hard hij inmiddels slaat, en wat jij hem teruggaf. Wat jouw zet aan zijn klap verandert, staat bij de zet.
