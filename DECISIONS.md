@@ -187,3 +187,11 @@ Wat de briefing openliet, één regel per keuze.
 - Genezing, herstel en schilden geven in de tweede proef elke beurt minder. Zo eindigt een gevecht vanzelf, zonder dat lichte klappen groot worden.
 - Met sterrenbeelden geven elementen drie keer zoveel door aan hun buurman, als vervanging van de oplopende bonus van de keten.
 - Slaat hij harder dan normaal, dan staat de reden als chip onder zijn aanval: hoeveel keer zo hard hij inmiddels slaat, en wat jij hem teruggaf. Wat jouw zet aan zijn klap verandert, staat bij de zet.
+
+### Andere bazen en items (voorstel)
+
+- Elke baas sluit een andere makkelijke weg af en stelt één vraag. Na een verlies noemt het verslag die vraag, zodat verliezen te begrijpen is.
+- Naast De Lege Pagina en De Achtkoppige zijn De Open Zee, De Poortwachter van Vier, De Volle Agenda en De Keuken uit de briefing uitgewerkt, omdat zij elk om een andere manier van winnen vragen.
+- Van De Achtkoppige zijn er drie koppen tegelijk wakker: acht tegelijk werd weer chaos.
+- Zak, pols, tas en figuur krijgen elk een eigen taak: een antwoord op een baas, het ritme, het hart van je build, en waar iemand in de rij staat. Alleen de tas heeft altijd een prijs.
+- De schetsen van bazen en items staan in `tools/fight-depth` en komen niet in het spel. Getallen kiest Motor pas als Jesse de richting goed vindt.

@@ -160,11 +160,11 @@ Daaronder zit je leven, met herstel per seconde, sterkere genezing en leven stel
 | | De Tennisser | De Muur | De Lege Pagina | De Achtkoppige |
 |---|---|---|---|---|
 | Voelt als | Een rally in hoog tempo | Een belegering | Volhouden terwijl je dingen kwijtraakt | Overzicht houden in chaos |
-| Zijn kracht | Reeksen snelle klappen; staat hij klaar, dan slaat hij je aanvallen terug | Enorm pantser en klappen die je bijna vellen | Twijfel gaat dwars door je Sterrenschild en vreet Focus | Acht koppen met elk hun eigen schadesoort en weerstand |
-| Zijn mooiste aanval | De Ace: alleen te ontwijken, daarna staat hij open | De Weg Houdt Op: een lange aanloop met de hele arm | Doorstrepen: de ability die je net gebruikte is tien seconden weg, tenzij je hem onderbreekt | Alle Acht Tegelijk: alleen op te vangen |
+| Zijn kracht | Reeksen snelle klappen; staat hij klaar, dan slaat hij je aanvallen terug | Enorm pantser en klappen die je bijna vellen | Twijfel gaat dwars door je Sterrenschild en vreet Focus | Acht koppen met elk hun eigen aanval en weerstand; er zijn er drie tegelijk wakker |
+| Zijn mooiste aanval | De Ace: alleen te ontwijken, daarna staat hij open | De Weg Houdt Op: een lange aanloop met de hele arm | Doorstrepen: de ability die je net gebruikte is vier beurten weg, tenzij je hem onderbreekt | Alle Acht Tegelijk: alleen op te vangen |
 | Vraagt vooral | Ontwijken, en durven stoppen met slaan | Barst, opvangen, zuinig zijn | Weerstand tegen Droom, herstel, onderbreken | Schade op alles, en een slimme volgorde van koppen |
 | Zwak voor | Gif | Water | Vuur | Per kop anders |
-| Kantelpunt | Onder de helft komen de Aces sneller | Onder 30% geven elementen niets meer door en word je sneller moe | Hij is pas te raken als jij 50 Focus hebt verzameld | Elke gevallen kop maakt de rest kwader |
+| Kantelpunt | Onder de helft komen de Aces sneller | Onder 30% geven elementen niets meer door en word je sneller moe | Hij veegt zichzelf uit: verzamel opnieuw Focus om hem te raken | Bij de laatste drie koppen verandert de volgorde van zijn aanvallen |
 
 ### De eerste twee bazen in beurten
 
@@ -184,6 +184,78 @@ Ze zijn met opzet elkaars tegenpool.
 - Per baas komt er een **dossier**. Een aanval die je hebt meegemaakt staat erin, met zijn schadesoort en wat ertegen werkt. Wat je build ertegen moet doen bedenk je zelf.
 - Een gevecht duurt meestal drie tot vier minuten. De harde grens is vijf minuten; is de tijd om, dan stopt de poging.
 - Verliezen kost nog steeds niets. Hoe ver je kwam is hoeveel leven hij kwijt is, en een kwart, de helft en driekwart leveren punten op.
+
+### De andere bazen
+
+Een voorstel, nog niet gebouwd. Elke baas sluit **een andere makkelijke weg** af en stelt daarmee één vraag. Die vraag staat in het dossier, en na een verlies noemt de hoofdzin haar weer. Zo weet je altijd waarover het gevecht ging.
+
+| Baas | De vraag | Wat niet meer werkt | Wat je voorbereidt |
+|---|---|---|---|
+| De Tennisser | Kun je afwisselen? | Dezelfde zet herhalen | Veel verschillende zetten, ontwijken |
+| De Muur | Kun je sparen? | Kleine klappen | Eén zware klap, Barst, opvangen |
+| De Lege Pagina | Kun je zonder je beste zet? | Leunen op één combo, ontwijken | Focus, onderbreken, een plan B |
+| De Achtkoppige | Wie eerst? | Alles in één klap | Schade op alle koppen, verschillende soorten schade |
+| De Open Zee | Hou je het vol? | Hem verslaan | Schild, uitstel, herstel, weerstand tegen Water |
+| De Poortwachter van Vier | Is je hele rij goed? | Leunen op één figuur | De volgorde van je rij, vier figuren die zelf iets kunnen |
+| De Volle Agenda | Durf je alles te geven? | Rustig opbouwen | Snelheid, een volle start, onderbreken |
+| De Keuken | Kun je koken? | Gewone schade | Twee of drie statussen die op elkaar reageren |
+
+**De Lege Pagina.** Hij slaat nauwelijks, hij pakt dingen af.
+- Je kunt hem pas raken als je 60 Focus hebt verzameld. Zijn gezicht verschijnt terwijl je verzamelt.
+- *Doorstrepen* haalt de zet die je net deed vier beurten weg. Onderbreek je hem, dan houd je hem. Je kunt hem ook een zet laten doorstrepen die je kunt missen.
+- *Twijfel* gaat dwars door je schild en vreet Focus. Er valt niets te ontwijken, behalve de *Prop*.
+- Tweesprong: heb je 50 Focus, dan streept hij eerder door. Veel sparen trekt dus aandacht.
+- Kantelpunt: op de helft veegt hij zichzelf uit en begint het verzamelen opnieuw.
+
+**De Achtkoppige.** Acht koppen met elk hun eigen aanval, schadesoort en zwakke plek.
+- Een kop die valt, valt niet meer aan, maar maakt de rest kwader. Elke kop haalt dus een probleem weg en vergroot de andere.
+- Wat te veel is voor één kop, is verspild. Dat is precies het omgekeerde van De Muur.
+- Statussen blijven op de kop waar je ze maakte. Wissel je van kop, dan begin je opnieuw.
+- Er zijn er steeds **drie** wakker, en je ziet wie erna komt. Acht tegelijk is weer chaos.
+- Kantelpunt: bij de laatste drie komen de aanvallen in een nieuwe volgorde.
+
+**De Open Zee.** De enige die je niet verslaat. Sta je na twintig beurten nog, dan heb je gewonnen.
+- Golven zijn niet te ontwijken, behalve de grote *Breker*, die je een beurt vooraf ziet opkomen.
+- De kou maakt je wachttijden langer en de onderstroom trekt Adem weg. Rust je net uit, dan slaat hij de onderstroom over.
+- Aanvallen blijft nuttig: sla je hem uit balans, dan valt er een golf weg.
+- Hoe ver je kwam is hier het aantal beurten, met een boei op vijf, tien en vijftien.
+
+**De Poortwachter van Vier.** Vier poorten, één voor elke plek in je rij.
+- De eerste poort gaat alleen open voor je eerste figuur, de tweede voor je tweede. Je kiest zelf aan welke je werkt.
+- Je hebt dus vier figuren nodig die allemaal schade doen, en de zwaarste poort hoort bij de vierde plek. Omwisselen verandert het hele gevecht.
+- De andere figuren doen niet niets: zij geven door, verdedigen en maken sterrenbeelden af.
+- *Halt* zet de figuur die nu oplicht twee beurten op slot, tenzij je hem onderbreekt.
+
+**De Volle Agenda.** Hij doet je weinig, maar je hebt maar **veertien beurten**.
+- Zijn afspraken staan vooraf vast en je ziet ze allemaal. Een *Vergadering* haalt je langst ongebruikte zet weg, een *Dubbele Boeking* maakt al je figuren moe.
+- Afzeggen kan door te onderbreken, maar dat kost een beurt. Welke afspraak is het waard?
+- Vlak na de *Deadline* staat hij open. Daar moet alles samenkomen.
+
+**De Keuken.** Gewone klappen doen bijna niets. Alleen reacties tellen echt.
+- Hij roept een bestelling, bijvoorbeeld "iets met Brand en Doorweekt". Maak je die reactie binnen vier beurten, dan telt hij dubbel. Een andere reactie werkt ook, maar gewoon.
+- Laat je de bestelling te lang liggen, dan gaat hij zelf koken en word je Geschroeid.
+- De bestelling kijkt naar je rij, zodat je hem altijd kunt maken.
+
+**Uitgeprobeerd in de echte motor.** `node tools/fight-depth/rivals.ts` speelt dezelfde 300 willekeurige builds van 20 punten tegen de twee bestaande bazen en een ruwe schets van vijf andere. De zwaarte van een schets is een gok. Daarom vergelijken we per baas de beste tien procent van de builds. Door toeval zou 10% daarvan ook bij een andere baas horen.
+
+| | Tennisser | Muur | Lege Pagina | Achtkoppige | Open Zee | Poortwachter | Volle Agenda |
+|---|---|---|---|---|---|---|---|
+| **Tennisser** |  | 23% | 10% | **27%** | 3% | **27%** | 13% |
+| **Muur** | 23% |  | 17% | **30%** | 7% | 17% | 20% |
+| **Lege Pagina** | 10% | 17% |  | 7% | 0% | 23% | 20% |
+| **Achtkoppige** | **27%** | **30%** | 7% |  | 13% | **30%** | 10% |
+| **Open Zee** | 3% | 7% | 0% | 13% |  | 10% | 7% |
+| **Poortwachter** | **27%** | 17% | 23% | **30%** | 10% |  | 20% |
+| **Volle Agenda** | 13% | 20% | 20% | 10% | 7% | 20% |  |
+
+- **De Open Zee, De Volle Agenda en De Lege Pagina vragen echt een andere build** dan de eerste twee: hooguit 20% overlap.
+- **De Achtkoppige lijkt nog te veel op De Tennisser, De Muur en de Poortwachter.** Met drie koppen tegelijk en meer verspilling moet dat dalen. Per vakje gaat het om 30 builds, dus een verschil van een paar procent zegt niets.
+- **De volgorde telt bij De Achtkoppige het zwaarst.** Draai je de rij om, dan verandert de uitslag bij 87% van de beste builds. Bij de Poortwachter is dat 60%, bij De Muur 37%.
+- **Dit lost de 43% van de tweede proef niet op.** Dat gaat over De Muur en de Tennisser zelf, en vraagt dat items en sterren die twee verder uit elkaar trekken.
+- **Nog niet goed:** bij De Lege Pagina komt de helft van de schade van één zet. Doorstrepen moet daar vaker raak zijn.
+- De Open Zee en de Poortwachter zijn nagebootst, want de motor kent hun regel nog niet. De Keuken is alleen bedacht.
+
+Voor deze zes ontbreken vier regels in de contracten: winnen door vol te houden, een doelwit dat bij een plek in je rij hoort, een grens aan hoeveel doelwitten er tegelijk wakker zijn, en schade die vooral van reacties komt met een bestelling erbij.
 
 De acht gewone uitdagingen worden korte gevechten van 30 tot 60 seconden die elk één idee leren: aankondiging en ontwijken, doorgeven, Adem sparen, je eerste sterrenbeeld, een reactie maken, opvangen, onderbreken, opbouwen voor een opening, en je voorbereiden op een schadesoort.
 
@@ -243,8 +315,74 @@ Je begint met 30 punten en hebt er na 60 dagen ongeveer 150, net als nu. Dat is 
 
 - Je draagt er **zeven**: één per element, en drie zelf (zak, pols en tas). Nu zijn dat er vijf.
 - Het doel is **48 items**. De 24 bestaande houden hun naam en krijgen een nieuw effect.
-- Elk item heeft een eigen idee, meestal een reactie op iets: *elke derde keer dat je iets ontwijkt, is je volgende Víbora-ability gratis*.
 - Niveau 1 tot 5, keuzes op niveau 3 en 5, sterrenstof dat je altijd terugkrijgt en eigen momenten blijven zoals ze zijn.
+
+### Elke plek heeft een taak
+
+Ook dit is een voorstel. In de tweede proef liggen de items willekeurig over zak, pols en tas. Een vaste taak maakt kiezen helderder:
+
+| Plek | Taak | Regel |
+|---|---|---|
+| **Tas** | Het hart van je build: verandert hoe je aan je kracht komt | Heeft altijd een echte prijs |
+| **Pols** | Het ritme: wanneer je iets doet | Zichtbaar te tellen of te plannen |
+| **Zak** | Het antwoord op één gemene truc van een baas | Tegen de ene baas goud, tegen de andere bijna niets |
+| **Figuur** | Laat uitmaken waar een figuur staat | Werkt alleen op een bepaalde plek of naast een bepaalde buur |
+
+Je wisselt je zak dus per baas, je pols per speelstijl en je tas als je iets heel anders wilt.
+
+### Voorbeelden
+
+De acht van de tweede proef staan hierboven bij de boom. Deze komen erbij. Alles met een ✓ is al geschreven in de vorm van de contracten (`tools/fight-depth/item-ideas.ts`).
+
+| Tas | Wat er verandert | De prijs | |
+|---|---|---|---|
+| Het Tolmuntje (Poortwachter) | Heb je te weinig Adem, dan betaal je met leven, en alles slaat harder | Je hebt veel minder Adem | ✓ |
+| Het Onbeschreven Vel (Lege Pagina) | Je begint met volle Focus, en elk sterrenbeeld geeft er een flinke teug bij | Uit gewone treffers krijg je bijna niets meer | ✓ |
+| De Fietstas | Dubbel zoveel Adem, en uitrusten vult veel meer bij | Adem komt niet meer vanzelf terug | ✓ |
+| Het Klaptafeltje | Elke reactie geneest je en laat je sterrenbeelden oplichten | Statussen duren korter | ✓ |
+| De Menukaart (De Keuken) | Elke reactie laat meteen Gekruid achter, dus de volgende is sterker | Je gewone aanval is half zo snel | ✓ |
+| De Reddingsboei (Open Zee) | Wat je te veel geneest, zit in je volgende uithaal | Je kunt niet meer kritiek raken | nieuwe regel |
+
+| Pols | Wat er verandert | |
+|---|---|---|
+| De Linkerhandschoen | Je eerste figuur geeft veel meer door, de andere niets | ✓ |
+| De Vijfde Bal | Elke vijfde beurt lichten je sterrenbeelden op en is je volgende zet gratis | ✓ |
+| De Achtste Tand (Achtkoppige) | Elke achtste treffer bijt zelf hard door. Veel kleine treffers worden een build | ✓ |
+| Het Natte Handdoekje | Een moe figuur slaat veel harder, maar je wordt sneller moe | ✓ |
+| Het Laatste IJsblokje | Een uitgerust figuur slaat harder, een moe figuur zwakker | ✓ |
+| Het Afgescheurde Blaadje (Volle Agenda) | De eerste zes beurten zijn je wachttijden heel kort, daarna langer dan normaal | ✓ |
+
+| Zak | Wat er verandert | Denk aan | |
+|---|---|---|---|
+| De Oordopjes | Onderbreek je hem, dan is je volgende zet gratis en krijg je schild | Lege Pagina, Volle Agenda | ✓ |
+| De Sjaal van Oma | Na een Rust-ability is zijn volgende klap half zo sterk | Open Zee | ✓ |
+| Het Gekreukte Treinkaartje | Een deel van elke klap komt later, en een Rust-ability veegt dat grotendeels weg | Open Zee | ✓ |
+| Het Windjack | Elke klap die doorkomt geeft schild, maar je hebt één ontwijking minder | De Muur | ✓ |
+| De Nette Schoenen | Bijna onbeschadigd sla je veel harder, daarna zwakker | Tennisser | ✓ |
+| De Geleende Pen | Zolang je meer dan 60 Focus vasthoudt, sla je harder | Lege Pagina | ✓ |
+| De Laatste Banaan | Eén keer, bijna verslagen: alle Adem terug en niemand meer moe | Volle Agenda | ✓ |
+
+| Figuur | Wat er verandert | |
+|---|---|---|
+| De Zweetband (Víbora) | Staat ze vooraan, dan vergiftigen al haar zetten | ✓ |
+| Het Startnummer (Diesel) | Je gewone aanval is bijna twee keer zo snel, zijn eigen zetten kosten meer | ✓ |
+| De Badmuts (Zwemmer) | Staat hij na de Diesel, dan wordt zijn water vuur | ✓ |
+| Het Blok Magnesium (Smid) | Staat hij achteraan, dan slaat hij bijna dubbel zo hard, met een langere wachttijd | ✓ |
+| De Koele Kant van het Kussen (Slaper) | Zijn zetten tellen ook als Rust | ✓ |
+| De Houten Lepel (Kok) | Staat hij na de Smid, dan geeft hij ook Barst | ✓ |
+
+**Drie builds die zo ontstaan:**
+- *De Schuldenaar:* Tolmuntje, Reservesleutel en leven stelen. Je betaalt met leven, zakt expres diep weg en moet op tijd stoppen.
+- *De Naaimachine:* Achtste Tand, Startnummer en de Diesel vooraan. Je telt treffers en legt de achtste in zijn opening.
+- *De Kok aan Huis:* Menukaart, Klaptafeltje en twee statussen die reageren. Je slaat nauwelijks, je kookt.
+
+### Wat het meten zegt
+
+`node tools/fight-depth/item-worth.ts` geeft 36 willekeurige builds zonder items er telkens één, tegen de Tennisser, De Muur en de schets van De Lege Pagina. Een goed item helpt sommige builds flink en zit andere in de weg.
+
+- **Goed van vorm:** het Tolmuntje (28% komt verder, 14% minder ver bij de Tennisser), het Onbeschreven Vel (14% en 14%), het Klaptafeltje, het Windjack en het Racket.
+- **Te makkelijk goed:** de Achtste Tand, het Laatste IJsblokje en het Startnummer helpen veel builds en kosten bijna niemand iets. Die krijgen een lager getal of een echte prijs.
+- **Doen bijna niets in een willekeurige build:** het Halve Bekertje, het Stille Fluitje, het Natte Handdoekje en de meeste figuur-items. Deels hoort dat, want ze vragen een build die eromheen is gebouwd. Maar de eerste twee zitten al in de tweede proef en moeten daar sterker of vaker werken.
 
 ## Na het gevecht
 
