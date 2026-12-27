@@ -184,7 +184,7 @@ export const trialTexts: FightTexts = {
     'drop-shot': { name: 'Dropshot', call: 'Ontwijk hem', line: 'Een klein balletje vlak achter het net.', tip: 'Doet weinig pijn, maar het rennen kost je veel Adem.' },
     rally: { ...fightTexts.attacks.rally!, call: 'Klein, maar niet te ontwijken', tip: 'Je kunt ze niet ontwijken of opvangen, maar samen kosten ze nooit meer dan een kwart van je leven. Pantser en een schild helpen.' },
     'strike-out': { ...fightTexts.attacks['strike-out']!, tip: 'De zet die je het laatst deed is een paar beurten weg.' },
-    'ready-stance': { ...fightTexts.attacks['ready-stance']!, tip: 'Een deel van wat je hem nu aandoet, bewaart hij voor zijn eerstvolgende klap die je kunt ontwijken. Rust liever uit of genees, of ontwijk die klap.' },
+    'ready-stance': { ...fightTexts.attacks['ready-stance']!, call: 'Volgende beurt slaat hij alles terug', tip: 'Nu kun je nog slaan. Raak je hem de beurt erna, dan komt een deel terug in zijn eerstvolgende klap die je kunt ontwijken. Een goede beurt om te rusten of te genezen.' },
     'road-ends': { name: 'De Weg Houdt Op', call: 'Ontwijk hem of vang hem op', line: 'De hele arm komt omlaag.', tip: 'Hij bouwt hem beurten lang op. Sla je hem in die tijd uit balans, dan gaat de klap niet door. Komt hij wel, dan staat hij daarna open.' },
   },
   /** Het begin van een zin, bijvoorbeeld "Na een Uithaal: Topspin. Anders: Dropshot." */
@@ -210,6 +210,7 @@ export const trialTexts: FightTexts = {
       case 'returnsBigHits': return named('Terugkaatsen', `Doe je in één keer meer dan ${percent(rule.params.above)} van zijn leven, dan komt een deel terug in zijn eerstvolgende klap die je kunt ontwijken.`);
       case 'growsStronger': return named('Hij komt op gang', `Elke beurt slaat hij ${percent(rule.params.perTurn)} harder. Een klap die je niet kunt ontwijken, kost nooit meer dan een kwart van je leven.`);
       case 'wearsDown': return named('Genezen raakt op', `Genezing en schilden geven je elke beurt ${percent(rule.params.perTurn)} minder. Vanaf beurt ${Math.ceil(1 / rule.params.perTurn) + 1} doen ze niets meer, dus gebruik ze op tijd.`);
+      case 'returnsWhileReady': return named('Slaat alles terug', `Na ${the(rule.params.attack)} staat hij een beurt klaar. Raak je hem in die beurt, dan komt een deel terug in zijn eerstvolgende klap die je kunt ontwijken.`);
       case 'linksOff': return named('Ieder voor zich', 'Je figuren geven niets meer aan elkaar door.');
       case 'rowReversed': return named('Omgekeerd', 'Je figuren geven door aan hun linkerbuur in plaats van hun rechterbuur.');
       case 'tiring': return named('Slopend', 'Je figuren worden sneller moe.');

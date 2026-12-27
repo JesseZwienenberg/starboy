@@ -19,10 +19,6 @@ export const trialUi: Readonly<Record<string, string>> = {
   'step.clearDelayed': 'Haalt {n} weg van wat je later nog zou voelen',
 
   'threat.light': 'Klein, maar niet te ontwijken',
-  'threat.why': 'Harder dan normaal: {list}',
-  'threat.why.grown': 'hij slaat elke beurt harder',
-  'threat.why.stored': 'jouw zet komt terug',
-  'threat.why.exposed': 'je staat uit positie',
   'fight.ready.line': 'Een deel van wat je hem nu aandoet, komt terug in een klap die je kunt ontwijken. Rusten en genezen kan wel.',
   'call.broken.line': 'Alles komt harder aan. Raak je hem uit balans vóór zijn klap, dan gaat die niet door.',
   'pause.not.out': 'Deze figuur doet niet mee.',
