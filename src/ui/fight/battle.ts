@@ -1,5 +1,5 @@
 import {
-  TICKS_PER_TURN, type AbilityDef, type AttackDef, type AttackId, type Command, type Fight, type FightEvent, type FightLoadout, type FightResult, type FightState,
+  TICKS_PER_TURN, type AbilityDef, type AttackDef, type AttackId, type Blow, type Command, type Fight, type FightEvent, type FightLoadout, type FightResult, type FightState,
   type SlotState, type StatSheet, type TimedCommand,
 } from '../../contracts/fight/index.ts';
 import type { Named } from '../../contracts/index.ts';
@@ -9,7 +9,7 @@ import type { Layer } from '../layers.ts';
 import { PART_REGION, partColor, sign } from '../signs.ts';
 import { answersAttack, kindOf, wantsAnswer } from './answers.ts';
 import { FightClock } from './clock.ts';
-import { percent, rounded, turns } from './describe.ts';
+import { percent, rounded, timesOver, turns } from './describe.ts';
 import { forecast, type Forecast } from './forecast.ts';
 import { FigureBar, shapeOf, SignSpot } from './figures.ts';
 import { guidePage } from './guide.ts';
@@ -35,6 +35,11 @@ export interface BattleInput {
 const ALL: readonly Feature[] = ['chain', 'status', 'focus', 'burst', 'forks'];
 /** More than this at once is no longer read. */
 const MOST_LINES = 3;
+/** Less than this about his blow only distracts. */
+const WORTH_SAYING = 20;
+/** From here on it is said how many times as hard he hits as in his first turn. */
+const MUCH_HARDER = 1.3;
+const overUsual = ({ usual, grown }: Blow) => (usual > 0 ? (usual + grown) / usual : 1);
 const REST: Command = { do: 'rest' };
 const DODGE: Command = { do: 'dodge' };
 const BURST: Command = { do: 'burst' };
@@ -264,6 +269,10 @@ export class Battle implements Layer {
     if (!this.#closed) this.#input.done(result, this.#fight.commands);
   }
 
+  /** Whether what he saved up comes with the attack of this turn. */
+  get #returnsNow(): boolean { return (this.state.coming[0]?.blow?.stored ?? 0) >= 1; }
+  #storedWord(stored: number): string { return this.#kit.t(this.#returnsNow ? 'threat.stored' : 'threat.saved', { n: rounded(stored) }); }
+
   #attack(): AttackDef | undefined {
     const next = this.state.coming[0];
     return next && this.#kit.attack(next.attack);
@@ -396,6 +405,9 @@ export class Battle implements Layer {
     mark(this.#el.turn, 'low', last <= 5);
     const foe = foeOf(state);
     const chips: { key: string; text: string; class: string }[] = [];
+    const blow = this.#now === 'choosing' || this.#now === 'playing' ? state.coming[0]?.blow : undefined;
+    if (foe.stored >= WORTH_SAYING) chips.push({ key: 'stored', text: this.#storedWord(foe.stored), class: 'bad' });
+    if (blow && overUsual(blow) >= MUCH_HARDER) chips.push({ key: 'grown', text: t('threat.grown', { n: timesOver(overUsual(blow)) }), class: 'bad' });
     if (foe.readyFor > 0) chips.push({ key: 'ready', text: t('fight.ready'), class: 'bad' });
     if (foe.brokenFor > 0) chips.push({ key: 'broken', text: t('fight.broken'), class: 'gold' });
     if (foe.openFor > 0) chips.push({ key: 'open', text: t('fight.open'), class: 'gold' });
@@ -603,9 +615,18 @@ export class Battle implements Layer {
     const next = state.coming[1];
     const then = ahead.after.coming[0];
     const reads = !!this.#slot(command)?.read;
+    // What the move itself changes about his blow. Dodged or interrupted, it no longer matters.
+    const before = state.coming[0]?.blow;
+    const hits = before && ahead.blow && ahead.you + ahead.shield >= 1 ? ahead.blow : undefined;
+    const returned = hits ? hits.stored - before!.stored : 0;
+    const saved = ahead.after.result ? 0 : foeOf(ahead.after).stored - foeOf(state).stored;
+    const softened = hits ? hits.weakened - before!.weakened : 0;
     const chips = [
       ...ahead.figures.map((id) => h('span', { class: 'mini-chip gold', test: 'makes' }, signMark('any', 13), texts.figures?.[id]?.name ?? id)),
       ...facts.map((fact) => chip(fact, 'on')),
+      returned >= WORTH_SAYING && chip(t('move.returns', { n: rounded(returned) }), 'bad'),
+      saved >= WORTH_SAYING && chip(t('move.returns.next', { n: rounded(saved) }), 'bad'),
+      softened >= WORTH_SAYING && chip(t('move.softens', { n: rounded(softened) }), 'good'),
       ahead.absorbed >= 1 && chip(t('move.absorbed', { n: rounded(ahead.absorbed) }), 'bad'),
       reads && chip(t('move.read'), 'bad'),
       // Only where it depends on this move: otherwise it is above already.
@@ -622,6 +643,10 @@ export class Battle implements Layer {
     const words: Readonly<Record<string, Named | undefined>> = {
       ...texts.stats, ...texts.abilities, ...texts.statuses, ...texts.ailments, ...texts.reactions, ...texts.figures,
       open: { name: t('fight.open'), line: t('call.open.line') }, broken: { name: t('fight.broken'), line: t('call.broken.line') },
+      ...(attack && this.state.coming[0]?.blow ? {
+        grown: { name: t('threat.grown', { n: timesOver(overUsual(this.state.coming[0].blow)) }), line: t('threat.grown.line') },
+      } : {}),
+      stored: { name: this.#storedWord(foeOf(this.state).stored), line: t(this.#returnsNow ? 'threat.stored.line' : 'threat.saved.line') },
       later: { name: t('fight.later', { n: rounded(this.state.delayed) }), line: t('fight.later.line') },
       ready: { name: t('fight.ready'), line: t('fight.ready.line') }, basic: { name: t('basic.title'), line: t('basic.line') },
       threat: attack && texts.attacks[attack.id] && { name: this.#kit.attackName(attack.id), line: `${texts.attacks[attack.id]!.line} ${texts.attacks[attack.id]!.tip}` },
